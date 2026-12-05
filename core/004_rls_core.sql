@@ -112,7 +112,7 @@ create policy svc_disputes_read on public.svc_disputes for select to authenticat
   using (public.svc_order_visible(order_id));
 
 grant select on public.svc_orders, public.svc_order_targets, public.svc_quotes, public.svc_quote_events,
-  public.svc_messages, public.svc_escrow_holds, public.svc_reviews, public.svc_disputes to authenticated;
+  public.svc_messages, public.svc_reviews, public.svc_disputes to authenticated;
 
 -- ---------- الفلوس ----------
 
