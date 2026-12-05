@@ -17,16 +17,11 @@ begin
   select jsonb_build_object(
     'providers_pending', (select count(*) from public.svc_providers where verification_status = 'pending'),
     'providers_approved', (select count(*) from public.svc_providers where verification_status = 'approved'),
-    'topups_pending', (select count(*) from public.svc_topup_requests where status = 'pending'),
-    'topups_pending_amount', (select coalesce(sum(amount),0) from public.svc_topup_requests where status = 'pending'),
-    'payouts_requested', (select count(*) from public.svc_payouts where status in ('requested','approved')),
+    'providers_rejected', (select count(*) from public.svc_providers where verification_status = 'rejected'),
     'disputes_open', (select count(*) from public.svc_disputes where status = 'open'),
     'orders_today', (select count(*) from public.svc_orders where created_at > now() - interval '1 day'),
     'orders_open', (select count(*) from public.svc_orders where status in ('sent','quoted','agreed','on_way','arrived','started','provider_done')),
     'orders_completed', (select count(*) from public.svc_orders where status = 'completed'),
-    'held_total', (select coalesce(sum(held),0) from public.svc_wallets),
-    'commission_month', (select coalesce(sum(commission),0) from public.svc_commission_ledger where created_at > date_trunc('month', now())),
-    'commission_total', (select coalesce(sum(commission),0) from public.svc_commission_ledger),
     'users_total', (select count(*) from public.svc_profiles),
     'hide_test_data', (select hide_test_data from public.svc_settings where id = 1)
   ) into res;
@@ -85,7 +80,6 @@ begin
   select coalesce(jsonb_agg(x order by x.created_at), '[]'::jsonb) into res from (
     select d.*, o.code, o.status as order_status, o.agreed_price, o.final_price, o.description,
            pr.display_name as provider_name, rr.full_name as resident_name,
-           (select amount from public.svc_escrow_holds h where h.order_id = d.order_id) as held_amount,
            coalesce((select jsonb_agg(jsonb_build_object('role',m.sender_role,'body',m.body,'created_at',m.created_at) order by m.created_at)
               from public.svc_messages m where m.order_id = d.order_id), '[]'::jsonb) as messages
       from public.svc_disputes d
@@ -99,8 +93,7 @@ end $$;
 
 create or replace function public.svc_admin_dispute_resolve(p_id uuid, p_status text, p_decision text default null)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare d public.svc_disputes; o public.svc_orders; h public.svc_escrow_holds; s public.svc_settings;
-        commission numeric; net numeric;
+declare d public.svc_disputes; o public.svc_orders;
 begin
   perform public.svc_require_admin();
   if p_status not in ('resolved_refund','resolved_repair','resolved_reject') then
@@ -109,47 +102,17 @@ begin
   select * into d from public.svc_disputes where id = p_id for update;
   if d.id is null then raise exception 'النزاع مش موجود' using errcode = 'P0001'; end if;
   select * into o from public.svc_orders where id = d.order_id for update;
-  select * into h from public.svc_escrow_holds where order_id = o.id for update;
-  s := public.svc_setting();
-
+  -- النواة: القرار بيغيّر حالة الطلب بس. أي تسوية فلوس بتتحدد بعد مراجعة موديل الدفع.
   if p_status = 'resolved_refund' then
-    if h.id is not null and h.amount > 0 then
-      perform public.svc_release_to_available(o.resident_id, h.amount, o.id, 'refund', 'استرداد بعد قرار الإدارة');
-      update public.svc_wallets set held = greatest(held - h.amount, 0), updated_at = now() where user_id = o.resident_id;
-      update public.svc_escrow_holds set status = 'refunded', released_at = now(), refund_amount = h.amount where id = h.id;
-    end if;
-    update public.svc_orders set status = 'cancelled', cancelled_by = 'admin', cancel_reason = 'قرار الإدارة: استرداد', updated_at = now()
-     where id = o.id;
+    update public.svc_orders set status = 'cancelled', cancelled_by = 'admin',
+           cancel_reason = 'قرار الإدارة: إلغاء', updated_at = now() where id = o.id;
   elsif p_status = 'resolved_reject' then
-    if h.id is not null and h.amount > 0 then
-      commission := round(h.amount * s.commission_rate, 2);
-      net := h.amount - commission;
-      if o.provider_id is not null then
-        declare pv public.svc_providers;
-        begin
-          select * into pv from public.svc_providers where id = o.provider_id;
-          if pv.user_id is not null then
-            perform public.svc_wallet_ensure(pv.user_id);
-            update public.svc_wallets set available = available + net, updated_at = now() where user_id = pv.user_id;
-            perform public.svc_ledger_add(pv.user_id, 'provider_credit', net, o.id, null, 'تحويل بعد قرار الإدارة');
-          end if;
-        end;
-      end if;
-      update public.svc_wallets set held = greatest(held - h.amount, 0), updated_at = now() where user_id = o.resident_id;
-      perform public.svc_ledger_add(o.resident_id, 'hold', 0, o.id, null, 'تحويل المبلغ للمزّود بعد قرار الإدارة');
-      insert into public.svc_commission_ledger(order_id, provider_id, final_price, rate, commission, net_to_provider)
-      values (o.id, o.provider_id, h.amount, s.commission_rate, commission, net)
-      on conflict (order_id) do nothing;
-      update public.svc_escrow_holds set status = 'released', released_at = now(), release_amount = h.amount where id = h.id;
-    end if;
     update public.svc_orders set status = 'completed', updated_at = now() where id = o.id;
-  else -- resolved_repair: يرجع للتنفيذ تاني والمبلغ يفضل محجوز
-    update public.svc_escrow_holds set status = 'held' where id = h.id;
+  else
     update public.svc_orders set status = 'agreed', updated_at = now() where id = o.id;
   end if;
-
-  update public.svc_disputes set status = p_status, decision = p_decision, decided_by = auth.uid(), decided_at = now()
-   where id = d.id returning * into d;
+  update public.svc_disputes set status = p_status, decision = p_decision,
+         decided_by = auth.uid(), decided_at = now() where id = d.id returning * into d;
   insert into public.svc_messages(order_id, sender_id, sender_role, body, kind)
   values (o.id, auth.uid(), 'admin', 'قرار الإدارة: ' || coalesce(p_decision, p_status), 'system');
   insert into public.svc_audit(actor, action, entity, entity_id, meta)
@@ -274,9 +237,9 @@ declare res jsonb;
 begin
   perform public.svc_require_admin();
   select jsonb_build_object(
-    'revenue_by_month', coalesce((select jsonb_agg(jsonb_build_object('month', m, 'commission', c, 'gmv', gmv, 'orders', n) order by m)
-        from (select date_trunc('month', created_at)::date as m, sum(commission) c, sum(final_price) gmv, count(*) n
-                from public.svc_commission_ledger group by 1) r), '[]'::jsonb),
+    'orders_by_month', coalesce((select jsonb_agg(jsonb_build_object('month', m, 'orders', n) order by m)
+        from (select date_trunc('month', created_at)::date as m, count(*) n
+                from public.svc_orders where status = 'completed' group by 1) r), '[]'::jsonb),
     'by_category', coalesce((select jsonb_agg(jsonb_build_object('category', cname, 'orders', n, 'gmv', gmv) order by n desc)
         from (select cat.name_ar as cname, count(*) n, coalesce(sum(o.final_price),0) gmv
                 from public.svc_orders o join public.svc_categories cat on cat.id = o.category_id
