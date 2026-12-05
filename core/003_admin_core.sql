@@ -133,7 +133,6 @@ declare s public.svc_settings;
 begin
   perform public.svc_require_admin();
   update public.svc_settings set
-    commission_rate        = coalesce((p->>'commission_rate')::numeric, commission_rate),
     min_topup              = coalesce((p->>'min_topup')::numeric, min_topup),
     min_payout             = coalesce((p->>'min_payout')::numeric, min_payout),
     daily_topup_limit      = coalesce((p->>'daily_topup_limit')::numeric, daily_topup_limit),
@@ -143,7 +142,6 @@ begin
     max_counters           = coalesce((p->>'max_counters')::int, max_counters),
     auto_review_hours      = coalesce((p->>'auto_review_hours')::int, auto_review_hours),
     hide_test_data         = coalesce((p->>'hide_test_data')::boolean, hide_test_data),
-    app_wallet_number      = coalesce(p->>'app_wallet_number', app_wallet_number),
     app_instapay           = coalesce(p->>'app_instapay', app_instapay),
     support_phone          = coalesce(p->>'support_phone', support_phone),
     updated_at = now()

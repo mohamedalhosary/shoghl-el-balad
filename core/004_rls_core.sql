@@ -149,7 +149,7 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
     -- الدوال اللي الزائر محتاجها قبل الدخول
     if r.proname in ('svc_places','svc_catalog','svc_search_providers','svc_provider_detail',
-                     'svc_fair_price','svc_wallet_ensure','svc_setting','svc_order_code') then
+                     'svc_fair_price','svc_setting','svc_order_code') then
       execute format('grant execute on function %s to anon, authenticated', r.sig);
     else
       execute format('grant execute on function %s to authenticated', r.sig);
