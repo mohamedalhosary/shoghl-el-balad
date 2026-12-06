@@ -104,6 +104,26 @@ abstract class Api {
   Future<List<Map<String, dynamic>>> localFeed({String? kind});
   Future<Map<String, dynamic>> jobDetail(String jobId);
   Future<List<Map<String, dynamic>>> myPayouts();
+  Future<String?> myProviderId();
+  Future<List<Map<String, dynamic>>> myJobs();
+  Future<void> registerProvider({
+    required String categoryId,
+    required String headline,
+    int years,
+    String? bio,
+    List<String> serviceIds,
+    List<String> villageIds,
+    String? displayName,
+    String? phone,
+    num travelFee,
+  });
+  Future<void> providerSetAvailability({dynamic hours, num? travelFee, bool? available});
+  Future<void> providerPortfolioAdd(String path, {String? caption});
+  Future<void> providerPortfolioRemove(String id);
+  Future<String> uploadPublicPhoto(String ext, List<int> bytes);
+  Future<List<Map<String, dynamic>>> myCommissions();
+  Future<void> collectionSubmit(String jobId, num amount, String method,
+      {String? reference, String? proofPath, String? note});
   Future<void> submitQuote(String orderId, num price, {String? note, int? eta});
   Future<void> counterOffer(String quoteId, num price, {String? body});
   Future<void> respondCounter(String quoteId, String action, {num? price});
@@ -457,6 +477,45 @@ class MockApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> myPayouts() async => const [];
+
+  @override
+  Future<String?> myProviderId() async => 'mock-provider';
+
+  @override
+  Future<List<Map<String, dynamic>>> myJobs() async => const [];
+
+  @override
+  Future<void> registerProvider({
+    required String categoryId,
+    required String headline,
+    int years = 0,
+    String? bio,
+    List<String> serviceIds = const [],
+    List<String> villageIds = const [],
+    String? displayName,
+    String? phone,
+    num travelFee = 0,
+  }) async {}
+
+  @override
+  Future<void> providerSetAvailability({dynamic hours, num? travelFee, bool? available}) async {}
+
+  @override
+  Future<void> providerPortfolioAdd(String path, {String? caption}) async {}
+
+  @override
+  Future<void> providerPortfolioRemove(String id) async {}
+
+  @override
+  Future<String> uploadPublicPhoto(String ext, List<int> bytes) async =>
+      'mock/${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+  @override
+  Future<List<Map<String, dynamic>>> myCommissions() async => const [];
+
+  @override
+  Future<void> collectionSubmit(String jobId, num amount, String method,
+      {String? reference, String? proofPath, String? note}) async {}
 }
 
 class SupabaseApi implements Api {
@@ -535,7 +594,21 @@ class SupabaseApi implements Api {
   Future<void> signOut() => _c.auth.signOut();
 
   @override
-  Future<List<Map<String, dynamic>>> places() async => _list(await _c.rpc('svc_places'));
+  Future<List<Map<String, dynamic>>> places() async {
+    final raw = await _c.rpc('svc_places');
+    if (raw is! Map) return _list(raw);
+    final m = raw.cast<String, dynamic>();
+    final govs = ((m['governorates'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    final areas = ((m['areas'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    final villages = ((m['villages'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    for (final a in areas) {
+      a['villages'] = villages.where((v) => v['area_id'] == a['id']).toList();
+    }
+    for (final g in govs) {
+      g['areas'] = areas.where((a) => a['governorate_id'] == g['id']).toList();
+    }
+    return govs;
+  }
 
   @override
   Future<void> setPlace(String? governorateId, String? areaId, String? villageId) async {
@@ -583,6 +656,7 @@ class SupabaseApi implements Api {
     out['services'] = svcs;
     out['reviews_list'] = revs;
     out['hours'] = raw['hours'] ?? const [];
+    out['portfolio'] = raw['portfolio'] ?? const [];
     out['offers'] = raw['offers'] ?? const [];
     return out;
   }
@@ -778,6 +852,99 @@ class SupabaseApi implements Api {
     if (raw is List) return _list(raw);
     if (raw is Map && raw['payouts'] is List) return _list(raw['payouts']);
     return const [];
+  }
+
+  @override
+  Future<String?> myProviderId() async {
+    final raw = await _c.rpc('svc_my_provider_id');
+    if (raw is String) return raw;
+    return null;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myJobs() async {
+    final raw = await _c.rpc('svc_my_jobs', params: {'p_role': 'provider', 'p_limit': 50});
+    if (raw is List) return _list(raw);
+    if (raw is Map && raw['jobs'] is List) return _list(raw['jobs']);
+    return const [];
+  }
+
+  @override
+  Future<void> registerProvider({
+    required String categoryId,
+    required String headline,
+    int years = 0,
+    String? bio,
+    List<String> serviceIds = const [],
+    List<String> villageIds = const [],
+    String? displayName,
+    String? phone,
+    num travelFee = 0,
+  }) async {
+    await _c.rpc('svc_register_provider', params: {
+      'p_category': categoryId,
+      'p_headline': headline,
+      'p_years': years,
+      'p_bio': bio,
+      'p_service_ids': serviceIds,
+      'p_village_ids': villageIds,
+      'p_display_name': displayName,
+      'p_phone': phone,
+      'p_travel_fee': travelFee,
+    });
+  }
+
+  @override
+  Future<void> providerSetAvailability({dynamic hours, num? travelFee, bool? available}) async {
+    await _c.rpc('svc_provider_set_availability', params: {
+      'p_hours': hours,
+      'p_travel_fee': travelFee,
+      'p_available': available,
+    });
+  }
+
+  @override
+  Future<void> providerPortfolioAdd(String path, {String? caption}) async {
+    await _c.rpc('svc_provider_portfolio_add', params: {'p_path': path, 'p_caption': caption});
+  }
+
+  @override
+  Future<void> providerPortfolioRemove(String id) async {
+    await _c.rpc('svc_provider_portfolio_remove', params: {'p_id': id});
+  }
+
+  @override
+  Future<String> uploadPublicPhoto(String ext, List<int> bytes) async {
+    final uid = _c.auth.currentUser?.id;
+    if (uid == null) throw ApiException('لازم تسجل دخول الأول.');
+    final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _c.storage.from('svc-local-media').uploadBinary(
+          path,
+          Uint8List.fromList(bytes),
+          fileOptions: const sb.FileOptions(contentType: 'image/jpeg'),
+        );
+    return path;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myCommissions() async {
+    final raw = await _c.rpc('svc_my_commissions', params: {'p_limit': 50});
+    if (raw is List) return _list(raw);
+    if (raw is Map && raw['commissions'] is List) return _list(raw['commissions']);
+    return const [];
+  }
+
+  @override
+  Future<void> collectionSubmit(String jobId, num amount, String method,
+      {String? reference, String? proofPath, String? note}) async {
+    await _c.rpc('svc_collection_submit', params: {
+      'p_job': jobId,
+      'p_amount': amount,
+      'p_method': method,
+      'p_reference': reference,
+      'p_proof_path': proofPath,
+      'p_note': note,
+    });
   }
 }
 
