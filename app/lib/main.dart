@@ -7,6 +7,7 @@ import 'screens/auth.dart';
 import 'screens/home.dart';
 import 'screens/provider.dart';
 import 'screens/role_select.dart';
+import 'screens/pages.dart';
 import 'role.dart';
 import 'app_mode.dart';
 
@@ -53,6 +54,7 @@ class RootGate extends StatefulWidget {
 class _RootGateState extends State<RootGate> {
   bool _loading = true;
   bool _askRole = false;
+  bool _onboarded = false;
 
   @override
   void initState() {
@@ -79,7 +81,12 @@ class _RootGateState extends State<RootGate> {
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (!api.isSignedIn) return const AuthScreen();
+    if (!api.isSignedIn) {
+      if (!_onboarded) {
+        return OnboardingScreen(onDone: () => setState(() => _onboarded = true));
+      }
+      return const AuthScreen();
+    }
     return ValueListenableBuilder<String>(
       valueListenable: RoleState.role,
       builder: (context, role, _) {

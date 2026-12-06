@@ -123,6 +123,10 @@ abstract class Api {
   Future<void> providerPortfolioRemove(String id);
   Future<String> uploadPublicPhoto(String ext, List<int> bytes);
   Future<List<Map<String, dynamic>>> myCommissions();
+  Future<List<Map<String, dynamic>>> myFavorites();
+  Future<bool> favoriteToggle(String providerId);
+  Future<bool> isFavorite(String providerId);
+  Future<void> withdrawQuote(String quoteId);
   Future<void> collectionSubmit(String jobId, num amount, String method,
       {String? reference, String? proofPath, String? note});
   Future<void> submitQuote(String orderId, num price, {String? note, int? eta});
@@ -557,6 +561,18 @@ class MockApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> myCommissions() async => const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> myFavorites() async => const [];
+
+  @override
+  Future<bool> favoriteToggle(String providerId) async => true;
+
+  @override
+  Future<bool> isFavorite(String providerId) async => false;
+
+  @override
+  Future<void> withdrawQuote(String quoteId) async {}
 
   @override
   Future<void> collectionSubmit(String jobId, num amount, String method,
@@ -1034,6 +1050,30 @@ class SupabaseApi implements Api {
           fileOptions: const sb.FileOptions(contentType: 'image/jpeg'),
         );
     return path;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myFavorites() async {
+    final raw = await _c.rpc('svc_my_favorites');
+    if (raw is List) return _list(raw);
+    return const [];
+  }
+
+  @override
+  Future<bool> favoriteToggle(String providerId) async {
+    final v = await _c.rpc('svc_favorite_toggle', params: {'p_provider': providerId});
+    return v == true;
+  }
+
+  @override
+  Future<bool> isFavorite(String providerId) async {
+    final v = await _c.rpc('svc_is_favorite', params: {'p_provider': providerId});
+    return v == true;
+  }
+
+  @override
+  Future<void> withdrawQuote(String quoteId) async {
+    await _c.rpc('svc_withdraw_quote', params: {'p_quote': quoteId});
   }
 
   @override

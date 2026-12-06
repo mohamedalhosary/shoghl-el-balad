@@ -116,6 +116,17 @@ class ProviderProfileScreen extends StatefulWidget {
 
 class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
   Map<String, dynamic>? _p;
+  bool _fav = false;
+
+  Future<void> _toggleFav() async {
+    try {
+      final v = await api.favoriteToggle(widget.providerId);
+      if (mounted) setState(() => _fav = v);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    }
+  }
 
   @override
   void initState() {
@@ -123,6 +134,9 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
     api.providerDetail(widget.providerId).then((v) {
       if (mounted) setState(() => _p = v);
     });
+    api.isFavorite(widget.providerId).then((v) {
+      if (mounted) setState(() => _fav = v);
+    }).catchError((Object _) {});
   }
 
   @override
@@ -162,6 +176,14 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                 ),
                 Text('${p['service']} · ${p['village']} · ${p['years']} سنة خبرة',
                     style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  onPressed: _toggleFav,
+                  icon: Icon(_fav ? Icons.favorite : Icons.favorite_border,
+                      size: 16, color: _fav ? Colors.redAccent : Colors.white70),
+                  label: Text(_fav ? 'في المفضلة' : 'ضيف للمفضلة',
+                      style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                ),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [
                   _chip(p['badge'] as String? ?? 'موثّق'),

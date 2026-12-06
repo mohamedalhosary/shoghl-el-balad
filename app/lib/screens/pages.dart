@@ -1,0 +1,425 @@
+import 'package:flutter/material.dart';
+import '../app_mode.dart';
+import '../data/api.dart';
+import '../theme.dart';
+import 'auth.dart';
+import 'providers.dart';
+
+/// شاشة تعريفية بتظهر أول ما التطبيق يتفتح قبل الدخول.
+class OnboardingScreen extends StatefulWidget {
+  final VoidCallback onDone;
+  const OnboardingScreen({super.key, required this.onDone});
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  final _c = PageController();
+  int _i = 0;
+
+  static const _slides = [
+    (Icons.handyman_outlined, 'اطلب صنايعي من بلدك', 'سباك، كهربائي، تكييف، نقل، أو عمالة يومية — اطلب الخدمة وحدد مكانك وميعادك.'),
+    (Icons.price_check, 'عروض أسعار تقارنها', 'المزوّدين القريبين منك بيبعتوا أسعارهم، وانت بتختار العرض اللي يناسبك.'),
+    (Icons.verified_user_outlined, 'اتفاق موثّق وتقييم', 'السعر والميعاد بيتثبتوا في الطلب، وبعد الشغل بتقيّم المزوّد.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Column(children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(onPressed: widget.onDone, child: const Text('تخطي')),
+          ),
+          Expanded(
+            child: PageView.builder(
+              controller: _c,
+              itemCount: _slides.length,
+              onPageChanged: (i) => setState(() => _i = i),
+              itemBuilder: (_, i) {
+                final s = _slides[i];
+                return Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(28),
+                        decoration: BoxDecoration(
+                            color: AppColors.navy.withValues(alpha: 0.08), shape: BoxShape.circle),
+                        child: Icon(s.$1, size: 64, color: AppColors.navy),
+                      ),
+                      const SizedBox(height: 26),
+                      Text(s.$2,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 12),
+                      Text(s.$3,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.gray, height: 1.8)),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < _slides.length; i++)
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: i == _i ? 22 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: i == _i ? AppColors.orange : const Color(0xFFDDE3D2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  if (_i == _slides.length - 1) {
+                    widget.onDone();
+                  } else {
+                    _c.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+                  }
+                },
+                child: Text(_i == _slides.length - 1 ? 'ابدأ' : 'التالي'),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// المفضلة: مزوّدين محفوظين عند العميل.
+class FavoritesScreen extends StatefulWidget {
+  const FavoritesScreen({super.key});
+
+  @override
+  State<FavoritesScreen> createState() => _FavoritesScreenState();
+}
+
+class _FavoritesScreenState extends State<FavoritesScreen> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final v = await api.myFavorites();
+      if (!mounted) return;
+      setState(() {
+        _items = v;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = friendlyError(e);
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('المفضلة')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+                ? ListView(children: [
+                    const SizedBox(height: 80),
+                    Center(child: Text(_error!, style: const TextStyle(color: AppColors.gray))),
+                  ])
+                : _items.isEmpty
+                    ? ListView(children: const [
+                        SizedBox(height: 80),
+                        Center(child: Icon(Icons.favorite_border, size: 46, color: AppColors.gray)),
+                        SizedBox(height: 10),
+                        Center(child: Text('لسه مضفتش مزوّدين للمفضلة', style: TextStyle(color: AppColors.gray))),
+                      ])
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: _items.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, i) {
+                          final p = _items[i];
+                          return Container(
+                            decoration: BoxDecoration(
+                                color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: AppColors.navy,
+                                child: Text('${p['display_name'] ?? '?'}'.characters.first,
+                                    style: const TextStyle(color: Colors.white)),
+                              ),
+                              title: Text('${p['display_name'] ?? ''}',
+                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                              subtitle: Text(
+                                  '${p['category_name'] ?? ''} · ${p['village_name'] ?? ''} · ${p['rating_avg'] ?? 0} ★',
+                                  style: const TextStyle(fontSize: 11)),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.favorite, color: Colors.redAccent, size: 20),
+                                onPressed: () async {
+                                  try {
+                                    await api.favoriteToggle('${p['id']}');
+                                    _load();
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(SnackBar(content: Text(friendlyError(e))));
+                                  }
+                                },
+                              ),
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => ProviderProfileScreen(providerId: '${p['id']}'))),
+                            ),
+                          );
+                        },
+                      ),
+      ),
+    );
+  }
+}
+
+/// المساعدة: أسئلة شائعة وطرق التواصل.
+class HelpScreen extends StatelessWidget {
+  const HelpScreen({super.key});
+
+  static const _faq = [
+    ('إزاي أطلب خدمة؟', 'من الرئيسية اختار التصنيف (سباكة وكهرباء، تكييف وأجهزة، نقل وسواقين، عمالة يومية)، اكتب تفاصيل الشغل ومكانك، وابعت الطلب. المزوّدين القريبين منك هيبعتوا أسعارهم.'),
+    ('إزاي أختار عرض؟', 'افتح الطلب وشوف العروض، قارن السعر والتقييم، واضغط «اختاره». عرض واحد بس بيتقبل، وباقي العروض بتتقفل.'),
+    ('السعر النهائي اختلف عن المتفق؟', 'المزوّد بيسجّل المبلغ اللي حصّله فعلًا، وانت بتأكد أو بتعترض. لو اعترضت الشكوى بتروح للإدارة بالمبلغ المسجّل.'),
+    ('العمولة بتتحسب إزاي؟', 'العمولة بتتحسب على المبلغ المحصّل المؤكد بس، مش على السعر المتفق لو أعلى.'),
+    ('إزاي أبقى مزوّد خدمة؟', 'من «حسابي» اختار «أنا مزوّد خدمة»، كمّل بياناتك وخدماتك ومناطقك، وبعد المراجعة تقدر تستقبل طلبات.'),
+    ('نسيت كلمة السر؟', 'من شاشة الدخول اضغط «نسيت كلمة السر» وابعت رقمك، وهيوصلك كود لاستعادة الحساب.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('المساعدة')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(18)),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('محتاج مساعدة؟', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              SizedBox(height: 6),
+              Text('ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، أو كلّمنا على واتساب دعم شغل البلد.',
+                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.7)),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          ..._faq.map((f) => Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                child: ExpansionTile(
+                  shape: const Border(),
+                  title: Text(f.$1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  children: [
+                    Text(f.$2, style: const TextStyle(color: AppColors.gray, height: 1.8, fontSize: 12)),
+                  ],
+                ),
+              )),
+        ],
+      ),
+    );
+  }
+}
+
+/// الشروط والخصوصية.
+class TermsScreen extends StatelessWidget {
+  const TermsScreen({super.key});
+
+  static const _terms = '''
+١. شغل البلد وسيط بين العميل ومزوّد الخدمة، والعقد بيتم بينهم مباشرة.
+٢. العميل مسؤول عن دقة بيانات الطلب (الخدمة، المكان، الميعاد، الوصف).
+٣. مزوّد الخدمة مسؤول عن جودة الشغل وعن تسجيل المبلغ المحصّل بشكل صحيح.
+٤. السعر والميعاد بيتثبتوا بعد قبول العرض، وأي تغيير بيحتاج موافقة الطرفين.
+٥. العمولة بتتحسب على المبلغ المحصّل المؤكد فقط، وتُسجّل على مزوّد الخدمة.
+٦. الإلغاء قبل قبول العرض مجاني. بعد القبول بيتسجل سبب الإلغاء ويتراجع من الإدارة.
+٧. الشكاوى بتتراجع من الإدارة، والسجل بيتحفظ ومش بيتحذف.
+٨. استخدام التطبيق في غير الغرض أو بمعلومات مضللة بيوقف الحساب.''';
+
+  static const _privacy = '''
+• بنجمع: الاسم، رقم الموبايل، مكانك (محافظة/مركز/قرية)، وتفاصيل الطلبات.
+• بنستخدم البيانات لتوصيل طلبك لمزوّدين قريبين وإدارة الشغلانة والعمولة.
+• رقمك بيظهر للمزوّد بعد قبول عرضه فقط.
+• مش بنبيع بياناتك لأي طرف تالت.
+• تقدر تطلب حذف حسابك، وبيتحفظ سجل الطلبات المالية حسب المتطلبات القانونية.
+• الرسايل والإشعارات بتتحفظ لمراجعة الشكاوى.''';
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('الشروط والخصوصية'),
+          bottom: const TabBar(tabs: [Tab(text: 'الشروط'), Tab(text: 'الخصوصية')]),
+        ),
+        body: TabBarView(children: [
+          _text(_terms),
+          _text(_privacy),
+        ]),
+      ),
+    );
+  }
+
+  Widget _text(String s) => ListView(
+        padding: const EdgeInsets.all(18),
+        children: [Text(s, style: const TextStyle(height: 2, fontSize: 13))],
+      );
+}
+
+/// الإعدادات: الإشعارات، اللغة، الجلسة، النسخة.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  Map<String, dynamic> _prefs = {};
+  bool _saving = false;
+
+  static const _labels = {
+    'orders': 'تحديثات الطلبات',
+    'offers': 'العروض الجديدة',
+    'messages': 'الرسايل',
+    'community': 'أخبار البلد والتنبيهات',
+    'marketing': 'عروض وخصومات',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final p = await api.notificationPrefs();
+      if (!mounted) return;
+      setState(() => _prefs = p);
+    } catch (_) {}
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      final clean = <String, dynamic>{};
+      _prefs.forEach((k, v) {
+        if (v is bool) clean[k] = v;
+      });
+      await api.setNotificationPrefs(clean);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الحفظ')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final keys = _prefs.keys.isEmpty ? _labels.keys.toList() : _prefs.keys.toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('الإعدادات')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('الإشعارات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: Column(children: [
+              for (final k in keys)
+                SwitchListTile(
+                  title: Text(_labels[k] ?? k, style: const TextStyle(fontSize: 13)),
+                  value: _prefs[k] != false,
+                  onChanged: (v) => setState(() => _prefs[k] = v),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(_saving ? 'جاري الحفظ…' : 'حفظ الإشعارات'),
+          ),
+          const SizedBox(height: 22),
+          const Text('اللغة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: const ListTile(
+              title: Text('العربية (مصر)', style: TextStyle(fontSize: 13)),
+              subtitle: Text('اللغة الوحيدة المتاحة في النسخة الحالية', style: TextStyle(fontSize: 11)),
+              trailing: Icon(Icons.check, color: AppColors.orange),
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text('عن التطبيق', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: Column(children: [
+              ListTile(
+                title: const Text('النسخة', style: TextStyle(fontSize: 13)),
+                trailing: Text(AppMode.version, style: const TextStyle(color: AppColors.gray)),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                title: const Text('الوضع', style: TextStyle(fontSize: 13)),
+                trailing: Text(AppConfig.hasBackend ? 'متصل بالسيرفر' : 'بدون سيرفر',
+                    style: const TextStyle(color: AppColors.gray)),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await api.signOut();
+              if (!context.mounted) return;
+              Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);
+            },
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('تسجيل خروج'),
+          ),
+        ],
+      ),
+    );
+  }
+}

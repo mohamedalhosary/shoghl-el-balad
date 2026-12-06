@@ -7,6 +7,7 @@ import '../theme.dart';
 import 'auth.dart';
 import 'complaints.dart';
 import 'notifications.dart';
+import 'pages.dart';
 import 'place.dart';
 
 /// شاشة حسابي: بياناتي، الإيصالات، الإشعارات، الشكاوى، الخروج.
@@ -125,58 +126,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
-  Future<void> _prefs() async {
-    Map<String, dynamic> prefs = {};
-    try {
-      prefs = await api.notificationPrefs();
-    } catch (_) {}
-    if (!mounted) return;
-    final labels = {
-      'orders': 'تحديثات الطلبات',
-      'offers': 'العروض الجديدة',
-      'messages': 'الرسايل',
-      'community': 'أخبار البلد والتنبيهات',
-      'marketing': 'عروض وخصومات',
-    };
-    final keys = prefs.keys.isEmpty ? labels.keys.toList() : prefs.keys.toList();
-    await showModalBottomSheet(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Text('إعدادات الإشعارات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            const SizedBox(height: 8),
-            ...keys.map((k) => SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(labels[k] ?? k),
-                  value: prefs[k] != false,
-                  onChanged: (v) => setD(() => prefs[k] = v),
-                )),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () async {
-                try {
-                  final clean = <String, dynamic>{};
-                  prefs.forEach((k, v) {
-                    if (v is bool) clean[k] = v;
-                  });
-                  await api.setNotificationPrefs(clean);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                } catch (e) {
-                  if (ctx.mounted) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(friendlyError(e))));
-                  }
-                }
-              },
-              child: const Text('حفظ'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _tile(IconData icon, String title, {String? sub, VoidCallback? onTap}) => Container(
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
@@ -238,8 +187,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _load();
                 }),
             _tile(Icons.receipt_long, 'إيصالاتي', sub: 'كل الشغلانات اللي تمت', onTap: _receipts),
+            _tile(Icons.favorite_border, 'المفضلة', sub: 'مزوّدين حفظتهم', onTap: () {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen()));
+            }),
             _tile(Icons.notifications_none, 'إشعاراتي', onTap: _notifications),
-            _tile(Icons.tune, 'إعدادات الإشعارات', onTap: _prefs),
+            _tile(Icons.tune, 'الإعدادات', sub: 'الإشعارات واللغة والجلسة', onTap: () {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+            }),
+            _tile(Icons.help_outline, 'المساعدة', onTap: () {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpScreen()));
+            }),
+            _tile(Icons.privacy_tip_outlined, 'الشروط والخصوصية', onTap: () {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TermsScreen()));
+            }),
             _tile(Icons.report_problem_outlined, 'شكاوى ونزاعات', onTap: () {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComplaintsScreen()));
             }),
