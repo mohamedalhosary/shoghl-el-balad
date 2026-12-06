@@ -70,6 +70,7 @@ begin
       || ' recent=' || jsonb_array_length(coalesce(r->'recent', '[]'::jsonb)));
 end $$;
 
-select n, case when ok then 'PASS' when ok is null then 'SKIP' else 'FAIL' end result, name, left(detail,200) detail from _t095 where n > 10 order by n;
-select count(*) filter (where ok) passed, count(*) filter (where ok is not null) total from _t095;
+select n, case when ok then 'PASS' when ok is null then 'SKIP' else 'FAIL' end result, name, left(detail, 200) detail
+  from _t095 where n > 10 order by n;
+
 rollback;
