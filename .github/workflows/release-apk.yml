@@ -104,7 +104,7 @@ jobs:
           sed -i -E "s/applicationId *= *\"[^\"]*\"/applicationId = \"com.shoghlelbalad.app\"/" "$GR" || true
           sed -i -E "s/applicationId +\"[^\"]*\"/applicationId \"com.shoghlelbalad.app\"/" "$GR" || true
           sed -i -E "s/android:label=\"[^\"]*\"/android:label=\"شغل البلد\"/" android/app/src/main/AndroidManifest.xml
-          flutter build apk --release \
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols \
             --dart-define=SUPABASE_URL=$SB_URL \
             --dart-define=SUPABASE_KEY=$SB_KEY \
             --build-name=$VERSION --build-number=$BUILD \
@@ -114,7 +114,7 @@ jobs:
           ls -l "shoghl-el-balad-$VERSION.apk"
           sha256sum "shoghl-el-balad-$VERSION.apk" | tee "shoghl-el-balad-$VERSION.apk.sha256"
           # نسخة مقسومة حسب المعمارية: نص الحجم، ومفيدة لأي حد نتّه محدود.
-          flutter build apk --release --split-per-abi \
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols-arm --split-per-abi \
             --dart-define=SUPABASE_URL=$SB_URL \
             --dart-define=SUPABASE_KEY=$SB_KEY \
             --build-name=$VERSION --build-number=$BUILD \
@@ -158,3 +158,13 @@ jobs:
             app/shoghl-el-balad-${{ steps.ver.outputs.version }}-arm64.apk
             app/shoghl-el-balad-${{ steps.ver.outputs.version }}-armv7.apk
           if-no-files-found: error
+
+      - name: Keep deobfuscation symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: shoghl-el-balad-${{ steps.ver.outputs.version }}-symbols
+          path: |
+            app/build/symbols/**
+            app/build/symbols-arm/**
+            app/build/app/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn

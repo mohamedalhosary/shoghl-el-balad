@@ -160,30 +160,59 @@ def patch_signing() -> None:
     print("signing: groovy dsl patched")
 
 
-def disable_minify() -> None:
-    """مؤقتًا: نقفل التصغير في release لحد ما نتأكد إن R8 مش بيكسر حاجة."""
+def enable_r8() -> None:
+    """R8 في نسخة release: تصغير وتقليم الموارد مع قواعد proguard."""
     kts = ROOT / "android/app/build.gradle.kts"
     if kts.exists():
         s = kts.read_text(encoding="utf-8")
         if "isMinifyEnabled" not in s:
             s += (
                 "\nandroid {\n    buildTypes {\n        getByName(\"release\") {\n"
-                "            isMinifyEnabled = false\n            isShrinkResources = false\n"
+                "            isMinifyEnabled = true\n            isShrinkResources = true\n"
+                "            proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")\n"
                 "        }\n    }\n}\n"
             )
             kts.write_text(s, encoding="utf-8")
-        print("minify: disabled (kts)")
+        print("minify: enabled (kts)")
         return
     gr = ROOT / "android/app/build.gradle"
     s = gr.read_text(encoding="utf-8")
     if "minifyEnabled" not in s:
         s = s.replace(
             "buildTypes {",
-            "buildTypes {\n        release {\n            minifyEnabled false\n            shrinkResources false\n        }",
+            "buildTypes {\n        release {\n            minifyEnabled true\n            shrinkResources true\n"
+            "            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n        }",
             1,
         )
         gr.write_text(s, encoding="utf-8")
-    print("minify: disabled (groovy)")
+    print("minify: enabled (groovy)")
+
+
+PROGUARD_RULES = """# شغل البلد — قواعد R8
+# فلاتر
+-keep class io.flutter.app.** { *; }
+-keep class io.flutter.plugin.** { *; }
+-keep class io.flutter.util.** { *; }
+-keep class io.flutter.view.** { *; }
+-keep class io.flutter.embedding.** { *; }
+-keep class io.flutter.** { *; }
+# Firebase / FCM / Crashlytics
+-keep class com.google.firebase.** { *; }
+-keep class com.google.android.gms.** { *; }
+-keep class com.google.firebase.crashlytics.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
+# أخطاء مقروءة في Crashlytics
+-keepattributes SourceFile,LineNumberTable,Signature,*Annotation*,EnclosingMethod,InnerClasses
+-renamesourcefileattribute SourceFile
+"""
+
+
+def write_proguard_rules() -> None:
+    """قواعد R8 بتتكتب جوه مجلد التطبيق قبل البناء."""
+    f = ROOT / "android/app/proguard-rules.pro"
+    f.write_text(PROGUARD_RULES, encoding="utf-8")
+    print("proguard-rules.pro written")
 
 
 def install_icon() -> None:
@@ -279,7 +308,8 @@ def main() -> None:
     patch_gradle()
     patch_manifest()
     patch_signing()
-    disable_minify()
+    enable_r8()
+    write_proguard_rules()
     install_icon()
     install_splash()
     print("firebase wiring done")
