@@ -49,8 +49,22 @@ String friendlyError(Object e) {
   if (l.contains('rate limit') || l.contains('too many requests')) {
     return 'جربت كتير في وقت قصير — استنى دقيقة وجرب تاني.';
   }
+  // أخطاء قاعدة البيانات بترجع نص زي: PostgrestException(message: ..., code: P0001, ...)
+  final m = RegExp(r'message:\s*([^,]+)').firstMatch(s);
+  if (m != null) {
+    final msg = m.group(1)!.trim();
+    if (msg.isNotEmpty && !msg.startsWith('Could not find')) return msg;
+  }
   return s.replaceFirst('ApiException: ', '').replaceFirst('Exception: ', '');
 }
+
+/// رسائل قواعد العمل اللي بتتقال كنص عادي مش كخطأ تقني
+bool isBusinessMessage(String text) =>
+    text.contains('الحد اليومي') ||
+    text.contains('الحد الأدنى') ||
+    text.contains('أقل مبلغ') ||
+    text.contains('مش متاح') ||
+    text.contains('ممنوع');
 
 /// نفس شكل دوال قاعدة البيانات — الشاشات بتكلم الواجهة دي بس
 abstract class Api {
