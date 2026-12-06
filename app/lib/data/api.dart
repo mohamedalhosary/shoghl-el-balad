@@ -808,7 +808,6 @@ class SupabaseApi implements Api {
         'name': c['name'] ?? c['name_ar'] ?? '',
         'services_count': pc['services_count'] ?? c['services_count'] ?? total,
         'available_count': pc['available_count'] ?? c['available_count'] ?? 0,
-        'providers_count': pc['providers_count'] ?? c['providers_count'] ?? 0,
         'status': c['status'] ?? pc['status'] ?? 'active',
         'subs_count': subs.length,
       };

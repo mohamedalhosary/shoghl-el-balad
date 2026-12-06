@@ -80,43 +80,7 @@ Widget stateChip(String? state, {bool small = false, String? text}) {
   );
 }
 
-/// مظهر كل قسم: أيقونة ولون خفيف — التصميم المختار (شبكة كروت ملونة + بحث).
-class _CatStyle {
-  final IconData icon;
-  final Color color;
-  const _CatStyle(this.icon, this.color);
-}
-
-const Map<String, _CatStyle> _catStyles = {
-  'm01': _CatStyle(Icons.handyman_rounded, Color(0xFFE2603A)),
-  'm02': _CatStyle(Icons.ac_unit_rounded, Color(0xFF2F80C7)),
-  'm03': _CatStyle(Icons.engineering_rounded, Color(0xFFC98A16)),
-  'm04': _CatStyle(Icons.cleaning_services_rounded, Color(0xFF2E9E8F)),
-  'm05': _CatStyle(Icons.local_shipping_rounded, Color(0xFF5B6FD1)),
-  'm06': _CatStyle(Icons.directions_car_rounded, Color(0xFF3D7F5A)),
-  'm07': _CatStyle(Icons.agriculture_rounded, Color(0xFF6E9E2F)),
-  'm08': _CatStyle(Icons.pets_rounded, Color(0xFFA0662C)),
-  'm09': _CatStyle(Icons.grass_rounded, Color(0xFF8A9B2E)),
-  'm10': _CatStyle(Icons.celebration_rounded, Color(0xFFD1548B)),
-  'm11': _CatStyle(Icons.restaurant_rounded, Color(0xFFCF6A24)),
-  'm12': _CatStyle(Icons.school_rounded, Color(0xFF4A78B8)),
-  'm13': _CatStyle(Icons.local_hospital_rounded, Color(0xFFC0453E)),
-  'm14': _CatStyle(Icons.spa_rounded, Color(0xFFB055A8)),
-  'm15': _CatStyle(Icons.yard_rounded, Color(0xFF4C9A63)),
-  'm16': _CatStyle(Icons.business_center_rounded, Color(0xFF52678A)),
-  'm17': _CatStyle(Icons.router_rounded, Color(0xFF3A7EA8)),
-  'm18': _CatStyle(Icons.shield_rounded, Color(0xFF5A5F73)),
-  'm19': _CatStyle(Icons.volunteer_activism_rounded, Color(0xFFB4703A)),
-  'm20': _CatStyle(Icons.sports_soccer_rounded, Color(0xFF2C8C6B)),
-  'm21': _CatStyle(Icons.gavel_rounded, Color(0xFF7A5C3E)),
-  'm22': _CatStyle(Icons.mosque_rounded, Color(0xFF2F7A6B)),
-  'm23': _CatStyle(Icons.apps_rounded, Color(0xFF657280)),
-};
-
-_CatStyle _catStyleFor(String slug) =>
-    _catStyles[slug] ?? const _CatStyle(Icons.handyman_rounded, AppColors.navy);
-
-/// كل الخدمات: الأقسام الرئيسية في شبكة كروت ملوّنة، وفوقها خانة بحث.
+/// كل الخدمات: الأقسام الرئيسية الـ23 في شبكة منظمة.
 class AllServicesScreen extends StatefulWidget {
   const AllServicesScreen({super.key});
 
@@ -145,8 +109,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
       final v = await api.catalogTree();
       if (!mounted) return;
       setState(() {
-        // أقسام الاختبار (zz-) مش بتظهر للمستخدم
-        _cats = v.where((c) => !'${c['slug'] ?? ''}'.startsWith('zz-')).toList();
+        _cats = v;
         _loading = false;
       });
     } catch (e) {
@@ -158,165 +121,99 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
     }
   }
 
-  int _int(Map<String, dynamic> c, String k) => (c[k] as num?)?.toInt() ?? 0;
-
   @override
   Widget build(BuildContext context) {
-    final q = _q.trim();
-    final items = q.isEmpty
+    final items = _q.isEmpty
         ? _cats
-        : _cats
-            .where((c) => '${c['name_ar'] ?? c['name'] ?? ''}'.contains(q))
-            .toList();
-    // مساحة تحت للشريط السفلي وللزرار الدايري، عشان مفيش كارت يتغطى
-    final bottom = 24 + MediaQuery.of(context).padding.bottom;
+        : _cats.where((c) => '${c['name_ar']}'.contains(_q)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('كل الخدمات')),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-              sliver: SliverToBoxAdapter(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE3E7DC)),
-                  ),
-                  child: TextField(
-                    onChanged: (v) => setState(() => _q = v),
-                    decoration: const InputDecoration(
-                      hintText: 'دوّر على قسم أو خدمة',
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      filled: false,
-                      isDense: true,
-                      prefixIcon: Icon(Icons.search, color: AppColors.gray),
-                    ),
-                  ),
-                ),
+        // padding سفلي بيسيب مساحة لشريط تنقل النظام عشان مايغطيش آخر الكروت
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 56),
+          children: [
+            TextField(
+              decoration: const InputDecoration(
+                hintText: 'دوّر على قسم أو خدمة',
+                prefixIcon: Icon(Icons.search),
               ),
+              onChanged: (v) => setState(() => _q = v.trim()),
             ),
+            const SizedBox(height: 14),
             if (_loading)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())),
-              )
+              const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
             else if (_error != null)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(30),
-                  child: Center(child: Text(_error!, style: const TextStyle(color: AppColors.gray))),
-                ),
+              Padding(
+                padding: const EdgeInsets.all(30),
+                child: Center(child: Text(_error!, style: const TextStyle(color: AppColors.gray))),
               )
             else if (items.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Center(child: Text('مفيش قسم بالاسم ده', style: TextStyle(color: AppColors.gray))),
-                ),
+              const Padding(
+                padding: EdgeInsets.all(30),
+                child: Center(child: Text('مفيش قسم بالاسم ده', style: TextStyle(color: AppColors.gray))),
               )
             else
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(14, 6, 14, bottom),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: 132,
-                  ),
-                  delegate: SliverChildBuilderDelegate((_, i) {
-                    final c = items[i];
-                    final slug = '${c['slug'] ?? ''}';
-                    final st = _catStyleFor(slug);
-                    final services = _int(c, 'services_count');
-                    final available = _int(c, 'available_count');
-                    final providers = _int(c, 'providers_count');
-                    final hasProvider = available > 0 || providers > 0;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => CategoryScreen(
-                              slug: slug, title: '${c['name_ar'] ?? c['name'] ?? ''}'))),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: AlignmentDirectional.topStart,
-                            end: AlignmentDirectional.bottomEnd,
-                            colors: [Colors.white, st.color.withValues(alpha: 0.10)],
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: st.color.withValues(alpha: 0.22)),
-                        ),
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  height: 38,
-                                  width: 38,
-                                  decoration: BoxDecoration(
-                                    color: st.color.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(st.icon, size: 21, color: st.color),
-                                ),
-                                const Spacer(),
-                                if (hasProvider)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.green.withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                      const Icon(Icons.check_circle, size: 11, color: AppColors.green),
-                                      const SizedBox(width: 3),
-                                      Text('${providers > 0 ? providers : available} مزوّد',
-                                          style: const TextStyle(
-                                              fontSize: 9.5,
-                                              color: AppColors.green,
-                                              fontWeight: FontWeight.w800)),
-                                    ]),
-                                  ),
-                              ],
-                            ),
-                            const Spacer(),
-                            Text('${c['name_ar'] ?? c['name'] ?? ''}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    height: 1.35,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.ink)),
-                            const SizedBox(height: 5),
-                            Text(
-                              services == 0
-                                  ? 'لسه بنجهّز الخدمات'
-                                  : hasProvider
-                                      ? '$available خدمة متاحة'
-                                      : '$services خدمة',
-                              style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: hasProvider ? AppColors.green : AppColors.gray),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }, childCount: items.length),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: items.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.35,
                 ),
+                itemBuilder: (_, i) {
+                  final c = items[i];
+                  final active = c['status'] == 'active';
+                  final avail = (c['available_count'] as num?)?.toInt() ?? 0;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => CategoryScreen(slug: '${c['slug']}', title: '${c['name_ar']}'))),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE7E9E0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Icon(Icons.handyman_outlined, size: 18, color: AppColors.navy),
+                            const Spacer(),
+                            if (avail == 0)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                    color: AppColors.orange.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(10)),
+                                child: const Text('مفيش مزوّد',
+                                    style: TextStyle(fontSize: 9, color: AppColors.orange)),
+                              ),
+                          ]),
+                          const Spacer(),
+                          Text('${c['name_ar']}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, height: 1.4)),
+                          const SizedBox(height: 4),
+                          Text(
+                              ((c['services_count'] as num?)?.toInt() ?? 0) == 0
+                                  ? 'لسه بنجهّز الخدمات هنا'
+                                  : avail > 0
+                                      ? '$avail خدمة متاحة من ${c['services_count'] ?? 0}'
+                                      : '${c['services_count'] ?? 0} خدمة — تقدر تطلبها',
+                              style: const TextStyle(color: AppColors.gray, fontSize: 10)),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
           ],
         ),
