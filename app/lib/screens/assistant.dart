@@ -1,9 +1,7 @@
-import 'package:firebase_ai/firebase_ai.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'package:flutter/material.dart';
 import '../data/api.dart';
-import '../main.dart' show ensureFirebase;
 import '../theme.dart';
+import 'services.dart' show CategoryScreen;
 
 /// بيفتح المساعد في bottom sheet بحركة طالعة من تحت.
 Future<void> openAssistant(BuildContext context) {
@@ -16,7 +14,8 @@ Future<void> openAssistant(BuildContext context) {
   );
 }
 
-/// مساعد شغل البلد — Gemini عبر Firebase AI Logic (الباقة المجانية بس).
+/// مساعد شغل البلد — بيجاوب من بيانات التطبيق نفسها (الكتالوج والمزوّدين)،
+/// من غير أي خدمة AI خارجية: مجاني بالكامل ومفيش تكلفة على المستخدم.
 class AssistantSheet extends StatefulWidget {
   const AssistantSheet({super.key});
   @override
@@ -45,9 +44,12 @@ class _AssistantSheetState extends State<AssistantSheet> {
   final List<_Msg> _msgs = [
     _Msg('أهلاً. اسألني عن أسعار الشغل في منطقتك، أو إزاي تختار صنايعي، أو إزاي تستخدم التطبيق.', false),
   ];
-  final List<Content> _history = [];
   bool _busy = false;
-  String _catalog = '';
+  /// كتالوج مبسّط: اسم القسم + الـslug + أسماء الخدمات/الأقسام الفرعية.
+  List<Map<String, dynamic>> _cats = const [];
+  /// آخر قسم اتطابق — عشان نعرض زرار يوديه عليه.
+  String? _lastSlug;
+  String? _lastTitle;
 
   @override
   void initState() {
@@ -55,22 +57,23 @@ class _AssistantSheetState extends State<AssistantSheet> {
     _loadCatalog();
   }
 
-  /// أسماء الأقسام الحقيقية من الكتالوج، عشان المساعد يرشّح منها بس.
+  /// أسماء الأقسام والخدمات الحقيقية من الكتالوج — المساعد بيرشّح منها بس.
   Future<void> _loadCatalog() async {
     try {
       final cats = await api.catalogTree();
-      final names = <String>[];
+      final out = <Map<String, dynamic>>[];
       for (final c in cats) {
         if (c['status'] != 'active') continue;
-        final n = '${c['name_ar'] ?? c['name'] ?? ''}'.trim();
-        if (n.isEmpty) continue;
+        final name = '${c['name_ar'] ?? c['name'] ?? ''}'.trim();
+        final slug = '${c['slug'] ?? ''}'.trim();
+        if (name.isEmpty || slug.isEmpty) continue;
         final subs = ((c['subs'] as List?) ?? const [])
-            .map((s) => '${(s as Map)['name'] ?? s['name_ar'] ?? ''}'.trim())
+            .map((x) => '${(x as Map)['name'] ?? x['name_ar'] ?? ''}'.trim())
             .where((x) => x.isNotEmpty)
             .toList();
-        names.add(subs.isEmpty ? n : '$n (${subs.join('، ')})');
+        out.add({'name': name, 'slug': slug, 'subs': subs});
       }
-      _catalog = names.join(' | ');
+      if (mounted) setState(() => _cats = out);
     } catch (_) {}
   }
 
@@ -81,27 +84,6 @@ class _AssistantSheetState extends State<AssistantSheet> {
       _used = 0;
     }
     return _dailyLimit - _used;
-  }
-
-  String get _system =>
-      'انت مساعد تطبيق «شغل البلد» لخدمات فاقوس والقرى في الشرقية بمصر. '
-      'رد بالعامية المصرية، باختصار ووضوح، وابعد عن السياسة والدين. '
-      'رشّح خدمات من الأقسام دي بس ولا تخترع خدمات أو أسماء مزوّدين أو أسعار: [$_catalog]. '
-      'لو سألوك عن سعر قول إنه بيتوقف على الشغل والمعاينة، ورشّح يطلبوا عرض سعر من التطبيق. '
-      'لو سؤال المستخدم مش واضح، اسأل سؤال توضيحي واحد بس، واكتب له الصيغة المرتبة للسؤال '
-      'واطلب منه يقول «تمام» قبل ما ترد. '
-      'متطلبش بيانات شخصية زي أرقام كروت أو هوية.';
-
-  String _explain(Object e) {
-    final raw = e.toString();
-    final s = raw.toLowerCase();
-    if (s.contains('quota') || s.contains('resource_exhausted') || s.contains('429')) {
-      return 'المساعد مشغول جدًا دلوقتي. جرب بعد شوية.';
-    }
-    if (s.contains('socketexception') || s.contains('failed host lookup') || s.contains('timeoutexception')) {
-      return 'مفيش اتصال بالنت. اتأكد من الاتصال وجرب تاني.';
-    }
-    return 'المساعد مش متاح دلوقتي. جرب بعد شوية.';
   }
 
   Future<void> _send([String? preset]) async {
@@ -119,37 +101,130 @@ class _AssistantSheetState extends State<AssistantSheet> {
     });
     _jump();
     try {
-      if (kIsWeb) throw Exception('web-unsupported');
-      await ensureFirebase().timeout(const Duration(seconds: 15));
-      final model = FirebaseAI.googleAI().generativeModel(
-        model: 'gemini-2.5-flash',
-        systemInstruction: Content.text(_system),
-      );
-      final chat = model.startChat(history: List.of(_history));
-      final res = await chat.sendMessage(Content.text(text)).timeout(const Duration(seconds: 30));
-      final answer = res.text?.trim();
-      if (answer == null || answer.isEmpty) {
-        _add('معلش، مجاش رد. جرب تاني.', false);
-      } else {
-        _history
-          ..add(Content.text(text))
-          ..add(Content.model([TextPart(answer)]));
-        _add(answer, false);
+      final res = await _answer(text);
+      _add(res.$1, false);
+      if (res.$2 != null && mounted) {
+        setState(() {
+          _lastSlug = res.$2;
+          _lastTitle = res.$3;
+        });
       }
     } catch (e, st) {
       debugPrint('ASSISTANT_ERROR ${e.runtimeType}: $e\n$st');
-      if (e.toString().contains('web-unsupported')) {
-        _add('المساعد شغال على تطبيق الأندرويد بس دلوقتي.', false);
-      } else {
-        // لو الطلب فشل مش بنخصمه من الحد
-        if (_used > 0) _used--;
-        // التفاصيل التقنية بتروح للّوج بس (debugPrint فوق) — المستخدم يشوف رسالة عربية.
-        _add(_explain(e), false);
-      }
+      _add('مش قادر أجيب البيانات دلوقتي. اتأكد من النت وجرب تاني.', false);
     } finally {
       if (mounted) setState(() => _busy = false);
       _jump();
     }
+  }
+
+  /// تطبيع عربي بسيط: شيل التشكيل ووحّد الحروف.
+  static String _norm(String t) {
+    var x = t.toLowerCase();
+    x = x.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '');
+    x = x.replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ى', 'ي').replaceAll('ة', 'ه');
+    x = x.replaceAll(RegExp('[ؤئ]'), 'ي');
+    x = x.replaceAll(RegExp(r'[^\u0600-\u06FFa-z0-9 ]'), ' ');
+    return x.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  /// كلمات عامة مالهاش قيمة في المطابقة.
+  static const _stop = {
+    'عايز', 'عاوز', 'محتاج', 'ساعدني', 'ساعدنى', 'ممكن', 'لو', 'سمحت', 'من', 'في', 'علي',
+    'عن', 'ايه', 'كام', 'بكام', 'سعر', 'اسعار', 'افضل', 'احسن', 'كويس', 'مزود',
+    'صنايعي', 'صنايعى', 'اقرب', 'قريتي', 'منطقتي', 'انا', 'هو', 'هي', 'ال', 'واحد', 'اروح',
+    'فين', 'مين', 'ازاي', 'اعمل', 'اطلب', 'الشغل', 'شغل', 'خدمه', 'خدمات', 'دلوقتي', 'بحث',
+  };
+
+  /// synonyms بتوصل كلام الناس لأسماء الأقسام في الكتالوج.
+  static const _synonyms = {
+    'كهرباي': 'كهرباء', 'كهربائي': 'كهرباء', 'كهربا': 'كهرباء', 'سباك': 'سباكه',
+    'نجار': 'نجاره', 'نقاش': 'نقاشه', 'تكييف': 'تكييف', 'تبريد': 'تكييف',
+    'عفش': 'نقل', 'اثاث': 'نقل', 'سواق': 'نقل', 'يوميه': 'عماله',
+    'حدايق': 'زراعه', 'زرع': 'زراعه',
+  };
+
+  List<String> _tokens(String q) => _norm(q)
+      .split(' ')
+      .map((w) => _synonyms[w] ?? w)
+      .where((w) => w.length > 1 && !_stop.contains(w))
+      .toList();
+
+  /// بيرجّع (نص الرد، slug القسم، اسم القسم).
+  Future<(String, String?, String?)> _answer(String q) async {
+    final toks = _tokens(q);
+    if (_cats.isEmpty) await _loadCatalog();
+
+    Map<String, dynamic>? best;
+    var bestScore = 0;
+    for (final c in _cats) {
+      var score = 0;
+      for (final t in toks) {
+        final name = _norm('${c['name']}');
+        if (name.contains(t)) score += 3;
+        for (final sub in (c['subs'] as List)) {
+          if (_norm('$sub').contains(t)) score += 2;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+
+    if (best == null) {
+      final names = _cats.map((c) => c['name']).take(8).join('، ');
+      final nq = _norm(q);
+      if (nq.contains('ازاي') || nq.contains('اطلب')) {
+        return (
+          'عشان تطلب: اختار القسم من الرئيسية، اكتب تفاصيل الشغل ومكانك، وابعت الطلب. '
+              'المزوّدين القريبين هيبعتوا عروضهم، وتختار العرض اللي يناسبك، والسعر بالاتفاق مع المزوّد.',
+          null,
+          null
+        );
+      }
+      return (
+        'مش لاقي القسم ده في التطبيق. الأقسام المتاحة: $names. '
+            'جرّب تكتب اسم الخدمة زي «سباكة» أو «كهرباء».',
+        null,
+        null
+      );
+    }
+
+    final name = '${best['name']}';
+    final slug = '${best['slug']}';
+    List<Map<String, dynamic>> providers = const [];
+    try {
+      providers = await api.searchProviders(categorySlug: slug);
+    } catch (_) {}
+    if (providers.isEmpty) {
+      return (
+        'قسم «$name» موجود، بس مفيش مزوّد متاح فيه دلوقتي. '
+            'ابعت طلبك وهنوصّله لأقرب مزوّد، أو جرّب قسم قريب.',
+        slug,
+        name
+      );
+    }
+    final sorted = [...providers]..sort((a, b) {
+        final ra = (a['rating'] as num?)?.toDouble() ?? 0;
+        final rb = (b['rating'] as num?)?.toDouble() ?? 0;
+        return rb.compareTo(ra);
+      });
+    final lines = <String>[];
+    final top = sorted.take(3).toList();
+    for (var i = 0; i < top.length; i++) {
+      final p = top[i];
+      final rating = (p['rating'] as num?)?.toDouble() ?? 0;
+      final reviews = p['reviews'] ?? 0;
+      final done = p['completed'] ?? 0;
+      lines.add('${i + 1}) ${p['name']} — تقييم $rating ($reviews تقييم) · $done شغلانة خلصت');
+    }
+    return (
+      'لقيت ${providers.length} مزوّد في قسم «$name». أحسنهم:\n${lines.join('\n')}\n'
+          'السعر بالاتفاق مع المزوّد: افتح صفحته واضغط «اطلب دلوقتي» وهو يبعتلك عرضه.',
+      slug,
+      name
+    );
   }
 
   void _add(String text, bool mine, {bool tech = false}) {
@@ -202,6 +277,25 @@ class _AssistantSheetState extends State<AssistantSheet> {
                 ],
               ),
             ),
+            if (_lastSlug != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ActionChip(
+                    avatar: const Icon(Icons.arrow_forward, size: 16),
+                    label: Text('افتح قسم «${_lastTitle ?? ''}»'),
+                    onPressed: () {
+                      final nav = Navigator.of(context);
+                      final slug = _lastSlug!;
+                      final title = _lastTitle;
+                      nav.pop();
+                      nav.push(MaterialPageRoute(
+                          builder: (_) => CategoryScreen(slug: slug, title: title ?? '')));
+                    },
+                  ),
+                ),
+              ),
             Expanded(
               child: ListView.builder(
                 controller: _scroll,

@@ -43,7 +43,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
       case 'rejected':
         return 'مرفوضة';
       default:
-        return s ?? '';
+        return (s == null || s.isEmpty) ? '—' : 'قيد المتابعة';
     }
   }
 

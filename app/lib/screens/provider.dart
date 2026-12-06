@@ -759,7 +759,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
       case 'rejected': return 'مترفض';
       case 'withdrawn': return 'مسحوب';
       case 'expired': return 'انتهت مدته';
-      default: return s ?? '';
+      default: return (s == null || s.isEmpty) ? '—' : 'قيد المتابعة';
     }
   }
 
@@ -944,7 +944,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
-          s == 'collected' ? 'اتحصّلت' : (s == 'pending' ? 'بانتظار المراجعة' : (s ?? '')),
+          s == 'collected' ? 'اتحصّلت' : (s == 'pending' ? 'بانتظار المراجعة' : 'قيد المتابعة'),
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -963,7 +963,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
       case 'provider_done': return 'مستني تأكيد العميل';
       case 'completed': return 'خلص';
       case 'cancelled': return 'ملغي';
-      default: return s ?? '';
+      case 'disputed': return 'عليه نزاع';
+      default: return (s == null || s.isEmpty) ? '—' : 'قيد المتابعة';
     }
   }
 }

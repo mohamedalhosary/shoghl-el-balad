@@ -273,9 +273,15 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               ),
           ]),
           const SizedBox(height: 14),
-          const Text('المبلغ المتوقع (اختياري)', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('ميزانيتك التقريبية (اختياري)', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          TextField(controller: _est, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'الحد الأدنى 150 ج')),
+          TextField(
+              controller: _est,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(hintText: 'مثال: 200 — لو مش عارف سيبها فاضية')),
+          const SizedBox(height: 6),
+          const Text('مش إلزامية ومش بتوقف الطلب — المزوّد هو اللي بيقدّم سعره.',
+              style: TextStyle(color: AppColors.gray, fontSize: 11)),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Container(
@@ -555,7 +561,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       case 'completed': return 'مكتمل';
       case 'cancelled': return 'ملغي';
       case 'disputed': return 'عليه نزاع';
-      default: return '${_order['status']}';
+      default: return 'قيد المتابعة';
     }
   }
 

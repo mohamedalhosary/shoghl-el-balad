@@ -26,13 +26,12 @@ Future<String?> googleIdToken() async {
 }
 
 /// خروج من حساب جوجل على الجهاز (وقت تسجيل الخروج) — آمن لو مفيش حساب.
+/// مابنهيّئش جوجل هنا عن قصد: تهيئة Credential Manager على أندرويد ممكن تفتح
+/// شيت اختيار الحساب من غير ما المستخدم يطلب. بنعمل signOut بس لو المستخدم
+/// دخل بجوجل فعلًا في الجلسة دي (يعني googleIdToken اتنادى ونجح).
 Future<void> googleSignOutQuietly() async {
-  if (kIsWeb) return;
+  if (kIsWeb || !_ready) return;
   try {
-    if (!_ready) {
-      await GoogleSignIn.instance.initialize(serverClientId: googleWebClientId);
-      _ready = true;
-    }
     await GoogleSignIn.instance.signOut();
   } catch (_) {}
 }

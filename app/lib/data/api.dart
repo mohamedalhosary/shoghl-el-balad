@@ -691,6 +691,37 @@ class SupabaseApi implements Api {
         'answers': r['answers'] ?? const {},
       };
 
+  /// تعريب قيم البادج/الحالة الجاية من الداتا — مفيش إنجليزي خام للمستخدم.
+  static String _badgeAr(String badge) {
+    switch (badge.trim().toLowerCase()) {
+      case '':
+        return 'جديد';
+      case 'verified':
+        return 'موثّق';
+      case 'committed':
+      case 'trusted':
+        return 'ملتزم';
+      case 'normal':
+      case 'active':
+        return 'عادي';
+      case 'premium':
+      case 'featured':
+        return 'مميز';
+      case 'top':
+        return 'الأعلى تقييماً';
+      case 'busy':
+        return 'مشغول';
+      case 'offline':
+        return 'مش متاح';
+      case 'vacation':
+        return 'في أجازة';
+      case 'new':
+        return 'جديد';
+      default:
+        return badge;
+    }
+  }
+
   /// توحيد شكل بيانات المزوّد الجاية من قاعدة البيانات مع الشكل اللي الشاشات فاهماه
   Map<String, dynamic> _normProvider(Map<String, dynamic> r) {
     final badge = (r['badge'] ?? '').toString();
@@ -705,7 +736,7 @@ class SupabaseApi implements Api {
       'years': r['years_experience'] ?? 0,
       'available': r['is_available'] ?? false,
       'verified': badge == 'verified' || badge == 'committed' || badge == 'trusted',
-      'badge': badge.isEmpty ? 'جديد' : (badge == 'verified' ? 'موثّق' : (badge == 'committed' ? 'ملتزم' : badge)),
+      'badge': _badgeAr(badge),
       'from': r['price_min'] ?? 0,
       'completed': r['completed_orders'] ?? 0,
       'accept': r['accept_rate'] ?? 100,
@@ -740,7 +771,24 @@ class SupabaseApi implements Api {
         ? '0${clean.substring(3)}'
         : (clean.startsWith('20') && clean.length == 12 ? '0${clean.substring(2)}' : clean);
     final email = normalized.contains('@') ? normalized : '$normalized@shoghl-elbalad.com';
-    final res = await _c.auth.signUp(email: email, password: password, data: {'full_name': name});
+    sb.AuthResponse res;
+    try {
+      res = await _c.auth.signUp(email: email, password: password, data: {'full_name': name});
+    } on sb.AuthException catch (e) {
+      final c = (e.code ?? '').toLowerCase();
+      if (c.contains('already') || c.contains('exists') || c.contains('registered')) {
+        throw ApiException('الرقم ده مستخدم قبل كده. جرّب تدخل بيه أو استخدم رقم تاني.');
+      }
+      if (c.contains('weak') || c.contains('password')) {
+        throw ApiException('كلمة المرور ضعيفة. خليها ٦ حروف على الأقل.');
+      }
+      if (c.contains('rate') || c.contains('too many')) {
+        throw ApiException('محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.');
+      }
+      throw ApiException('مقدرناش نعمل الحساب دلوقتي. جرّب تاني بعد شوية.');
+    } catch (_) {
+      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+    }
     if (res.session == null) {
       throw ApiException('الحساب اتعمل بس محتاج تأكيد. كلمنا نفعّله.');
     }

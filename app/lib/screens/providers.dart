@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
+import '../ui/pricing.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 import 'orders.dart';
@@ -92,15 +93,9 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
                             ],
                           ),
                         ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            if (((p['from'] as num?) ?? 0) > 0) ...[
-                              const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
-                              Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800)),
-                            ],
-                          ],
-                        ),
+                        Text(providerPriceLabel(p),
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(color: AppColors.gray, fontSize: 11, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
@@ -255,7 +250,9 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                               ],
                             ),
                           ),
-                          Text(s['price'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(servicePriceLabel(s),
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(color: AppColors.gray, fontSize: 12, fontWeight: FontWeight.w700)),
                         ],
                       ),
                     )),
@@ -296,16 +293,11 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
           child: Row(
           children: [
-            if (minPrice != null)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
-                  Text('$minPrice ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                ],
-              ),
-            if (minPrice != null) const SizedBox(width: 16),
+            Flexible(
+              child: Text(providerPriceLabel(p),
+                  style: const TextStyle(color: AppColors.gray, fontSize: 11, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: FilledButton(
                 onPressed: services.isEmpty

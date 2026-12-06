@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
+import '../ui/pricing.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 import 'providers.dart';
@@ -322,16 +323,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
-                    if (((p['from'] as num?) ?? 0) > 0)
-                      Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))
-                    else
-                      const Text('حسب الشغل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                  ],
-                ),
+                Text(providerPriceLabel(p),
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(color: AppColors.gray, fontSize: 11, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
