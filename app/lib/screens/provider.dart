@@ -5,7 +5,6 @@ import 'chat.dart';
 import 'notifications.dart';
 import 'auth.dart';
 import '../app_mode.dart';
-import '../role.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 
@@ -156,7 +155,16 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
         ],
       ),
       body: tabs[_tab],
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: states.contains(WidgetState.selected) ? AppColors.navy : AppColors.gray,
+              )),
+        ),
+        child: NavigationBar(
+        height: 76,
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         backgroundColor: Colors.white,
@@ -170,136 +178,102 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
         ],
       ),
+      ),
     );
   }
 
   // ---------------- الرئيسية ----------------
+  // مبنية من نفس كروت الشاشات القديمة (كارت التوافر + كارت الأرباح + كارت الطلب) —
+  // مفيش أي شكل جديد، والفرق الوحيد إن الشريط السفلي بيوصّلها.
   Widget _dashTab() {
     final open = _orders.where((o) => !['completed', 'cancelled'].contains(o['status'])).toList();
-    final active = _jobs.where((j) => !['completed', 'cancelled'].contains(j['status'])).toList();
-    final total = _commissions.fold<num>(0, (s, c) => s + ((c['amount'] as num?) ?? 0));
-    final commission = _commissions.fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
-    final collected = _commissions
-        .where((c) => (c['status'] ?? '') == 'collected')
-        .fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
-    final net = total - commission;
-    final pending = commission - collected;
-    final name = (api.userName ?? '').trim();
-
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name.isEmpty ? 'أهلاً بيك' : 'أهلاً $name',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
-              const SizedBox(height: 4),
-              Text(_available ? 'متاح لاستلام طلبات جديدة' : 'مش متاح دلوقتي — الطلبات مش هتوصلك',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              const SizedBox(height: 8),
-              Row(children: [
-                Switch(
-                  value: _available,
-                  activeThumbColor: AppColors.orange,
-                  onChanged: (v) async {
-                    setState(() => _available = v);
-                    await _run(() => api.providerSetAvailability(available: v));
-                  },
-                ),
-                const SizedBox(width: 4),
-                Text(_available ? 'متاح' : 'مشغول',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
-              ]),
-            ]),
-          ),
-          if (_profilePending) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                  color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(14)),
-              child: const Text(
-                  'ملفك اتسجل وباقي موافقة الإدارة. أول ما يتوافق عليه هيظهر للناس في البحث وتقدر تستقبل طلبات.',
-                  style: TextStyle(fontSize: 12.5, height: 1.7)),
-            ),
-          ],
+          _availabilityCard(),
           const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: _statCard('طلبات متاحة', '${open.length}', Icons.inbox_outlined, () => setState(() => _tab = 1))),
-            const SizedBox(width: 10),
-            Expanded(child: _statCard('شغلانات جارية', '${active.length}', Icons.work_outline, () => setState(() => _tab = 2))),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-                child: _statCard('صافي مستحقاتك', '${net.toStringAsFixed(0)} ج', Icons.payments_outlined,
-                    () => setState(() => _tab = 3))),
-            const SizedBox(width: 10),
-            Expanded(
-                child: _statCard('متبقي عمولة', '${pending.toStringAsFixed(0)} ج', Icons.percent,
-                    () => setState(() => _tab = 3))),
-          ]),
-          const SizedBox(height: 18),
+          _earningsCard(),
+          const SizedBox(height: 16),
           Row(children: [
             const Text('أحدث الطلبات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const Spacer(),
             if (open.isNotEmpty)
               TextButton(onPressed: () => setState(() => _tab = 1), child: const Text('الكل')),
           ]),
+          const SizedBox(height: 8),
           if (open.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Text('مفيش طلبات جديدة دلوقتي — أول ما حد يطلب في نطاقك هتلاقيه هنا.',
-                  style: TextStyle(color: AppColors.gray, fontSize: 13, height: 1.7)),
-            )
+            const Text('مفيش طلبات جديدة دلوقتي', style: TextStyle(color: AppColors.gray, fontSize: 13))
           else
-            ...open.take(3).map((o) => InkWell(
-                  onTap: () => setState(() => _tab = 1),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Text('${o['code']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        const Spacer(),
-                        _statusChip(o['status'] as String?),
-                      ]),
-                      const SizedBox(height: 4),
-                      Text('${o['service']} · ${o['description'] ?? ''}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                      if (o['scheduled_at'] != null)
-                        Text('الميعاد: ${_date(o['scheduled_at'])}',
-                            style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                    ]),
-                  ),
-                )),
+            ...open.take(3).map(_orderCard),
         ],
       ),
     );
   }
 
-  Widget _statCard(String label, String value, IconData icon, VoidCallback onTap) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, size: 18, color: AppColors.orange),
-            const SizedBox(height: 8),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-            Text(label, style: const TextStyle(color: AppColors.gray, fontSize: 11.5)),
-          ]),
-        ),
+  /// كارت حالة التوافر — نفس كارت «حالة التوافر» اللي في تبويب الملف بالحرف.
+  Widget _availabilityCard() => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('حالة التوافر', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(_available ? 'متاح لاستلام طلبات' : 'مش متاح دلوقتي'),
+            value: _available,
+            activeColor: AppColors.orange,
+            onChanged: (v) async {
+              setState(() => _available = v);
+              await _run(() => api.providerSetAvailability(available: v));
+            },
+          ),
+          Text('رسوم الانتقال: ${_travelFee.toStringAsFixed(0)} ج',
+              style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          TextButton(
+            onPressed: _travelFeeDialog,
+            child: const Text('عدّل رسوم الانتقال'),
+          ),
+        ]),
       );
+
+  /// كارت الأرباح الكحلي — نفس كارت تبويب «أرباحي» بالحرف.
+  Widget _earningsCard() {
+    final total = _commissions.fold<num>(0, (s, c) => s + ((c['amount'] as num?) ?? 0));
+    final commission = _commissions.fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
+    final collected = _commissions
+        .where((c) => (c['status'] ?? '') == 'collected')
+        .fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
+    final pending = commission - collected;
+    final net = total - commission;
+    final paidOut = _payouts
+        .where((p) => (p['status'] ?? '') == 'paid')
+        .fold<num>(0, (s, p) => s + ((p['net'] ?? p['amount'] ?? 0) as num));
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('صافي مستحقاتك', style: TextStyle(color: Colors.white70, fontSize: 12)),
+        Text('${net.toStringAsFixed(2)} ج',
+            style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        Row(children: [
+          _miniStat('إجمالي الشغل', '${total.toStringAsFixed(0)} ج'),
+          const SizedBox(width: 18),
+          _miniStat('عمولة التطبيق', '${commission.toStringAsFixed(0)} ج'),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          _miniStat('اتحصّل', '${collected.toStringAsFixed(0)} ج'),
+          const SizedBox(width: 18),
+          _miniStat('متبقي عمولة', '${pending.toStringAsFixed(0)} ج'),
+          const SizedBox(width: 18),
+          _miniStat('اتسوّى', '${paidOut.toStringAsFixed(0)} ج'),
+        ]),
+      ]),
+    );
+  }
 
   // ---------------- الطلبات ----------------
   Widget _ordersTab() {
@@ -316,76 +290,79 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         itemCount: open.length,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) {
-          final o = open[i];
-          final status = o['status'] as String?;
-          return Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Text('${o['code']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  _statusChip(status),
-                ]),
-                const SizedBox(height: 6),
-                Text('${o['service']} · ${o['description'] ?? ''}',
-                    style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                if (o['address_text'] != null)
-                  Text('${o['address_text']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                if (o['scheduled_at'] != null)
-                  Text('الميعاد: ${_date(o['scheduled_at'])}',
-                      style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                if (o['agreed'] != null)
-                  Text('السعر المتفق عليه: ${o['agreed']} ج',
-                      style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800)),
-                if (o['my_quote_status'] != null && status != 'agreed')
-                  Text('عرضك: ${_quoteStatusAr(o['my_quote_status'] as String?)}',
-                      style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                const SizedBox(height: 10),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  if (status == 'sent' || status == 'quoted')
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(130, 42)),
-                      onPressed: () => _quoteDialog(o['id'] as String),
-                      child: Text(status == 'quoted' ? 'عدّل سعري' : 'ابعت عرض سعر'),
-                    ),
-                  if (status == 'agreed')
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(120, 42)),
-                      onPressed: () => _run(() => api.providerStatus(o['id'] as String, 'on_way')),
-                      child: const Text('أنا في الطريق'),
-                    ),
-                  if (status == 'on_way')
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(120, 42)),
-                      onPressed: () => _run(() => api.providerStatus(o['id'] as String, 'started')),
-                      child: const Text('بدأت الشغل'),
-                    ),
-                  if (status == 'started')
-                    FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size(160, 42)),
-                      onPressed: () => _doneDialog(o['id'] as String, agreed: (o['agreed_price'] as num?)),
-                      child: const Text('خلصت الشغل'),
-                    ),
-                  if (o['my_quote_id'] != null &&
-                      ['sent', 'countered'].contains(o['my_quote_status']) &&
-                      (status == 'sent' || status == 'quoted'))
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 42)),
-                      onPressed: () => _withdrawDialog('${o['my_quote_id']}'),
-                      child: const Text('سحب عرضي'),
-                    ),
-                ]),
-              ],
-            ),
-          );
-        },
+        itemBuilder: (_, i) => _orderCard(open[i]),
+      ),
+    );
+  }
+
+  /// كارت الطلب — نفس الشكل اللي كان في تبويب الطلبات، مستخدم في الرئيسية كمان.
+  Widget _orderCard(Map<String, dynamic> o) {
+    final status = o['status'] as String?;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Text('${o['code']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+            const Spacer(),
+            _statusChip(status),
+          ]),
+          const SizedBox(height: 6),
+          Text('${o['service']} · ${o['description'] ?? ''}',
+              style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          if (o['address_text'] != null)
+            Text('${o['address_text']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          if (o['scheduled_at'] != null)
+            Text('الميعاد: ${_date(o['scheduled_at'])}',
+                style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          if (o['agreed'] != null)
+            Text('السعر المتفق عليه: ${o['agreed']} ج',
+                style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800)),
+          if (o['my_quote_status'] != null && status != 'agreed')
+            Text('عرضك: ${_quoteStatusAr(o['my_quote_status'] as String?)}',
+                style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (status == 'sent' || status == 'quoted')
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(130, 42)),
+                onPressed: () => _quoteDialog(o['id'] as String),
+                child: Text(status == 'quoted' ? 'عدّل سعري' : 'ابعت عرض سعر'),
+              ),
+            if (status == 'agreed')
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(120, 42)),
+                onPressed: () => _run(() => api.providerStatus(o['id'] as String, 'on_way')),
+                child: const Text('أنا في الطريق'),
+              ),
+            if (status == 'on_way')
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(120, 42)),
+                onPressed: () => _run(() => api.providerStatus(o['id'] as String, 'started')),
+                child: const Text('بدأت الشغل'),
+              ),
+            if (status == 'started')
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(160, 42)),
+                onPressed: () => _doneDialog(o['id'] as String, agreed: (o['agreed_price'] as num?)),
+                child: const Text('خلصت الشغل'),
+              ),
+            if (o['my_quote_id'] != null &&
+                ['sent', 'countered'].contains(o['my_quote_status']) &&
+                (status == 'sent' || status == 'quoted'))
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(120, 42)),
+                onPressed: () => _withdrawDialog('${o['my_quote_id']}'),
+                child: const Text('سحب عرضي'),
+              ),
+          ]),
+        ],
       ),
     );
   }
@@ -460,45 +437,13 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
 
   // ---------------- الأرباح ----------------
   Widget _earningsTab() {
-    final total = _commissions.fold<num>(0, (s, c) => s + ((c['amount'] as num?) ?? 0));
-    final commission = _commissions.fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
-    final collected = _commissions
-        .where((c) => (c['status'] ?? '') == 'collected')
-        .fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
-    final pending = commission - collected;
-    final net = total - commission;
-    final paidOut = _payouts
-        .where((p) => (p['status'] ?? '') == 'paid')
-        .fold<num>(0, (s, p) => s + ((p['net'] ?? p['amount'] ?? 0) as num));
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('صافي مستحقاتك', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              Text('${net.toStringAsFixed(2)} ج',
-                  style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
-              Row(children: [
-                _miniStat('إجمالي الشغل', '${total.toStringAsFixed(0)} ج'),
-                const SizedBox(width: 18),
-                _miniStat('عمولة التطبيق', '${commission.toStringAsFixed(0)} ج'),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                _miniStat('اتحصّل', '${collected.toStringAsFixed(0)} ج'),
-                const SizedBox(width: 18),
-                _miniStat('متبقي عمولة', '${pending.toStringAsFixed(0)} ج'),
-                const SizedBox(width: 18),
-                _miniStat('اتسوّى', '${paidOut.toStringAsFixed(0)} ج'),
-              ]),
-            ]),
-          ),
+          _earningsCard(),
           const SizedBox(height: 16),
           const Text('العمولات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
@@ -565,30 +510,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
                   'ملفك اتسجل وباقي موافقة الإدارة. أول ما يتوافق عليه هيظهر للناس في البحث وتقدر تستقبل طلبات.',
                   style: TextStyle(fontSize: 13, height: 1.7)),
             ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('حالة التوافر', style: TextStyle(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(_available ? 'متاح لاستلام طلبات' : 'مش متاح دلوقتي'),
-                value: _available,
-                activeColor: AppColors.orange,
-                onChanged: (v) async {
-                  setState(() => _available = v);
-                  await _run(() => api.providerSetAvailability(available: v));
-                },
-              ),
-              Text('رسوم الانتقال: ${_travelFee.toStringAsFixed(0)} ج',
-                  style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-              TextButton(
-                onPressed: _travelFeeDialog,
-                child: const Text('عدّل رسوم الانتقال'),
-              ),
-            ]),
-          ),
+          _availabilityCard(),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(16),
