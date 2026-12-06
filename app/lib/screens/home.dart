@@ -4,7 +4,7 @@ import '../theme.dart';
 import '../ui/states.dart';
 import 'providers.dart';
 import 'orders.dart';
-import 'account.dart';
+import 'profile.dart';
 import 'place.dart';
 import 'local.dart';
 
@@ -45,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ProvidersScreen(categorySlug: null),
       const LocalFeedScreen(),
       const MyOrdersScreen(),
-      const AccountScreen(),
+      const ProfileScreen(),
     ];
     return Scaffold(
       body: _tab == 0 ? (_loading && _cats.isEmpty ? const SkeletonList(count: 5) : _home(context)) : pages[_tab],

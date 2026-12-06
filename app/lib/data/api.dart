@@ -132,6 +132,15 @@ abstract class Api {
   Future<Map<String, dynamic>> confirmCompletion(String orderId);
   Future<void> sendMessage(String orderId, String body);
   Future<void> submitReview(String orderId, int stars, {List<String> tags, String? comment});
+  Future<void> acceptQuote(String quoteId);
+  Future<void> cancelOrder(String orderId, {String? reason});
+  Future<void> openDispute(String orderId, String reason);
+  Future<void> markNotificationsRead({String? id});
+  Future<Map<String, dynamic>> notificationPrefs();
+  Future<List<Map<String, dynamic>>> myDisputes();
+  Future<Map<String, dynamic>> me();
+  Future<void> setNotificationPrefs(Map<String, dynamic> prefs);
+  Future<void> updateProfile({String? name, String? phone});
   Future<List<Map<String, dynamic>>> myReceipts();
   Future<List<Map<String, dynamic>>> notifications();
 
@@ -381,6 +390,33 @@ class MockApi implements Api {
   }
 
   @override
+  @override
+  Future<void> acceptQuote(String quoteId) async {}
+
+  @override
+  Future<void> cancelOrder(String orderId, {String? reason}) async {}
+
+  @override
+  Future<void> openDispute(String orderId, String reason) async {}
+
+  @override
+  Future<void> markNotificationsRead({String? id}) async {}
+
+  @override
+  Future<Map<String, dynamic>> notificationPrefs() async => const {};
+
+  @override
+  Future<List<Map<String, dynamic>>> myDisputes() async => const [];
+
+  @override
+  Future<Map<String, dynamic>> me() async => const {};
+
+  @override
+  Future<void> setNotificationPrefs(Map<String, dynamic> prefs) async {}
+
+  @override
+  Future<void> updateProfile({String? name, String? phone}) async {}
+
   Future<void> submitReview(String orderId, int stars, {List<String> tags = const [], String? comment}) async {
     final o = _orders.firstWhere((e) => e['id'] == orderId);
     o['review'] = {'stars': stars, 'tags': tags, 'comment': comment};
@@ -734,6 +770,58 @@ class SupabaseApi implements Api {
   @override
   Future<void> submitReview(String orderId, int stars, {List<String> tags = const [], String? comment}) async {
     await _c.rpc('svc_submit_review', params: {'p_order': orderId, 'p_stars': stars, 'p_tags': tags, 'p_comment': comment});
+  }
+
+  @override
+  Future<void> acceptQuote(String quoteId) async {
+    await _c.rpc('svc_accept_quote', params: {'p_quote': quoteId});
+  }
+
+  @override
+  Future<void> cancelOrder(String orderId, {String? reason}) async {
+    await _c.rpc('svc_cancel_order', params: {'p_order': orderId, 'p_reason': reason});
+  }
+
+  @override
+  Future<void> openDispute(String orderId, String reason) async {
+    await _c.rpc('svc_open_dispute', params: {'p_order': orderId, 'p_reason': reason});
+  }
+
+  @override
+  Future<void> markNotificationsRead({String? id}) async {
+    await _c.rpc('svc_notifications_read', params: {'p_id': id});
+  }
+
+  @override
+  Future<Map<String, dynamic>> notificationPrefs() async {
+    final raw = await _c.rpc('svc_notification_prefs_get');
+    return _json(raw);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myDisputes() async {
+    final rows = await _c
+        .from('svc_disputes')
+        .select('*')
+        .order('created_at', ascending: false)
+        .limit(50);
+    return _list(rows);
+  }
+
+  @override
+  Future<Map<String, dynamic>> me() async {
+    final raw = await _c.rpc('svc_me');
+    return _json(raw);
+  }
+
+  @override
+  Future<void> setNotificationPrefs(Map<String, dynamic> prefs) async {
+    await _c.rpc('svc_notification_prefs_set', params: {'p': prefs});
+  }
+
+  @override
+  Future<void> updateProfile({String? name, String? phone}) async {
+    await _c.rpc('svc_ensure_profile', params: {'p_name': name, 'p_phone': phone});
   }
 
   @override
