@@ -32,6 +32,7 @@
 | 6 | `db/migrations/039_provider_requires_phone.sql` | منع المزوّد من غير رقم موبايل |
 | 7 | `db/migrations/040_commission_rate_10pct.sql` | نسبة العمولة 10% |
 | 8 | `db/migrations/041_activate_categories.sql` | تفعيل الأقسام (إلغاء حالة «قريبًا») |
+| 9 | `db/migrations/042_commission_on_agreed_when_uncollected.sql` | احتساب العمولة على السعر المتفق عليه لما التحصيل لسه ما اتسجلش |
 
 > على مشروع Supabase الحقيقي السكيما مطبّقة بالفعل. الملفات دي لإعادة البناء من الصفر أو لمراجعة الكود.
 
@@ -41,7 +42,8 @@
 72 سياسة، 34 trigger، 213 index — مطابق للـlive). اللي بعد الـbaseline بيتضاف كملفات مرقّمة
 (`035`, `039`, `040`, `041`, ...) عشان يفضل فيه أثر لكل تغيير جديد.
 
-- اختبارات القبول: `db/tests/acceptance_21.sql` ومعاها النتائج في `db/tests/acceptance_21_results.txt`.
+- اختبارات القبول: `db/tests/acceptance_21.sql` ومعاها النتائج في `db/tests/acceptance_21_results.txt`
+  (آخر تشغيل: **68 ناجح، 0 فاشل، 8 لم يُختبر** — اللي لم يُختبر بنود محتاجة خطوة يدوية أو مزوّد خارجي).
 
 ## التطبيق (Flutter)
 

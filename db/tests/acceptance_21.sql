@@ -325,6 +325,29 @@ begin begin
   perform pg_temp.chk('21.6','إلغاء العميل قبل البدء: مفيش عمولة',
     (select count(*) from public.svc_commissions where job_id = v_job2) = 0,
     'commissions=' || (select count(*)::text from public.svc_commissions where job_id = v_job2));
+
+  -- (ج) تأكيد الإتمام من غير مبلغ محصّل — قرار المالك 6 ديسمبر 12:37:
+  -- العمولة بتتحسب على المبلغ المتفق عليه، والسلوك ده مقصود وموثّق في 042.
+  perform set_config('request.jwt.claims', json_build_object('sub',v_res,'role','authenticated')::text, true);
+  v_order2 := (public.svc_create_order_draft(v_svc,'سيناريو بدون مبلغ محصّل',v_village,'عنوان',30.1,31.2,
+               now()+interval '2 days', array[v_p1], 1000, 'quotes', null))->>'id';
+  perform public.svc_publish_order(v_order2::uuid, array[v_p1]);
+  perform set_config('request.jwt.claims', json_build_object('sub',v_p1u,'role','authenticated')::text, true);
+  v_q2 := (public.svc_submit_quote(v_order2::uuid, 1000, 'عرض', 24))->>'id';
+  perform set_config('request.jwt.claims', json_build_object('sub',v_res,'role','authenticated')::text, true);
+  perform public.svc_accept_quote(v_q2::uuid);
+  select id into v_job2 from public.svc_jobs where order_id = v_order2::uuid;
+  perform set_config('request.jwt.claims', json_build_object('sub',v_p1u,'role','authenticated')::text, true);
+  perform public.svc_job_set_status(v_job2, 'in_progress', null);
+  perform public.svc_job_set_status(v_job2, 'provider_done', null);
+  update public.svc_jobs set collected_amount = null where id = v_job2;
+  perform set_config('request.jwt.claims', json_build_object('sub',v_res,'role','authenticated')::text, true);
+  perform public.svc_job_set_status(v_job2, 'completed', null);
+  perform pg_temp.chk('21.6','بدون مبلغ محصّل: العمولة على المبلغ المتفق (1000 × 10% = 100) — قرار المالك 12:37',
+    (select amount from public.svc_commissions where job_id = v_job2) = 100.00,
+    'amount=' || coalesce((select amount::text from public.svc_commissions where job_id = v_job2),'<null>')
+    || ' | collected=' || coalesce((select collected_amount::text from public.svc_jobs where id = v_job2),'<null>')
+    || ' | rate=' || coalesce((select rate::text from public.svc_commissions where job_id = v_job2),'<null>'));
   exception when others then
     insert into acc values ('crash', 'بلوك اختبار انهار', 'FAIL', sqlerrm);
   end;
