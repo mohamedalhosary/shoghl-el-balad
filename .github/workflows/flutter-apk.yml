@@ -33,7 +33,9 @@ jobs:
         run: flutter analyze || true
       - name: Build APK (mock layer)
         working-directory: app
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-mock.apk
       - name: Build APK (live backend)
         working-directory: app
         env:
@@ -42,6 +44,7 @@ jobs:
         run: |
           if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
             flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.1.0-live
+            cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-live.apk
           else
             echo "Supabase vars not set — skipping live build"
           fi
