@@ -128,6 +128,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
+  /// الإيميل اختياري: لو حطّه، يقدر يستخدم «نسيت كلمة السر» بالإيميل.
+  Future<void> _editEmail() async {
+    final ctrl = TextEditingController(text: api.userEmail ?? '');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('الإيميل'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('اختياري. لو حطيته، تقدر ترجّع كلمة السر بنفسك من شاشة الدخول.',
+              style: TextStyle(fontSize: 12.5, height: 1.7)),
+          const SizedBox(height: 10),
+          TextField(
+            controller: ctrl,
+            keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(hintText: 'example@mail.com'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (saved != true) return;
+    try {
+      await api.setAccountEmail(ctrl.text);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('اتبعثلك رابط تأكيد على الإيميل — أكّده عشان يبقى فعّال.')));
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    }
+  }
+
   Widget _tile(IconData icon, String title, {String? sub, VoidCallback? onTap}) => Container(
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
@@ -192,6 +229,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen()));
               }),
             ],
+            _tile(Icons.alternate_email, 'الإيميل',
+                sub: (api.userEmail ?? '').isEmpty
+                    ? 'ضيف إيميل — بيه تقدر ترجّع كلمة السر لو نسيتها'
+                    : api.userEmail!,
+                onTap: _editEmail),
             _tile(Icons.receipt_long, 'إيصالاتي', sub: 'كل الشغلانات اللي تمت', onTap: _receipts),
             _tile(Icons.notifications_none, 'إشعاراتي', onTap: _notifications),
             _tile(Icons.tune, 'الإعدادات', sub: 'الإشعارات واللغة والجلسة', onTap: () {

@@ -4,6 +4,7 @@ import '../theme.dart';
 import '../main.dart';
 import '../app_mode.dart';
 import 'place.dart';
+import 'password_reset.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -253,6 +254,24 @@ class _AuthScreenState extends State<AuthScreen> {
                       ],
                     ),
                   ),
+                  if (_login)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => const ForgotPasswordScreen())),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text('نسيت كلمة السر؟',
+                            style: TextStyle(
+                                color: AppColors.gray, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     _ErrorBox(message: _error!, detail: _errorDetail),

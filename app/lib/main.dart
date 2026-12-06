@@ -15,6 +15,7 @@ import 'screens/terms_flow.dart';
 import 'screens/pages.dart';
 import 'screens/phone_gate.dart';
 import 'screens/splash.dart';
+import 'screens/password_reset.dart';
 import 'role.dart';
 import 'app_mode.dart';
 
@@ -118,6 +119,7 @@ class _RootGateState extends State<RootGate> {
   bool _onboarded = false;
   bool _intentPicked = false;
   bool _needPhone = false;
+  bool _needNewPassword = false;
 
   StreamSubscription<AuthState>? _authSub;
 
@@ -181,6 +183,15 @@ class _RootGateState extends State<RootGate> {
         }
       }
     }
+    // الإدارة ممكن تكون عملت إعادة تعيين لكلمة السر — لازم المستخدم يغيّرها بنفسه
+    // قبل ما يشوف أي شاشة تانية.
+    if (!_needPhone) {
+      try {
+        _needNewPassword = await api.mustChangePassword();
+      } catch (_) {
+        _needNewPassword = false;
+      }
+    }
     if (mounted) setState(() => _loading = false);
     // الجلسة موجودة من الأول (فتح التطبيق وانت داخل) — نتأكد إن التوكن مسجّل.
     unawaited(syncPushToken());
@@ -213,6 +224,9 @@ class _RootGateState extends State<RootGate> {
     }
     if (_needPhone) {
       return PhoneGateScreen(onDone: () => setState(() => _needPhone = false));
+    }
+    if (_needNewPassword) {
+      return ChangePasswordScreen(onDone: () => setState(() => _needNewPassword = false));
     }
     return ValueListenableBuilder<String>(
       valueListenable: RoleState.role,

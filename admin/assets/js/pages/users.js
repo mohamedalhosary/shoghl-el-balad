@@ -75,6 +75,50 @@ function blockDialog(u, parentModal) {
 }
 
 /* تعليم حساب كاختباري أو رفعه — بسبب إلزامي بيتسجل في التدقيق */
+
+/// إعادة تعيين كلمة السر: للمستخدم اللي نسيها وكلّم الإدارة بس.
+/// الأدمن لازم يتأكد من رقمه بالتليفون الأول، والباسورد المؤقت بيظهر مرة واحدة.
+function resetPasswordDialog(u, parentModal) {
+  const note = h("div", { class: "small", style: { lineHeight: "1.9", color: "#7A5B12" } },
+    "اتأكد من رقم المستخدم بالتليفون الأول. الباسورد المؤقت هيظهر مرة واحدة بس هنا — انقله له، وهو هيغيّره أول ما يدخل.");
+  const out = h("div", {});
+  const m = modal({
+    title: "إعادة تعيين كلمة السر",
+    body: h("div", { class: "stack" },
+      h("div", { class: "card card--pad", style: { background: "#FFF7E6", border: "1px solid #F0DCA8" } }, note),
+      h("div", { class: "small muted" }, `${u.full_name || "مستخدم"} · ${phone(u.phone) || "—"}`),
+      out),
+    footer: [
+      h("button", {
+        class: "btn btn--primary",
+        onclick: async (ev) => {
+          const btn = ev.currentTarget;
+          if (btn.dataset.busy === "1") return;
+          if (!confirm("متأكد إنك اتأكدت من رقم المستخدم؟ كلمة السر هتتغيّر فورًا.")) return;
+          btn.dataset.busy = "1";
+          btn.disabled = true;
+          try {
+            const r = await rpc(RPCS.resetPassword, { p_user: u.user_id });
+            clear(out);
+            out.appendChild(h("div", { class: "card card--pad" },
+              h("div", { class: "small muted" }, "كلمة السر المؤقتة"),
+              h("div", { style: { fontFamily: "monospace", fontSize: "20px", fontWeight: 800, letterSpacing: "1px", direction: "ltr" } }, r.temp_password || "—"),
+              h("div", { class: "small muted", style: { marginTop: "8px" } },
+                "المستخدم هيُطلب منه يغيّرها أول ما يدخل. لو قفلت النافذة مش هتقدر تشوفها تاني — لازم تعمل إعادة تعيين جديدة.")));
+            toast("اتعملت إعادة تعيين — انقل الباسورد للمستخدم دلوقتي", "ok", 8000);
+          } catch (e) {
+            toast(e.message, "error", 6000);
+          } finally {
+            btn.dataset.busy = "";
+            btn.disabled = false;
+          }
+        },
+      }, "إعادة تعيين"),
+      h("button", { class: "btn btn--ghost", onclick: () => m.close() }, "إغلاق"),
+    ],
+  });
+}
+
 function testToggleDialog(u, parentModal) {
   const makingTest = !u.is_test;
   const reason = textarea({ rows: 3, placeholder: "سبب الإجراء (إلزامي)…" });
@@ -206,6 +250,10 @@ export default {
             class: "btn btn--soft",
             onclick: () => testToggleDialog(u, m),
           }, u.is_test ? "رفع صفة الاختبار" : "تعليم كاختباري"),
+          h("button", {
+            class: "btn btn--soft",
+            onclick: () => resetPasswordDialog(u, m),
+          }, "إعادة تعيين كلمة السر"),
           h("button", {
             class: `btn ${u.is_blocked ? "btn--ghost" : "btn--danger"}`,
             onclick: () => blockDialog(u, m),

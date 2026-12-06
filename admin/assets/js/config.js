@@ -65,6 +65,7 @@ export const RPCS = {
   userUpdate: "svc_admin_user_update",
   userRolesSet: "svc_admin_user_roles_set",
   userSetTest: "svc_admin_user_set_test",
+  resetPassword: "svc_admin_reset_password",
   rolesList: "svc_admin_roles_list",
   audit: "svc_admin_audit",
   auditList: "svc_admin_audit_list",
