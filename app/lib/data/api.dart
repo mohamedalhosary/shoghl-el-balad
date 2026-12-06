@@ -118,6 +118,9 @@ abstract class Api {
   Future<String> uploadOrderPhoto(String orderId, String ext, List<int> bytes);
   Future<void> setOrderAnswers(String orderId, Map<String, dynamic> answers);
   Future<List<Map<String, dynamic>>> orderMedia(String orderId);
+
+  /// رابط عرض صورة الطلب من الـstorage (bucket عام).
+  String orderPhotoUrl(String path);
   Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes});
   Future<List<Map<String, dynamic>>> localFeed({String? kind});
   Future<Map<String, dynamic>> jobDetail(String jobId);
@@ -614,6 +617,9 @@ class MockApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> orderMedia(String orderId) async => const [];
+
+  @override
+  String orderPhotoUrl(String path) => '';
 
   @override
   Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes}) async {}
@@ -1308,10 +1314,17 @@ class SupabaseApi implements Api {
     final uid = _c.auth.currentUser?.id;
     if (uid == null) throw ApiException('لازم تسجل دخول الأول.');
     final path = '$uid/$orderId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    const mimes = {
+      'png': 'image/png',
+      'webp': 'image/webp',
+      'heic': 'image/heic',
+      'heif': 'image/heif',
+      'gif': 'image/gif',
+    };
     await _c.storage.from('svc-order-photos').uploadBinary(
           path,
           Uint8List.fromList(bytes),
-          fileOptions: const sb.FileOptions(contentType: 'image/jpeg'),
+          fileOptions: sb.FileOptions(contentType: mimes[ext] ?? 'image/jpeg'),
         );
     return path;
   }
@@ -1320,6 +1333,11 @@ class SupabaseApi implements Api {
   Future<void> setOrderAnswers(String orderId, Map<String, dynamic> answers) async {
     await _c.rpc('svc_order_set_answers', params: {'p_order': orderId, 'p_answers': answers});
   }
+
+  @override
+  @override
+  String orderPhotoUrl(String path) =>
+      _c.storage.from('svc-order-photos').getPublicUrl(path);
 
   @override
   Future<List<Map<String, dynamic>>> orderMedia(String orderId) async {

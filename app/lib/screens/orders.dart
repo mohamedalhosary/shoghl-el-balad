@@ -418,6 +418,7 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Map<String, dynamic>? _d;
   bool _busy = false;
+  List<Map<String, dynamic>> _media = const [];
 
   @override
   void initState() {
@@ -430,6 +431,59 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final d = await api.orderDetail(widget.orderId);
       if (mounted) setState(() => _d = d);
     } catch (_) {}
+    // صور الطلب — لو فشلت القراءة منكسرش الشاشة.
+    try {
+      final m = await api.orderMedia(widget.orderId);
+      if (mounted) setState(() => _media = m);
+    } catch (_) {}
+  }
+
+  /// شبكة صور الطلب. الضغط بيفتح الصورة بالحجم الكامل.
+  Widget _photosSection() {
+    if (_media.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        const Text('صور الطلب', style: TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _media.map((m) {
+            final path = '${m['path'] ?? m['storage_path'] ?? ''}';
+            final url = path.isEmpty ? '' : api.orderPhotoUrl(path);
+            return InkWell(
+              onTap: url.isEmpty
+                  ? null
+                  : () => showDialog<void>(
+                        context: context,
+                        builder: (_) => Dialog(
+                          child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+                        ),
+                      ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 88,
+                  height: 88,
+                  child: url.isEmpty
+                      ? const ColoredBox(color: Color(0xFFEFF1EA))
+                      : Image.network(
+                          url,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const ColoredBox(
+                            color: Color(0xFFEFF1EA),
+                            child: Icon(Icons.broken_image_outlined, color: AppColors.gray),
+                          ),
+                        ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
   }
 
   Map<String, dynamic> get _order {
@@ -671,6 +725,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       style: const TextStyle(color: AppColors.gray, fontSize: 12, fontWeight: FontWeight.w700)),
                 ]),
               ),
+            _photosSection(),
             if (_showContract) ...[
               const SizedBox(height: 14),
               _contractCard(),
