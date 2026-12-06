@@ -91,7 +91,11 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() { _busy = true; _error = null; _errorDetail = null; });
     try {
       final ok = await api.signInWithGoogle();
-      if (!ok) return; // المستخدم قفل الشيت — مفيش رسالة خطأ
+      if (!ok) {
+        // المستخدم قفل الشيت بنفسه — مفيش رسالة خطأ.
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
       if (!api.isSignedIn) {
         throw ApiException('جوجل رجّع توكن بس الجلسة ما اتفتحتش على السيرفر.');
       }

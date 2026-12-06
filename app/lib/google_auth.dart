@@ -7,25 +7,42 @@ const googleWebClientId =
 
 bool _ready = false;
 
+/// نتيجة محاولة جوجل: توكن، أو إلغاء من المستخدم، أو فشل برسالة عربية.
+class GoogleAuthResult {
+  final String? idToken;
+  final String? accessToken;
+  final bool canceled;
+  final String? error;
+  const GoogleAuthResult({this.idToken, this.accessToken, this.canceled = false, this.error});
+}
+
 /// شيت اختيار الحساب الأصلي بتاع أندرويد (Credential Manager) — من غير متصفح.
-/// بيرجّع ID token، أو null لو المستخدم قفل الشيت.
-Future<String?> googleIdToken() async {
-  if (kIsWeb) return null;
+/// بيرجّع توكن، أو إلغاء، أو سبب فشل واضح (عشان الشاشة تعرضه للمستخدم).
+Future<GoogleAuthResult> googleSignIn() async {
+  if (kIsWeb) return const GoogleAuthResult(error: 'الدخول بجوجل على الموبايل بس دلوقتي.');
   final gsi = GoogleSignIn.instance;
-  if (!_ready) {
-    await gsi.initialize(serverClientId: googleWebClientId);
-    _ready = true;
-  }
   try {
+    if (!_ready) {
+      await gsi.initialize(serverClientId: googleWebClientId);
+      _ready = true;
+    }
     final account = await gsi.authenticate();
-    return account.authentication.idToken;
+    final auth = account.authentication;
+    if (auth.idToken == null || auth.idToken!.isEmpty) {
+      return const GoogleAuthResult(
+          error: 'جوجل رجّع حساب من غير توكن. إعداد جوجل ناقص (serverClientId/الحزمة/SHA-1) — كلمنا.');
+    }
+    return GoogleAuthResult(idToken: auth.idToken);
   } on GoogleSignInException catch (e) {
-    if (e.code == GoogleSignInExceptionCode.canceled) return null;
-    rethrow;
+    if (e.code == GoogleSignInExceptionCode.canceled) {
+      return const GoogleAuthResult(canceled: true);
+    }
+    return GoogleAuthResult(error: 'جوجل رفض الطلب (${e.code.name}). اتأكد إن الحساب متسجل على الجهاز.');
+  } catch (e) {
+    return GoogleAuthResult(error: 'مشكلة في الاتصال بجوجل. جرّب تاني.');
   }
 }
 
-/// خروج من حساب جوجل على الجهاز (وقت تسجيل الخروج) — آمن لو مفيش حساب.
 /// مابنهيّئش جوجل هنا عن قصد: تهيئة Credential Manager على أندرويد ممكن تفتح
 /// شيت اختيار الحساب من غير ما المستخدم يطلب. بنعمل signOut بس لو المستخدم
 /// دخل بجوجل فعلًا في الجلسة دي (يعني googleIdToken اتنادى ونجح).

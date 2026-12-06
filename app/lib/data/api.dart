@@ -824,21 +824,35 @@ class SupabaseApi implements Api {
   @override
   Future<bool> signInWithGoogle() async {
     // على الموبايل: شيت اختيار الحساب الأصلي (Credential Manager) + signInWithIdToken.
-    // مفيش متصفح ومفيش redirect، فمفيش رجوع لصفحة الترحيب.
-    if (!kIsWeb) {
-      final idToken = await googleIdToken();
-      if (idToken == null || idToken.isEmpty) return false;
+    // مفيش متصفح ومفيش redirect.
+    if (kIsWeb) {
+      return _c.auth.signInWithOAuth(
+        sb.OAuthProvider.google,
+        redirectTo: 'https://shoghl-preview.surge.sh',
+      );
+    }
+    final res = await googleSignIn();
+    if (res.canceled) return false;
+    if (res.error != null) throw ApiException(res.error!);
+    try {
       await _c.auth.signInWithIdToken(
         provider: sb.OAuthProvider.google,
-        idToken: idToken,
+        idToken: res.idToken!,
+        accessToken: res.accessToken,
       );
-      return true;
+    } on sb.AuthException catch (e) {
+      final c = (e.code ?? '').toLowerCase();
+      if (c.contains('provider') || c.contains('not enabled')) {
+        throw ApiException('الدخول بجوجل مش مفعّل على السيرفر. كلمنا وهنفعّله.');
+      }
+      if (c.contains('audience') || c.contains('aud')) {
+        throw ApiException('إعداد جوجل مش متطابق. كلمنا وهنظبطه.');
+      }
+      throw ApiException('جوجل رجّع توكن بس السيرفر رفضه (${e.code ?? e.message}). جرّب تاني أو كلمنا.');
+    } catch (_) {
+      throw ApiException('مشكلة في الاتصال. جرّب تاني.');
     }
-    // على الويب: OAuth عادي (مفيش Credential Manager في المتصفح).
-    return _c.auth.signInWithOAuth(
-      sb.OAuthProvider.google,
-      redirectTo: 'https://shoghl-preview.surge.sh',
-    );
+    return true;
   }
 
   @override
