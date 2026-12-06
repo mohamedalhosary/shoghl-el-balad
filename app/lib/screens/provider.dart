@@ -363,7 +363,10 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
           if (_commissions.isEmpty)
             const Text('مفيش عمولات مسجلة لسه', style: TextStyle(color: AppColors.gray, fontSize: 13))
           else
-            ..._commissions.map((c) => Container(
+            ..._commissions.map((c) => InkWell(
+                  onTap: () => _commissionSheet(c),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
@@ -378,7 +381,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
                     ),
                     _collectionChip(c['status'] as String?),
                   ]),
-                )),
+                ))),
           const SizedBox(height: 16),
           const Text('التسويات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
@@ -810,6 +813,48 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
     if (d == null) return s;
     return '${d.day}/${d.month} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
   }
+
+  void _commissionSheet(Map<String, dynamic> c) {
+    final amount = (c['amount'] as num?) ?? 0;
+    final commission = (c['commission_amount'] as num?) ?? 0;
+    final rate = (c['rate'] as num?) ?? 0;
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('تفاصيل العمولة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          const SizedBox(height: 14),
+          _row('المبلغ المحصّل المؤكد', '${amount.toStringAsFixed(2)} ج'),
+          _row('نسبة العمولة', '${(rate * 100).toStringAsFixed(0)}%'),
+          _row('قيمة العمولة', '${commission.toStringAsFixed(2)} ج'),
+          _row('صافي اللي بتستلمه', '${(amount - commission).toStringAsFixed(2)} ج'),
+          _row('الحالة', _statusLabel(c['status'] as String?)),
+          if (c['due_at'] != null) _row('مستحقة في', _date(c['due_at'])),
+          const SizedBox(height: 10),
+          const Text('العمولة بتتحسب على المبلغ اللي حصّلته فعلًا واتأكد من العميل، مش على السعر المتفق عليه.',
+              style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.7)),
+        ]),
+      ),
+    );
+  }
+
+  String _statusLabel(String? s) {
+    switch (s) {
+      case 'pending': return 'مستحقة';
+      case 'collected': return 'اتحصّلت';
+      case 'waived': return 'معفية';
+      default: return s ?? '';
+    }
+  }
+
+  Widget _row(String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(label, style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+        ]),
+      );
 
   Widget _miniStat(String label, String value) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
