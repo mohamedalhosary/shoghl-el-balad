@@ -1,9 +1,41 @@
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
 import 'chat.dart';
 import '../theme.dart';
 import '../ui/states.dart';
+
+/// صورة مختارة من المعرض: بنقرا بايتاتها مرة واحدة عشان المعاينة والرفع.
+class PickedPhoto {
+  final XFile file;
+  final Uint8List bytes;
+  PickedPhoto(this.file, this.bytes);
+
+  String get ext {
+    final n = file.name;
+    final i = n.lastIndexOf('.');
+    return i < 0 ? 'jpg' : n.substring(i + 1).toLowerCase();
+  }
+
+  /// نوع الملف الصح — مش image/jpeg على كل حاجة.
+  String get mime {
+    switch (ext) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      case 'heic':
+        return 'image/heic';
+      case 'heif':
+        return 'image/heif';
+      case 'gif':
+        return 'image/gif';
+      default:
+        return 'image/jpeg';
+    }
+  }
+}
 
 class CreateOrderScreen extends StatefulWidget {
   /// لو null يبقى الطلب «عروض سعر» لكل مزوّدين الخدمة (مفيش مزوّد مسجل دلوقتي).
@@ -29,7 +61,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final _addr = TextEditingController();
   final _est = TextEditingController();
   final Map<String, TextEditingController> _answers = {};
-  final List<XFile> _photos = [];
+  final List<PickedPhoto> _photos = [];
   final _picker = ImagePicker();
   List<Map<String, dynamic>> _fields = [];
   DateTime? _when;
@@ -76,14 +108,16 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
 
   Future<void> _pickPhotos() async {
     try {
-      final picked = await _picker.pickMultiImage(imageQuality: 70, maxWidth: 1600);
+      // 1280px وq75: كفاية للعرض وبتحافظ على نت المستخدم.
+      final picked = await _picker.pickMultiImage(imageQuality: 75, maxWidth: 1280);
       if (picked.isEmpty) return;
-      setState(() {
-        for (final p in picked) {
-          if (_photos.length >= 6) break;
-          _photos.add(p);
-        }
-      });
+      final loaded = <PickedPhoto>[];
+      for (final p in picked) {
+        if (_photos.length + loaded.length >= 6) break;
+        loaded.add(PickedPhoto(p, await p.readAsBytes()));
+      }
+      if (!mounted) return;
+      setState(() => _photos.addAll(loaded));
     } catch (e) {
       setState(() { _error = 'مش قادر أفتح الصور. جرّب تاني.'; _info = true; });
     }
@@ -126,15 +160,15 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       );
       final orderId = o['id'] as String;
 
-      // الصور: نرفعها بعد إنشاء الطلب ونسجلها
+      // الصور: نرفعها بعد إنشاء الطلب ونسجلها. أي فشل بيظهر للمستخدم —
+      // ممنوع يفتكر إن صورة اترفعت وهي مش موجودة.
+      final failed = <PickedPhoto>[];
       for (final f in _photos) {
         try {
-          final bytes = await f.readAsBytes();
-          final ext = (f.name.split('.').last).toLowerCase();
-          final path = await api.uploadOrderPhoto(orderId, ext.isEmpty ? 'jpg' : ext, bytes);
-          await api.addOrderMedia(orderId, path, mime: 'image/jpeg', bytes: bytes.length);
+          final path = await api.uploadOrderPhoto(orderId, f.ext, f.bytes);
+          await api.addOrderMedia(orderId, path, mime: f.mime, bytes: f.bytes.length);
         } catch (_) {
-          // صورة فشلت مش توقف الطلب
+          failed.add(f);
         }
       }
 
@@ -151,6 +185,32 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         } catch (_) {}
       }
 
+      if (!mounted) return;
+      if (failed.isNotEmpty) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('الطلب اتبعت — بس فيه صور مش اترفعت'),
+            content: Text('${failed.length} من ${_photos.length} صورة مش اترفعت. تقدر تحاول ترفعها تاني من صفحة الطلب.'),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  Navigator.of(ctx).pop();
+                  for (final f in List<PickedPhoto>.from(failed)) {
+                    try {
+                      final path = await api.uploadOrderPhoto(orderId, f.ext, f.bytes);
+                      await api.addOrderMedia(orderId, path, mime: f.mime, bytes: f.bytes.length);
+                      failed.remove(f);
+                    } catch (_) {}
+                  }
+                },
+                child: const Text('حاول ترفعها تاني'),
+              ),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('كمّل')),
+            ],
+          ),
+        );
+      }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: orderId, orderCode: o['code'] as String?)),
@@ -249,8 +309,11 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             ..._photos.asMap().entries.map((e) => Container(
                   width: 74, height: 74,
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE3E7DC))),
+                  clipBehavior: Clip.antiAlias,
                   child: Stack(children: [
-                    Center(child: Text('صورة ${e.key + 1}', style: const TextStyle(fontSize: 11, color: AppColors.gray))),
+                    Positioned.fill(
+                      child: Image.memory(e.value.bytes, fit: BoxFit.cover, gaplessPlayback: true),
+                    ),
                     Positioned(
                       top: 0, left: 0,
                       child: IconButton(
