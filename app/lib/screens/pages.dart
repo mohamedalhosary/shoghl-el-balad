@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../app_mode.dart';
 import '../data/api.dart';
 import '../theme.dart';
@@ -207,8 +208,53 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 }
 
 /// المساعدة: أسئلة شائعة وطرق التواصل.
-class HelpScreen extends StatelessWidget {
+/// بيانات التواصل بتيجي من svc_public_settings، ولو فاضية الشاشة بتشتغل عادي
+/// من غير أزرار اتصال/واتساب ولا حقول فاضية (جولة 063: support_phone اتفضّى).
+class HelpScreen extends StatefulWidget {
   const HelpScreen({super.key});
+
+  @override
+  State<HelpScreen> createState() => _HelpScreenState();
+}
+
+class _HelpScreenState extends State<HelpScreen> {
+  Map<String, dynamic> _settings = const {};
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final s = await api.publicSettings();
+      if (!mounted) return;
+      setState(() {
+        _settings = s;
+        _loaded = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loaded = true);
+    }
+  }
+
+  String get _phone => (_settings['support_phone'] ?? '').toString().trim();
+  String get _email => (_settings['contact_email'] ?? '').toString().trim();
+  String get _wa => (_settings['contact_whatsapp'] ?? '').toString().trim();
+
+  Future<void> _open(String url) async {
+    try {
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!ok) throw Exception('no-handler');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('مش قادر أفتح الرابط على الجهاز ده')));
+    }
+  }
 
   static const _faq = [
     ('إزاي أطلب خدمة؟', 'من الرئيسية اختار التصنيف (سباكة وكهرباء، تكييف وأجهزة، نقل وسواقين، عمالة يومية)، اكتب تفاصيل الشغل ومكانك، وابعت الطلب. المزوّدين القريبين منك هيبعتوا أسعارهم.'),
@@ -229,11 +275,42 @@ class HelpScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(18)),
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('محتاج مساعدة؟', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-              SizedBox(height: 6),
-              Text('ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، أو كلّمنا على واتساب دعم شغل البلد.',
-                  style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.7)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('محتاج مساعدة؟', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(
+                  _phone.isEmpty && _email.isEmpty
+                      ? 'ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، أو تواصل معنا من هنا وهنرد عليك في أقرب وقت.'
+                      : 'ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، أو كلّمنا على وسيلة التواصل اللي تحت.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.7)),
+              if (_phone.isNotEmpty || _email.isNotEmpty) const SizedBox(height: 10),
+              if (_phone.isNotEmpty)
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  FilledButton.icon(
+                    onPressed: () => _open('tel:$_phone'),
+                    icon: const Icon(Icons.call, size: 16),
+                    label: const Text('اتصال'),
+                    style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.navy),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _open('https://wa.me/${_wa.isNotEmpty ? _wa : _phone}'),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                    label: const Text('واتساب'),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+                  ),
+                ]),
+              if (_phone.isNotEmpty && _email.isNotEmpty) const SizedBox(height: 8),
+              if (_email.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () => _open('mailto:$_email'),
+                  icon: const Icon(Icons.mail_outline, size: 16, color: Colors.white),
+                  label: Text(_email, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                ),
+              if (!_loaded)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: SizedBox(height: 12, width: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white54)),
+                ),
             ]),
           ),
           const SizedBox(height: 16),

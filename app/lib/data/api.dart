@@ -157,6 +157,9 @@ abstract class Api {
   Future<Map<String, dynamic>> notificationPrefs();
   Future<List<Map<String, dynamic>>> myDisputes();
 
+  /// إعدادات عامة (svc_public_settings) — ممكن support_phone ييجي فاضي.
+  Future<Map<String, dynamic>> publicSettings() async => <String, dynamic>{};
+
   // ---- البلاغات (054) ----
   /// يفتح بلاغ على محتوى ويرجّع رقمه، أو null لو الطلب فشل.
   Future<String?> reportContent({
@@ -232,6 +235,9 @@ class MockApi implements Api {
     {'id': 'p4', 'name': 'عم رجب', 'service': 'نقل أثاث', 'category': 'transport', 'rating': 4.1, 'reviews': 80, 'badge': 'موثّق', 'village': 'عرب درويش', 'years': 7, 'from': 150, 'completed': 190, 'accept': 88, 'reply_min': 18, 'verified': true, 'available': true, 'points': 26},
     {'id': 'p5', 'name': 'عم مصطفى', 'service': 'تحميل', 'category': 'daily-labor', 'rating': 4.0, 'reviews': 76, 'badge': 'موثّق', 'village': 'عرب درويش', 'years': 3, 'from': 150, 'completed': 140, 'accept': 85, 'reply_min': 30, 'verified': true, 'available': true, 'points': 8},
   ];
+
+  @override
+  Future<Map<String, dynamic>> publicSettings() async => <String, dynamic>{};
 
   @override
   bool get isSignedIn => _phone != null;
@@ -1023,6 +1029,17 @@ class SupabaseApi implements Api {
   Future<Map<String, dynamic>> notificationPrefs() async {
     final raw = await _c.rpc('svc_notification_prefs_get');
     return _json(raw);
+  }
+
+  @override
+  Future<Map<String, dynamic>> publicSettings() async {
+    try {
+      final rows = await _c.from('svc_public_settings').select('*').limit(1);
+      final list = _list(rows);
+      return list.isEmpty ? <String, dynamic>{} : list.first;
+    } catch (_) {
+      return <String, dynamic>{};
+    }
   }
 
   @override
