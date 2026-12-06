@@ -19,6 +19,7 @@ class ProvidersScreen extends StatefulWidget {
 class _ProvidersScreenState extends State<ProvidersScreen> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
+  bool _needsArea = false;
   String? _error;
 
   @override
@@ -29,6 +30,14 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
+    try {
+      if (await api.needsHomeArea()) {
+        if (!mounted) return;
+        setState(() { _needsArea = true; _loading = false; });
+        return;
+      }
+      _needsArea = false;
+    } catch (_) {}
     try {
       final v = await api.searchProviders(categorySlug: widget.categorySlug, q: widget.query, serviceId: widget.serviceId);
       if (!mounted) return;
@@ -45,7 +54,9 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
       appBar: AppBar(title: Text(widget.title ?? (widget.query != null ? 'نتائج: ${widget.query}' : 'كل المزوّدين'))),
       body: _loading
           ? const SkeletonList()
-          : _error != null
+          : _needsArea
+              ? NeedsAreaView(onPicked: _load)
+              : _error != null
               ? ErrorView(message: _error!, onRetry: _load)
               : _items.isEmpty
                   ? EmptyState(

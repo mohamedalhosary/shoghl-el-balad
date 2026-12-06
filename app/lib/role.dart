@@ -9,6 +9,9 @@ class RoleState {
   /// الدور الحالي — الشاشات بتسمع عليه وبتبني نفسها حسبه.
   static final ValueNotifier<String> role = ValueNotifier<String>(client);
 
+  /// الدور اللي المستخدم اختاره قبل ما يدخل (نيّة مش حساب).
+  static String intent = client;
+
   /// هل الحساب ده عنده ملف مزوّد؟ (يعني يملك الدورين)
   static bool hasProviderProfile = false;
 

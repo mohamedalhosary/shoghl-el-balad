@@ -85,6 +85,9 @@ abstract class Api {
   String? get userName;
   String? get userPhone;
 
+  /// هل المستخدم لسه ماختارش منطقته؟ بنقراها من svc_profile_me_areas
+  /// عند فتح أي شاشة قائمة — مش من شكل رد الدالة (من 094/099).
+  Future<bool> needsHomeArea();
   Future<List<Map<String, dynamic>>> places();
   Future<void> setPlace(String? governorateId, String? areaId, String? villageId);
 
@@ -195,6 +198,8 @@ abstract class Api {
 }
 
 class MockApi implements Api {
+  @override
+  Future<bool> needsHomeArea() async => false;
   String? _name;
   String? _phone;
   String? _village = 'عرب درويش';
@@ -677,6 +682,18 @@ class MockApi implements Api {
 class SupabaseApi implements Api {
   final _c = sb.Supabase.instance.client;
 
+  @override
+  Future<bool> needsHomeArea() async {
+    try {
+      final r = await _c.rpc('svc_profile_me_areas');
+      if (r is Map) return r['needs_area'] == true;
+      return false;
+    } catch (_) {
+      // لو الدالة نفسها فشلت، مانمنعش الشاشة — بنكمل ونسيب التحميل يعرض خطأه.
+      return false;
+    }
+  }
+
   Map<String, dynamic> _json(dynamic v) => (v as Map).cast<String, dynamic>();
 
   /// توحيد شكل صف الطلب
@@ -905,10 +922,24 @@ class SupabaseApi implements Api {
     // الباك اند بيرجّع شجرة متداخلة (name + subs[].services[]) — بنسطّحها للشكل
     // اللي الشاشات بتقراه (name_ar / services_count / available_count).
     List<Map<String, dynamic>> raw;
+    dynamic first;
     try {
-      raw = _list(await _c.rpc('svc_catalog_v2', params: {'p_village': villageId}));
+      first = await _c.rpc('svc_catalog_v2', params: {'p_village': villageId});
     } catch (_) {
-      raw = _list(await _c.rpc('svc_catalog', params: {'p_village': villageId}));
+      first = null;
+    }
+    // من 094 الدالة بترجّع {needs_area:true} لو المستخدم ملوش منطقة — بنقول
+    // للمستخدم يختار منطقته بدل ما الشاشة تفضل فاضية من غير سبب.
+    if (first is Map && (first['needs_area'] == true)) {
+      throw ApiException('اختار منطقتك الأول عشان نعرضلك الخدمات اللي عندك');
+    }
+    raw = _list(first);
+    if (raw.isEmpty) {
+      final second = await _c.rpc('svc_catalog', params: {'p_village': villageId});
+      if (second is Map && (second['needs_area'] == true)) {
+        throw ApiException('اختار منطقتك الأول عشان نعرضلك الخدمات اللي عندك');
+      }
+      raw = _list(second);
     }
     // أعداد الخدمات المتاحة بتيجي جاهزة من svc_popular_categories — بندمجها بالـ id.
     final counts = <String, Map<String, dynamic>>{};

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/place.dart';
 import '../theme.dart';
 
 /// هيكل تحميل (skeleton) بدل السبينر — أخف على العين وأسرع إحساسًا
@@ -109,6 +110,48 @@ class EmptyState extends StatelessWidget {
 }
 
 /// خطأ بلغة عربية + زرار محاولة تانية
+/// حالة «مفيش منطقة» — رسالة عربية واضحة وزر بيفتح شاشة اختيار المكان.
+/// بعد ما المستخدم يختار، بنعيد تحميل الشاشة اللي نادى عليها.
+class NeedsAreaView extends StatelessWidget {
+  final String message;
+  final Future<void> Function()? onPicked;
+  const NeedsAreaView({
+    super.key,
+    this.message = 'اختار منطقتك الأول عشان نعرضلك الخدمات اللي عندك',
+    this.onPicked,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.place_outlined, size: 48, color: AppColors.navy),
+            const SizedBox(height: 14),
+            Text(message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 15, height: 1.8, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PlaceScreen(popOnSave: true)),
+                );
+                if (onPicked != null) await onPicked!();
+              },
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('اختار منطقتك'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ErrorView extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;

@@ -6,7 +6,10 @@ import '../theme.dart';
 class RoleSelectScreen extends StatelessWidget {
   /// بتتنده بعد ما المستخدم يختار، عشان البوابة تعرض التجربة المختارة.
   final VoidCallback? onPicked;
-  const RoleSelectScreen({super.key, this.onPicked});
+
+  /// لما بتتفتح قبل الدخول: بنسجّل نيّة الدور بس، من غير ما نلمس دور الحساب.
+  final ValueChanged<String>? onChoose;
+  const RoleSelectScreen({super.key, this.onPicked, this.onChoose});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +31,12 @@ class RoleSelectScreen extends StatelessWidget {
               title: 'عايز أطلب خدمة',
               subtitle: 'اختار الخدمة، ابعت طلبك، واستقبل عروض من الصنايعية والسواقين.',
               onTap: () {
-                RoleState.switchTo(RoleState.client);
+                if (onChoose != null) {
+                  RoleState.intent = RoleState.client;
+                  onChoose!(RoleState.client);
+                } else {
+                  RoleState.switchTo(RoleState.client);
+                }
                 onPicked?.call();
               },
             ),
@@ -39,7 +47,12 @@ class RoleSelectScreen extends StatelessWidget {
               title: 'عايز أشتغل وأقدّم خدمة',
               subtitle: 'استقبل الطلبات اللي في نطاقك، ابعت سعرك، وتابع شغلاناتك وعمولتك.',
               onTap: () {
-                RoleState.switchTo(RoleState.provider);
+                if (onChoose != null) {
+                  RoleState.intent = RoleState.provider;
+                  onChoose!(RoleState.provider);
+                } else {
+                  RoleState.switchTo(RoleState.provider);
+                }
                 onPicked?.call();
               },
             ),

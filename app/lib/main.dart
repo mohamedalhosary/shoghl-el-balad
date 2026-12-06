@@ -116,6 +116,7 @@ class _RootGateState extends State<RootGate> {
   bool _loading = true;
   bool _askRole = false;
   bool _onboarded = false;
+  bool _intentPicked = false;
   bool _needPhone = false;
 
   StreamSubscription<AuthState>? _authSub;
@@ -191,6 +192,13 @@ class _RootGateState extends State<RootGate> {
     if (!api.isSignedIn) {
       if (!_onboarded) {
         return OnboardingScreen(onDone: () => setState(() => _onboarded = true));
+      }
+      // اختيار الدور قبل الدخول: عميل ولا مزوّد؟ النيّة بتتسجّل وبتكمل مع الدخول.
+      if (!_intentPicked) {
+        return RoleSelectScreen(
+          onChoose: (r) => setState(() => _intentPicked = true),
+          onPicked: () => setState(() => _intentPicked = true),
+        );
       }
       return const AuthScreen();
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
+import '../ui/states.dart';
 import 'providers.dart';
 import 'orders.dart';
 
@@ -91,6 +92,7 @@ class AllServicesScreen extends StatefulWidget {
 class _AllServicesScreenState extends State<AllServicesScreen> {
   List<Map<String, dynamic>> _cats = [];
   bool _loading = true;
+  bool _needsArea = false;
   String? _error;
   String _q = '';
 
@@ -106,6 +108,15 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
       _error = null;
     });
     try {
+      if (await api.needsHomeArea()) {
+        if (!mounted) return;
+        setState(() {
+          _needsArea = true;
+          _loading = false;
+        });
+        return;
+      }
+      _needsArea = false;
       final v = await api.catalogTree();
       if (!mounted) return;
       setState(() {
@@ -144,10 +155,15 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
             const SizedBox(height: 14),
             if (_loading)
               const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+            else if (_needsArea)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: NeedsAreaView(onPicked: _load),
+              )
             else if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(30),
-                child: Center(child: Text(_error!, style: const TextStyle(color: AppColors.gray))),
+                child: ErrorView(message: _error!, onRetry: _load),
               )
             else if (items.isEmpty)
               const Padding(
@@ -235,6 +251,7 @@ class CategoryScreen extends StatefulWidget {
 class _CategoryScreenState extends State<CategoryScreen> {
   Map<String, dynamic>? _d;
   bool _loading = true;
+  bool _needsArea = false;
   String? _error;
 
   @override
@@ -289,10 +306,15 @@ class _CategoryScreenState extends State<CategoryScreen> {
           children: [
             if (_loading)
               const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+            else if (_needsArea)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: NeedsAreaView(onPicked: _load),
+              )
             else if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(30),
-                child: Center(child: Text(_error!, style: const TextStyle(color: AppColors.gray))),
+                child: ErrorView(message: _error!, onRetry: _load),
               )
             else ...[
               Container(
