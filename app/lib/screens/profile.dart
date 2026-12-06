@@ -147,7 +147,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          // مساحة تحت عشان الزرار الدايري مايغطيش آخر صف
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             Container(
               padding: const EdgeInsets.all(16),

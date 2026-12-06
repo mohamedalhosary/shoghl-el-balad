@@ -132,7 +132,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
         onRefresh: _load,
         // padding سفلي بيسيب مساحة لشريط تنقل النظام عشان مايغطيش آخر الكروت
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 56),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             TextField(
               decoration: const InputDecoration(
