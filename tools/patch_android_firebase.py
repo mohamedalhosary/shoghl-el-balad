@@ -75,11 +75,20 @@ def patch_manifest() -> None:
         else:
             print("manifest: no </activity> tag found", file=sys.stderr)
             sys.exit(1)
+    # النسخ الاحتياطي مقفول: بيانات التطبيق فيها توكن الجلسة، ومش عايزينها تتنسخ
+    # على Google Drive ولا تترجّع على جهاز تاني.
+    if "android:allowBackup" not in s:
+        s = s.replace(
+            "<application",
+            '<application\n        android:allowBackup="false"\n        android:fullBackupContent="false"',
+            1,
+        )
     import re as _re
     s = _re.sub(r'android:label="[^"]*"', 'android:label="شغل البلد"', s, count=1)
     mf.write_text(s, encoding="utf-8")
     print("manifest: deep link + notifications permission in place")
     print("manifest: app label = شغل البلد")
+    print("manifest: allowBackup = false")
 
 
 def patch_signing() -> None:
