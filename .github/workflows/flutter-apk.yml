@@ -45,6 +45,7 @@ jobs:
           fi
       - name: Read version from pubspec
         id: ver
+        working-directory: app
         run: |
           V=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           echo "VERSION=${V%%+*}" >> "$GITHUB_ENV"
