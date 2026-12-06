@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
 import 'home.dart';
+import 'provider.dart';
+import '../app_mode.dart';
 import 'place.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -30,7 +32,8 @@ class _AuthScreenState extends State<AuthScreen> {
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceScreen()));
       }
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen()));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => AppMode.isProvider ? const ProviderHomeScreen() : const HomeScreen()));
     } catch (e) {
       setState(() { _error = friendlyError(e); _offline = isOfflineError(e); });
     } finally {
@@ -46,7 +49,8 @@ class _AuthScreenState extends State<AuthScreen> {
       final phone = _phone.text.trim().isEmpty ? '01000000000' : _phone.text.trim();
       await api.signIn(phone, '123456');
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen()));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => AppMode.isProvider ? const ProviderHomeScreen() : const HomeScreen()));
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
     } finally {

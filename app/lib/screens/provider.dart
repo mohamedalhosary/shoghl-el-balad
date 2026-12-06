@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
 import 'chat.dart';
+import 'auth.dart';
+import '../app_mode.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 
@@ -99,7 +101,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
     if (_loading) return const Scaffold(body: SkeletonList(count: 5));
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('وضع المزوّد')),
+        appBar: AppBar(title: Text(AppMode.title)),
         body: ErrorView(message: _error!, onRetry: _load),
       );
     }
@@ -107,7 +109,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('وضع المزوّد'),
+        title: Text(AppMode.title),
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
@@ -491,6 +493,21 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
               ),
             ]),
           ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await api.signOut();
+              if (!context.mounted) return;
+              Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);
+            },
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('تسجيل خروج'),
+          ),
+          const SizedBox(height: 10),
+          Text('نسخة ${AppMode.version} — بيانات تجريبية',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.gray, fontSize: 11)),
         ],
       ),
     );
