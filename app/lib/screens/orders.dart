@@ -24,6 +24,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final _est = TextEditingController();
   bool _busy = false;
   String? _error;
+  bool _info = false;
 
   Future<void> _submit() async {
     setState(() { _busy = true; _error = null; });
@@ -41,7 +42,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o['id'] as String, orderCode: o['code'] as String?)),
       );
     } catch (e) {
-      setState(() => _error = friendlyError(e));
+      final msg = friendlyError(e);
+      setState(() { _error = msg; _info = isBusinessMessage(msg); });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -80,7 +82,23 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           TextField(controller: _est, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'الحد الأدنى 150 ج')),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _info ? const Color(0xFFFFF7E6) : const Color(0xFFFFF1EC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _info ? const Color(0xFFF0DCA8) : const Color(0xFFF3C7B6)),
+              ),
+              child: Text(
+                _error!,
+                style: TextStyle(
+                  color: _info ? const Color(0xFF7A5B12) : const Color(0xFF9B3417),
+                  fontSize: 13,
+                  height: 1.7,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ],
           const SizedBox(height: 20),
           FilledButton(
