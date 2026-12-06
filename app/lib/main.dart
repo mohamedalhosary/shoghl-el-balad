@@ -11,6 +11,7 @@ import 'screens/auth.dart';
 import 'screens/home.dart';
 import 'screens/provider.dart';
 import 'screens/role_select.dart';
+import 'screens/terms_flow.dart';
 import 'screens/pages.dart';
 import 'screens/phone_gate.dart';
 import 'screens/splash.dart';
@@ -198,6 +199,13 @@ class _RootGateState extends State<RootGate> {
         return RoleSelectScreen(
           onChoose: (r) => setState(() => _intentPicked = true),
           onPicked: () => setState(() => _intentPicked = true),
+        );
+      }
+      // الشروط التفاعلية بعد اختيار الدور وقبل التسجيل — البنود حسب الدور.
+      if (!TermsState.acceptedFor(RoleState.intent)) {
+        return TermsFlowScreen(
+          role: RoleState.intent,
+          onAccept: () => setState(() {}),
         );
       }
       return const AuthScreen();

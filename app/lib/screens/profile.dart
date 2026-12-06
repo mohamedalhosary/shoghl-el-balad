@@ -4,6 +4,7 @@ import '../app_mode.dart';
 import '../role.dart';
 import 'provider.dart';
 import '../theme.dart';
+import 'terms_flow.dart';
 import 'auth.dart';
 import 'complaints.dart';
 import 'reports.dart';
@@ -199,8 +200,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _tile(Icons.help_outline, 'المساعدة', onTap: () {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpScreen()));
             }),
-            _tile(Icons.privacy_tip_outlined, 'الشروط والخصوصية', onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TermsScreen()));
+            _tile(Icons.privacy_tip_outlined, 'الشروط والخصوصية', sub: 'الشروط اللي وافقت عليها', onTap: () {
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => TermsFlowScreen(role: RoleState.role.value, readOnly: true),
+              ));
             }),
             _tile(Icons.report_problem_outlined, 'شكاوى ونزاعات', onTap: () {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComplaintsScreen()));
