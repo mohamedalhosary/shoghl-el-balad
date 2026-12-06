@@ -13,9 +13,18 @@
 الترتيب مهم. الملفات في `db/migrations/` بتتنفّذ بالترتيب الرقمي، ومفيش migration بتفترض
 إن اللي قبلها اتنفّذ باليد.
 
-```
-bootstrap  →  baseline  →  part2  →  000_seed  →  035  →  039  →  040  →  ...  →  059
-```
+الترتيب الإلزامي:
+
+1. `bootstrap`
+2. `baseline`
+3. `part2`
+4. `000_seed`
+5. `035`
+6. `039`
+7. `040`
+8. باقي الأرقام تصاعديًا حتى `060`
+
+مينفعش أي خطوة تتخطى اللي قبلها.
 
 **تحذير ترتيب:** `040_commission_rate_10pct.sql` بيفشل لو اتنفّذ قبل `000_seed.sql`،
 لأنه بيتأكد إن `svc_commission_rate()` = 0.10 وصف الإعدادات لسه مش موجود.
@@ -30,7 +39,7 @@ bootstrap  →  baseline  →  part2  →  000_seed  →  035  →  039  →  04
 | العنصر | العدد |
 |---|---|
 | جداول `public` | 85 |
-| دوال التطبيق (`svc_*`) | 267 |
+| دوال التطبيق (`svc_*`) | 270 |
 | سياسات RLS | 78 |
 | triggers | 51 |
 | indexes | 232 |
@@ -41,7 +50,7 @@ bootstrap  →  baseline  →  part2  →  000_seed  →  035  →  039  →  04
 أي فرق بين الأرقام دي واللي بيتطلع من البناء من الصفر = فيه object اتعمل باليد على
 الإنتاج ومش موجود في migration، ولازم يتضاف في migration (زي ما حصل في 057 و058).
 
-البيانات الأساسية: 160 قسم، 363 خدمة، 2 قرية، 6 أدوار، 31 صلاحية، 24 حقل قسم،
+البيانات الأساسية: 160 قسم، 363 خدمة، 2 قرية، 6 أدوار، 33 صلاحية، 24 حقل قسم،
 عمولة 0.10، 17 صف سياسة احتفاظ.
 
 ## 3. قواعد الأمان المتّبعة في كل الجداول والدوال
@@ -117,6 +126,7 @@ psql -X -v ON_ERROR_STOP=1 -f db/tests/acceptance_059.sql
 | 057 | buckets وسياسات storage الأساسية |
 | 058 | feature flags الأساسية |
 | 059 | فلاجز الإنشاء في حفظ الأقسام + حذف صفوف الاختبار |
+| 060 | is_active عند إنشاء الخدمة + is_test في الأماكن والمستندات + التدخّل الإداري + svc_admin_audit_list + حي |
 
 ## 8. ما تغيّر في 059
 
@@ -126,6 +136,18 @@ psql -X -v ON_ERROR_STOP=1 -f db/tests/acceptance_059.sql
 - `svc_admin_delete_test_row(p_kind text, p_id uuid, p_reason text default null)` — دالة
   جديدة بتحذف صفوف `is_test = true` بس، مع صف audit. **المتأثر:** الداشبورد (زر تنضيف
   اختياري)، التطبيق (مفيش).
+
+## 8-ب. ما تغيّر في 060
+
+- `svc_admin_service_save` — الإنشاء بقى يحترم `is_active:false` (كان بيخزّن true دايمًا). نفس التوقيع. **المتأثر:** اللوحة (إصلاح، مفيش كود مطلوب).
+- `svc_admin_place_save` — بيقبل `is_test` على مستوى الحي/القرية. نفس التوقيع. **المتأثر:** اللوحة.
+- `svc_admin_service_requirement_save` — بيقبل `is_test`. نفس التوقيع. **المتأثر:** اللوحة.
+- `svc_admin_category_save` / `svc_admin_service_save` — صف التدقيق بقى فيه `before` و`after` (كان بيخزّن الطلب الخام). نفس الشكل الخارجي. **المتأثر:** اللوحة (سجل التدقيق).
+- `svc_admin_audit_list(p_entity, p_entity_id, p_from, p_to, p_limit, p_offset)` — جديدة، صلاحية `audit.read`. **المتأثر:** اللوحة.
+- `svc_admin_order_intervene(p_order, p_action, p_reason)` — جديدة، صلاحية `orders.intervene`، الإجراءات: `cancel` و`expire`، سبب إلزامي، `cancelled_by='admin'`، تدقيق قبل/بعد. **المتأثر:** اللوحة. التطبيق: مفيش.
+- `svc_admin_job_intervene(p_job, p_action, p_reason)` — جديدة، صلاحية `jobs.intervene`، الإجراء `cancel`، بتتخطى تجميد النزاع عن قصد. **المتأثر:** اللوحة.
+- `svc_areas.kind` — زاد `neighborhood` (حي). **المتأثر:** اللوحة (اختيار النوع).
+- صلاحيات جديدة: `orders.intervene`، `jobs.intervene` (ممنوحة لـ`admin_super` و`admin_ops`).
 
 ## 9. قواعد التعديل
 
