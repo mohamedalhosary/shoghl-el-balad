@@ -55,7 +55,7 @@ ThemeData buildTheme() {
         borderSide: const BorderSide(color: Color(0xFFE3E7DC)),
       ),
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
