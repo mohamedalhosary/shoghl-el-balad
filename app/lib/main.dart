@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -86,13 +87,37 @@ class _RootGateState extends State<RootGate> {
   bool _onboarded = false;
   bool _needPhone = false;
 
+  StreamSubscription<AuthState>? _authSub;
+
   @override
   void initState() {
     super.initState();
+    // الرجوع من صفحة تسجيل الدخول (ويب) بيوصل الجلسة بعد لحظة من فتح التطبيق،
+    // فبنسمع تغيّر الحالة بدل ما نقرأ الجلسة مرة واحدة.
+    if (AppConfig.hasBackend) {
+      _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((s) {
+        if (!mounted) return;
+        if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.tokenRefreshed) {
+          _boot();
+        }
+      });
+    }
     _boot();
   }
 
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
   Future<void> _boot() async {
+    // على الويب الجلسة بتتوصل بعد الرجوع من جوجل — بنستناها ثانية بدل ما نفلح للترحيب.
+    if (kIsWeb && !api.isSignedIn) {
+      for (var i = 0; i < 12 && !api.isSignedIn; i++) {
+        await Future.delayed(const Duration(milliseconds: 400));
+      }
+    }
     if (!api.isSignedIn) {
       if (mounted) setState(() => _loading = false);
       return;

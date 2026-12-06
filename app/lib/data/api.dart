@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../google_auth.dart';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -707,7 +708,10 @@ class SupabaseApi implements Api {
   }
 
   @override
-  Future<void> signOut() => _c.auth.signOut();
+  Future<void> signOut() async {
+    await googleSignOutQuietly();
+    await _c.auth.signOut();
+  }
 
   @override
   Future<void> registerPushToken(String token, String platform) async {
@@ -725,10 +729,21 @@ class SupabaseApi implements Api {
 
   @override
   Future<bool> signInWithGoogle() async {
+    // على الموبايل: شيت اختيار الحساب الأصلي (Credential Manager) + signInWithIdToken.
+    // مفيش متصفح ومفيش redirect، فمفيش رجوع لصفحة الترحيب.
+    if (!kIsWeb) {
+      final idToken = await googleIdToken();
+      if (idToken == null || idToken.isEmpty) return false;
+      await _c.auth.signInWithIdToken(
+        provider: sb.OAuthProvider.google,
+        idToken: idToken,
+      );
+      return true;
+    }
+    // على الويب: OAuth عادي (مفيش Credential Manager في المتصفح).
     return _c.auth.signInWithOAuth(
       sb.OAuthProvider.google,
-      redirectTo: kIsWeb ? null : 'com.shoghlelbalad.app://login-callback',
-      authScreenLaunchMode: sb.LaunchMode.externalApplication,
+      redirectTo: 'https://shoghl-preview.surge.sh',
     );
   }
 
