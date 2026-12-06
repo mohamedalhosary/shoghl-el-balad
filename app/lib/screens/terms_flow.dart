@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../role.dart';
 import '../theme.dart';
 import 'pages.dart' show TermsScreen;
@@ -27,20 +28,39 @@ class TermsFlowScreen extends StatefulWidget {
   State<TermsFlowScreen> createState() => _TermsFlowScreenState();
 }
 
-/// حالة الموافقة على الشروط (لكل دور) — بتفضل مع الجلسة.
+/// حالة الموافقة على الشروط — بتتحفظ على الجهاز ومربوطة بالحساب،
+/// فلما يدخل حساب تاني على نفس الموبايل الشروط بتظهر له من الأول.
 class TermsState {
-  static bool acceptedClient = false;
-  static bool acceptedProvider = false;
+  static const _prefix = 'terms_v1';
+  static String _userKey = 'guest';
+  static bool _client = false;
+  static bool _provider = false;
 
   static bool acceptedFor(String role) =>
-      role == RoleState.provider ? acceptedProvider : acceptedClient;
+      role == RoleState.provider ? _provider : _client;
 
-  static void markAccepted(String role) {
-    if (role == RoleState.provider) {
-      acceptedProvider = true;
-    } else {
-      acceptedClient = true;
+  static Future<void> load(String userKey) async {
+    _userKey = userKey;
+    try {
+      final p = await SharedPreferences.getInstance();
+      _client = p.getBool('$_prefix.$userKey.client') ?? false;
+      _provider = p.getBool('$_prefix.$userKey.provider') ?? false;
+    } catch (_) {
+      _client = false;
+      _provider = false;
     }
+  }
+
+  static Future<void> markAccepted(String role) async {
+    if (role == RoleState.provider) {
+      _provider = true;
+    } else {
+      _client = true;
+    }
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool('$_prefix.$_userKey.$role', true);
+    } catch (_) {}
   }
 }
 
@@ -198,8 +218,8 @@ class _TermsFlowScreenState extends State<TermsFlowScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
-                        onPressed: () {
-                          TermsState.markAccepted(widget.role);
+                        onPressed: () async {
+                          await TermsState.markAccepted(widget.role);
                           widget.onAccept?.call();
                         },
                         style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),

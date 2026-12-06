@@ -153,9 +153,12 @@ class _RootGateState extends State<RootGate> {
       }
     }
     if (!api.isSignedIn) {
+      // موافقة الشروط محفوظة على الجهاز لكل حساب — قبل الدخول بنقراها لـ guest.
+      await TermsState.load('guest');
       if (mounted) setState(() => _loading = false);
       return;
     }
+    await TermsState.load(api.userId ?? 'guest');
     // بعد التسجيل الجديد الجلسة بتتفتح قبل ما svc_ensure_profile تخلص، فالقراءة الأولى
     // بترجع بروفايل من غير رقم. بنحاول تاني شوية بدل ما نفتح شاشة «خطوة واحدة ونخلص» بلا داعي.
     for (var attempt = 0; attempt < 3; attempt++) {

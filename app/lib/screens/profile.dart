@@ -171,24 +171,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]),
             ),
             const SizedBox(height: 16),
-            if (!RoleState.hasProviderProfile)
-              _tile(Icons.handyman_outlined, 'أنا مزوّد خدمة',
-                  sub: 'افتح ملف مزوّد وابدأ تستقبل طلبات',
+            // حساب المزوّد بس: ملفه المهني (وضع تعديل، مش تسجيل جديد).
+            if (RoleState.isProvider)
+              _tile(Icons.handyman_outlined, 'ملفي كمزوّد',
+                  sub: 'بياناتي ونطاق شغلي',
                   onTap: () async {
                     await Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => ProviderRegisterScreen(onDone: () {})));
+                        builder: (_) => ProviderRegisterScreen(onDone: _load, edit: true)));
                     _load();
                   }),
-            _tile(Icons.place_outlined, 'مكاني',
-                sub: _placeName.isEmpty ? 'اختار محافظتك ومركزك وقرية' : _placeName,
-                onTap: () async {
-                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceScreen()));
-                  _load();
-                }),
+            // العميل بس: منطقته ومفضلته. المزوّد مايشوفش عناصر العميل.
+            if (!RoleState.isProvider) ...[
+              _tile(Icons.place_outlined, 'مكاني',
+                  sub: _placeName.isEmpty ? 'اختار محافظتك ومركزك وقرية' : _placeName,
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceScreen()));
+                    _load();
+                  }),
+              _tile(Icons.favorite_border, 'المفضلة', sub: 'مزوّدين حفظتهم', onTap: () {
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen()));
+              }),
+            ],
             _tile(Icons.receipt_long, 'إيصالاتي', sub: 'كل الشغلانات اللي تمت', onTap: _receipts),
-            _tile(Icons.favorite_border, 'المفضلة', sub: 'مزوّدين حفظتهم', onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen()));
-            }),
             _tile(Icons.notifications_none, 'إشعاراتي', onTap: _notifications),
             _tile(Icons.tune, 'الإعدادات', sub: 'الإشعارات واللغة والجلسة', onTap: () {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
