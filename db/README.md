@@ -1,171 +1,136 @@
-# شغل البلد — الباك إند (Supabase / PostgreSQL)
+# shoghl-el-balad — قاعدة البيانات (Supabase)
 
-باك إند منصّة الخدمات المحلية: قاعدة بيانات PostgreSQL على Supabase، كل منطق العمل جوه دوال
-`SECURITY DEFINER`، والجداول قراءة فقط للعميل عبر RLS.
+مشروع Supabase: `shoghl-elbalad` — ref `inunyrqprjwhgwzrvquw`
+كل الجداول والدوال في schema `public` وبادئة `svc_`.
 
-- المشروع: Supabase، ref `inunyrqprjwhgwzrvquw`، سكيما `public`، كل الجداول بادئتها `svc_`.
-- مفيش أي سر أو مفتاح أو كلمة سر في هذا الريبو. الاتصال بيتعمل من الخزنة.
+هذا الملف هو المرجع الوحيد لتشغيل المشروع من الصفر. أي تعديل على الـschema بيدخل من هنا
+كـmigration جديدة، ومفيش أي تغيير بيتعمل باليد على قاعدة البيانات الحقيقية.
 
-## الوضع الحالي (6 ديسمبر 2026، بعد 055)
+---
+
+## 1. التشغيل من الصفر
+
+الترتيب مهم. الملفات في `db/migrations/` بتتنفّذ بالترتيب الرقمي، ومفيش migration بتفترض
+إن اللي قبلها اتنفّذ باليد.
+
+```
+bootstrap  →  baseline  →  part2  →  000_seed  →  035  →  039  →  040  →  ...  →  059
+```
+
+**تحذير ترتيب:** `040_commission_rate_10pct.sql` بيفشل لو اتنفّذ قبل `000_seed.sql`،
+لأنه بيتأكد إن `svc_commission_rate()` = 0.10 وصف الإعدادات لسه مش موجود.
+الترتيب الصحيح: bootstrap → baseline → part2 → seed → 035 → 039 → 040 → باقي الأرقام.
+
+كل الهجرات idempotent (`create or replace` / `if not exists`)، فإعادة تشغيل واحدة مش بتكسر حاجة.
+
+## 2. خط الأساس (baseline) — مطابق للإنتاج
+
+آخر تحقق ببناء كامل من الصفر على قاعدة فاضية (2026-12-06):
 
 | العنصر | العدد |
 |---|---|
-| جداول | 85 |
-| دوال تطبيق | 266 |
-| سياسات RLS (public) | 78 |
-| سياسات تخزين | 16 |
+| جداول `public` | 85 |
+| دوال التطبيق (`svc_*`) | 267 |
+| سياسات RLS | 78 |
 | triggers | 51 |
-| indexes | 232 (منها 9 trigram) |
-| views | 3 (`svc_public_providers`, `svc_public_reviews`, `svc_public_settings`) |
+| indexes | 232 |
+| سياسات storage | 16 |
 | buckets | 8 |
+| feature flags | 6 |
 
-## ترتيب تشغيل الملفات
+أي فرق بين الأرقام دي واللي بيتطلع من البناء من الصفر = فيه object اتعمل باليد على
+الإنتاج ومش موجود في migration، ولازم يتضاف في migration (زي ما حصل في 057 و058).
 
-| # | الملف | المحتوى |
-|---|---|---|
-| 1 | `000_platform_bootstrap.sql` | سكيما `auth` و`auth.uid()` و`auth.users` والأدوار — no-op على مشروع Supabase قائم |
-| 2 | `000_baseline.sql` | الجداول والقيود والفهارس والدوال والسياسات والـtriggers والصلاحيات |
-| 3 | `000_baseline_part2.sql` | الجزء المكمّل (CMS، الفعاليات، الرياضة، السوق، تسويات العمولات، push) |
-| 4 | `000_seed.sql` | الداتا الأساسية (أقسام، خدمات، قرى، أدوار، صلاحيات، حقول نماذج) |
-| 5 | `035_collection_record_message.sql` | رسالة تسجيل التحصيل |
-| 6 | `039_provider_requires_phone.sql` | رقم الهاتف مطلوب للمزوّد |
-| 7 | `040_commission_rate_10pct.sql` | العمولة 10% |
-| 8 | `041_activate_categories.sql` | تفعيل الأقسام غير المخفية |
-| 9 | `042_commission_on_agreed_when_uncollected.sql` | توثيق قاعدة العمولة عند غياب المبلغ المحصّل |
-| 10 | `043_catalog_images.sql` | bucket صور الكتالوج + دوال ربط الصور |
-| 11 | `044_storage_delete_and_portfolio_check.sql` | حذف ملفات المستخدم + فحص صور شغل المزوّد |
-| 12 | `045_media_upload_validation.sql` | فحص إن ملفات الطلب مرفوعة فعلاً + PDF للطلبات |
-| 13 | `046_order_events.sql` | سجل أحداث الطلب + `svc_order_events_list` |
-| 14 | `047_order_snapshot.sql` | تجميد بيانات الخدمة والنموذج وقت الطلب + `svc_order_snapshot_get` |
-| 15 | `048_job_completions.sql` | سجل إتمام الشغل + ملاحظات الطرفين + إثبات الإتمام |
-| 16 | `049_provider_doc_history.sql` | سجل مستندات المزوّد + `svc_provider_doc_history_list` |
-| 17 | `050_retention_policy.sql` | سياسة الاحتفاظ والمسح + معاينة + تنفيذ محكوم بسويتش |
-| 18 | `051_catalog_media_clear_and_status.sql` | إزالة صورة/أيقونة + حالات `hidden`/`archived` للأقسام |
-| 19 | `052_arabic_search_normalization.sql` | تطبيع البحث العربي + فهارس trigram + `svc_search_all` |
-| 20 | `053_admin_analytics.sql` | تحليلات الأدمن (تحويل، إلغاء، نزاعات، زمن أول عرض، نشاط) |
-| 21 | `054_report_attachments.sql` | مرفقات البلاغات (bucket + جدول + 3 دوال) |
-| 22 | `055_chat_media_validation.sql` | فحص ميديا المحادثات في bucket خاص |
-| 23 | `056_admin_save_is_test.sql` | `is_test` يتسجّل في حفظ القسم والخدمة |
-| 24 | `057_storage_baseline_buckets.sql` | 5 buckets + 3 سياسات تخزين كانت على الـlive ومش في الملفات |
-| 25 | `058_seed_feature_flags.sql` | 5 سويتشات كانت على الـlive ومش في الملفات |
+البيانات الأساسية: 160 قسم، 363 خدمة، 2 قرية، 6 أدوار، 31 صلاحية، 24 حقل قسم،
+عمولة 0.10، 17 صف سياسة احتفاظ.
 
-### متطلبات قبل التشغيل من الصفر
-1. مشروع Supabase فيه سكيما `storage` (بيوفرها Supabase تلقائيًا).
-2. الامتدادات: `pg_trgm`, `pgcrypto`, `uuid-ossp`.
-3. ملفات `000_*` بتفترض سكيما `auth` موجودة؛ `000_platform_bootstrap.sql` بيوفّرها لو مش موجودة.
+## 3. قواعد الأمان المتّبعة في كل الجداول والدوال
 
-## الأمان
+1. **مفيش كتابة مباشرة على الجداول.** الجداول `select` فقط للـ`authenticated`؛ كل كتابة
+   بتمر من دالة `security definer`.
+2. **كل دالة إدارية بتبدأ بفحص صلاحية** (`svc_require_admin()` أو
+   `svc_require_permission('...')`) قبل أي شغل.
+3. **`search_path` مثبّت** على `public, pg_temp` في كل دالة `security definer`.
+4. **السجلات المالية append-only.** التصحيح بقيد عكسي، مش بتعديل.
+5. **الـaudit إجباري.** كل دالة إدارية بتكتب صف في `svc_audit` بالـactor والسبب
+   (`p_reason`). triggers `svc_audit_row` بتسجّل insert/update/delete على 17 جدول حساس،
+   وبتخزّن القيم قبل/بعد في `meta.before` / `meta.after`.
+6. **مفيش أسرار في الكود.** لا مفاتيح ولا باسوردات ولا توكنات في أي migration أو سكربت.
+7. **`is_test` من أول لحظة.** أي صف اختبار في الكتالوج بيتعلّم `is_test = true` وقت
+   الإنشاء، وبيتشال بعد الاختبار.
 
-- **RLS مفعّلة على 85/85 جدول**. الجداول قراءة فقط لـ`authenticated`، وكل الكتابة بتمرّ من دوال `SECURITY DEFINER`.
-- 7 جداول عليها RLS بدون سياسة (`svc_push_outbox`, `svc_notification_templates`, `svc_referrals`,
-  `svc_sports_tournaments`, `svc_sports_standings`, `svc_mkt_sellers`, `svc_feature_flags`) — deny-all مقصود،
-  والوصول بدوال `SECURITY DEFINER` فقط.
-- صلاحيات الأدمن: `svc_admins` + `svc_roles` + `svc_role_permissions` + `svc_permissions`، وكل دالة إدارية
-  بتبدأ بـ`svc_require_permission('<code>')`.
-- السجلات المالية append-only: `svc_commission_immutable`, `svc_ledger_immutable`, `svc_receipt_immutable`,
-  `svc_audit_immutable` — والتصحيح بقيد عكسي موثّق.
-- كل عملية إدارية بتتسجل في `svc_audit` (مين، إيه، إمتى، على أي سجل، القيمة قبل وبعد، والسبب).
+## 4. ملفات الرفع (storage)
 
-## التخزين (8 buckets)
+8 buckets: `svc-avatars`, `svc-catalog-images`, `svc-chat-media`, `svc-local-media`,
+`svc-order-photos`, `svc-proofs`, `svc-provider-docs`, `svc-report-attachments`.
 
-| bucket | النوع | الحد | الأنواع | مين يكتب |
-|---|---|---|---|---|
-| `svc-avatars` | عام | 5MB | jpeg/png/webp | المستخدم نفسه |
-| `svc-local-media` | عام | 10MB | jpeg/png/webp | المستخدم نفسه (صور شغل المزوّد) |
-| `svc-catalog-images` | عام | 2MB | jpeg/png/webp | الأدمن بس |
-| `svc-order-photos` | خاص | 10MB | jpeg/png/webp/pdf | صاحب الملف أو الأدمن |
-| `svc-proofs` | خاص | 10MB | jpeg/png/webp/pdf | صاحب الملف أو الأدمن |
-| `svc-provider-docs` | خاص | 10MB | jpeg/png/webp/pdf | صاحب الملف أو الأدمن |
-| `svc-report-attachments` | خاص | 10MB | jpeg/png/webp/pdf | المُبلِّغ (قراءة للمُبلِّغ والأدمن) |
-| `svc-chat-media` | خاص | 10MB | jpeg/png/webp | مشاركي المحادثة (قراءة للمشاركين بس) |
+- مسار أي ملف بيرفعه مستخدم لازم يبدأ بـ`<auth.uid()>/` (ما عدا صور الكتالوج اللي
+  بترفعها الإدارة تحت `categories/` و`services/`).
+- `svc_storage_file_check(path, mime, size)` هو الفحص الموحّد للنوع والحجم والمسار.
+- الحذف المباشر من `storage.objects` محجوب بـ`storage.protect_delete` إلا لو
+  `storage.allow_delete_query = 'true'`، واللي بيتظبط جوه الدالة بس.
 
-> **كل ملف يرفعه مستخدم لازم يكون مساره `<auth.uid()>/...`** — أي رفعة بمسار مختلف بترفضها سياسة RLS.
+## 5. البحث العربي (052)
 
-أمثلة المسارات:
-- صورة شخصية: `<uid>/avatar.webp` في `svc-avatars`
-- صورة شغل مزوّد: `<uid>/portfolio/work1.webp` في `svc-local-media`
-- صور طلب: `<uid>/orders/<order-id>/1.webp` في `svc-order-photos`
-- مستند طلب: `<uid>/orders/<order-id>/1.pdf` في `svc-order-photos` (الفيديو ممنوع حاليًا)
-- إثبات إتمام: `<uid>/jobs/<job-id>/1.webp` أو `.pdf` في `svc-proofs`
-- مرفق بلاغ: `<uid>/reports/<report-id>/1.jpg` في `svc-report-attachments`
-- ميديا محادثة: `<uid>/chat/<conversation-id>/1.jpg` في `svc-chat-media`
+`svc_norm_ar(text)` بيوحّد النص (همزات، تاء مربوطة، تشكيل، تطويل، أرقام عربية).
+كل جدول قابل للبحث عنده عمود `<col>_norm` بيتحدّث بـtrigger `svc_norm_apply`،
+وفوقه فهرس `GIN (gin_trgm_ops)`.
 
-كل الدوال اللي بتسجّل مرفق بتتأكد إن الملف **مرفوع فعلاً** في الـbucket (`svc_storage_file_check`)،
-وإن الحجم والنوع مطابقين للسياسة، قبل ما تكتب أي صف.
+**مهم:** الأعمدة `_norm` عادية مش `generated always as ... stored`، لأن العمود المولّد
+بيمنع الـplanner من استخدام فهرس الـtrigram. لو حوّلتها لعمود مولّد، البحث بيرجع
+sequential scan.
 
-## البحث العربي (052)
+## 6. الاختبارات
 
-- التطبيع في دالة واحدة `svc_norm_ar`: الهمزات (أ إ آ ٱ → ا)، الياء (ى ئ → ي)، الواو (ؤ → و)،
-  التاء المربوطة (ة → ه)، التشكيل، التطويل (ـ)، والمسافات الزايدة.
-- أعمدة مطبَّعة (`*_norm`) على 12 عمود في 9 جداول، بتتحدّث بـtrigger (`svc_norm_apply`)،
-  وعليها 9 فهارس GIN trigram.
-- **سبب استخدام عمود عادي مش `generated`**: PostgreSQL بيحوّل الـindex على عمود generated إلى index على
-  التعبير، والـplanner مش بيطابق استعلام بيستخدم العمود نفسه مع التعبير — فالـindex بيبقى مش مستخدم.
-- الدوال المطبَّعة: `svc_search_services`, `svc_search_providers`, `svc_mkt_listings_feed`, `svc_admin_users`
-  (نفس التوقيع ونفس شكل الرجوع)، ودالة جديدة `svc_search_all(p_q, p_limit)` بتغطي الخدمات والأقسام
-  والمزوّدين والمجتمع والأماكن.
-
-## التحليلات (053)
-
-`svc_admin_analytics(p_from timestamptz default null, p_to timestamptz default null)` — للأدمن بس
-(`dashboard.read`)، آخر 30 يوم افتراضيًا، ومفيش أي داتا شخصية في الرد (أسماء أقسام وأماكن بس).
-بتفصل بوضوح بين: المطلوب، المعروض، المقبول، المحصّل، العمولة المستحقة، والمسوّاة.
-
-## سياسة الاحتفاظ والمسح (050)
-
-الأرقام متسجلة كبيانات في `svc_retention_policy` (17 فئة) — تتعدّل من غير migration.
-- الطلبات المغلقة: تشويه الحقول الشخصية بعد 24 شهر (الصف والمبالغ بيفضلوا).
-- مرفقات الطلبات: مسح الملفات بعد 12 شهر. الإشعارات 3 شهور، طابور الإشعارات شهر، التدقيق 36 شهر.
-- المستندات المرفوضة: 3 شهور. الشكاوى والنزاعات: 36 شهر.
-- السجلات المالية (7 جداول): `keep` — ممنوع أي مسح.
-- `svc_admin_retention_preview()` أعداد بس، و`svc_admin_retention_run(p_dry_run boolean default true)`
-  بحد 500 صف لكل فئة.
-- **السويتش `retention_enabled` في `svc_feature_flags` مقفول** — التنفيذ الفعلي بيرفض لحد ما المالك يفتحه.
-  مفيش `pg_cron`؛ التشغيل يدوي من اللوحة.
-
-## الاختبارات
-
-كل السكربتات في `tests/` وبتشتغل بأمر واحد، وكلها جوه ترانزكشن و`rollback` (مفيش أي أثر على الداتا):
+كل هجرة ليها سكربت قبول في `db/tests/` بنفس الرقم: `acceptance_0NN*.sql`.
+كل سكربت بيطبع جدول PASS/FAIL في الآخر، وبيشتغل جوه transaction واحدة بتنتهي بـ`rollback`
+فمش بيسيب أثر على البيانات.
 
 ```
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_21.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_043_catalog_images.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_044_storage.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_045_media_validation.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_046_order_events.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_047_order_snapshot.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_048_job_completions.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_049_provider_doc_history.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_050_retention_policy.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_051_catalog_media_clear.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_052_arabic_search.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_053_admin_analytics.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_054_report_attachments.sql
-psql "$DSN" -v ON_ERROR_STOP=1 -f tests/acceptance_055_chat_media.sql
+psql -X -v ON_ERROR_STOP=1 -f db/tests/acceptance_059.sql
 ```
 
-`acceptance_21.sql` بيغطي 21.1 → 21.8: 68 PASS / 0 FAIL / 8 NOT TESTED (الـ8 كلها Auth وStorage،
-محتاجة عميل GoTrue حقيقي مش SQL).
+سكربتات القبول بتشتغل ببيانات جلسة مدير عام
+(`select set_config('request.jwt.claims', '{"sub":"<admin uuid>"}', true)`)
+وبتختبر كمان حالات الرفض (مستخدم عادي، صف حقيقي، معرّف غلط).
 
-## قواعد ثابتة في المنطق
+## 7. الهجرات 043 → 059 (شغل وكيل الباك-إند)
 
-- العمولة **10%** على المبلغ **المحصّل فعليًا**؛ ولو العميل أكّد الإتمام من غير تسجيل مبلغ محصّل،
-  بتتحسب على المبلغ المتفق عليه (موثّقة في 042 ووصف الدالة).
-- العمولات القديمة بنسبة 7% بتفضل 7% (قرار المالك).
-- مفيش عمولة على طلب ملغي أو غير محصّل، ومفيش عمولة بمجرد قبول عرض أو بدء شغل.
-- كل عملية مالية idempotent: قيود unique على `svc_commissions(job_id/order_id)` و`svc_receipts(order_id)`
-  و`svc_reviews(order_id)`.
-- snapshot الطلب بيتجمّد وقت الإنشاء؛ تعديل الكتالوج بعد كده مبيغيّرش الطلبات القديمة.
-- أي صف اختبار في الكتالوج لازم `is_test = true` من أول لحظة ويتشال بعد الاختبار.
+الأساس 001 → 042 جاي من حزمة الريبو الأصلية. اللي بعدها:
 
-## حاجات مقفولة بالسويتشات (مقصودة)
+| # | الموضوع |
+|---|---|
+| 043 | صور الكتالوج (أقسام وخدمات) |
+| 044 | حذف من storage + فحص معرض الأعمال |
+| 045 | تحقق رفع الميديا |
+| 046 | أحداث الطلب |
+| 047 | لقطة الطلب (snapshot) |
+| 048 | إتمام الشغل |
+| 049 | تاريخ مستندات المزوّد |
+| 050 | سياسة الاحتفاظ بالبيانات |
+| 051 | تفريغ صور الكتالوج + حالات hidden/archived |
+| 052 | توحيد البحث العربي |
+| 053 | تحليلات الإدارة (بدون بيانات شخصية) |
+| 054 | مرفقات البلاغات |
+| 055 | تحقق ميديا المحادثات |
+| 056 | `is_test` في حفظ الكتالوج |
+| 057 | buckets وسياسات storage الأساسية |
+| 058 | feature flags الأساسية |
+| 059 | فلاجز الإنشاء في حفظ الأقسام + حذف صفوف الاختبار |
 
-| السويتش | الحالة | السبب |
-|---|---|---|
-| `marketplace` | مقفول | السوق (Part 11) مستني قرار إطلاق وسياسة مالية منفصلة |
-| `marketplace_payments` | مقفول | سياسة دفع السوق منفصلة |
-| `push_notifications` | مقفول | محتاج Edge Function ومفاتيح |
-| `sms` | مقفول | محتاج مزوّد وموافقة |
-| `retention_enabled` | مقفول | التنفيذ الفعلي للاحتفاظ محتاج قرار المالك |
+## 8. ما تغيّر في 059
 
-`hide_test_data` في `svc_settings` بيخفي الداتا التجريبية من كل الواجهات العامة والتحليلات لما يتفتح.
+- `svc_admin_category_save` — مسار الإنشاء بقى يحترم `is_hidden` و`is_active`
+  اللي جايين من الداشبورد. نفس التوقيع ونفس شكل الرد. **المتأثر:** الداشبورد (إصلاح سلوك،
+  مفيش تغيير في الكود المطلوب).
+- `svc_admin_delete_test_row(p_kind text, p_id uuid, p_reason text default null)` — دالة
+  جديدة بتحذف صفوف `is_test = true` بس، مع صف audit. **المتأثر:** الداشبورد (زر تنضيف
+  اختياري)، التطبيق (مفيش).
+
+## 9. قواعد التعديل
+
+1. تغيير في شكل خرج دالة → نفس التوقيع، شكل الخرج يفضل زي ما هو.
+2. أي حاجة جديدة → دالة جديدة. ممنوع تغيير باراميترات دالة موجودة.
+3. ممنوع breaking change من غير تنسيق مسبق مع التطبيق والداشبورد.
+4. كل تغيير بيتبلّغ في سطرين: الدالة / اللي اتغير / مين المتأثر.
+5. أي تغيير schema بيمر من وكيل الباك-إند بس.
