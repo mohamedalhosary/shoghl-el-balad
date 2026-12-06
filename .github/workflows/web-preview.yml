@@ -16,6 +16,12 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Scaffold web platform
+        working-directory: app
+        run: |
+          flutter create --platforms=web --org com.shoghlelbalad --project-name shoghl_el_balad /tmp/scaffold
+          cp -r /tmp/scaffold/web .
+          ls web
       - name: Pub get
         working-directory: app
         run: flutter pub get
