@@ -213,6 +213,9 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
                 if (o['agreed'] != null)
                   Text('السعر المتفق عليه: ${o['agreed']} ج',
                       style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800)),
+                if (o['my_quote_status'] != null && status != 'agreed')
+                  Text('عرضك: ${_quoteStatusAr(o['my_quote_status'] as String?)}',
+                      style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   if (status == 'sent' || status == 'quoted')
@@ -238,6 +241,14 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
                       style: FilledButton.styleFrom(minimumSize: const Size(160, 42)),
                       onPressed: () => _doneDialog(o['id'] as String, agreed: (o['agreed_price'] as num?)),
                       child: const Text('خلصت الشغل'),
+                    ),
+                  if (o['my_quote_id'] != null &&
+                      ['sent', 'countered'].contains(o['my_quote_status']) &&
+                      (status == 'sent' || status == 'quoted'))
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 42)),
+                      onPressed: () => _withdrawDialog('${o['my_quote_id']}'),
+                      child: const Text('سحب عرضي'),
                     ),
                 ]),
               ],
@@ -733,6 +744,35 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
     );
     if (v == null) return;
     await _run(() => api.submitQuote(orderId, v, note: note.text.trim().isEmpty ? null : note.text.trim()));
+  }
+
+  String _quoteStatusAr(String? s) {
+    switch (s) {
+      case 'sent': return 'مستني رد العميل';
+      case 'countered': return 'العميل رد بسعر تاني';
+      case 'accepted': return 'اتقبل';
+      case 'rejected': return 'مترفض';
+      case 'withdrawn': return 'مسحوب';
+      case 'expired': return 'انتهت مدته';
+      default: return s ?? '';
+    }
+  }
+
+  Future<void> _withdrawDialog(String quoteId) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('سحب العرض'),
+        content: const Text('لو سحبت عرضك مش هتقدر ترجّعه، والعميل مش هيشوفه تاني. تحب تكمل؟',
+            style: TextStyle(height: 1.7)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('اسحب العرض')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => api.withdrawQuote(quoteId));
   }
 
   Future<void> _doneDialog(String orderId, {num? agreed}) async {

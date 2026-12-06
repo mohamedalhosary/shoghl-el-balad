@@ -4,5 +4,5 @@ class AppMode {
   static const String title = 'شغل البلد';
 
   /// نص الإصدار اللي يظهر في شاشة الحساب.
-  static const String version = '0.19.0';
+  static const String version = '0.20.0';
 }
