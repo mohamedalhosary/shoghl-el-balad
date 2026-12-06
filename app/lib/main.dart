@@ -13,6 +13,7 @@ import 'screens/provider.dart';
 import 'screens/role_select.dart';
 import 'screens/pages.dart';
 import 'screens/phone_gate.dart';
+import 'screens/splash.dart';
 import 'role.dart';
 import 'app_mode.dart';
 
@@ -68,7 +69,7 @@ class ShoghlApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: const RootGate(),
+      home: const SplashGate(child: RootGate()),
     );
   }
 }

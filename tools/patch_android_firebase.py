@@ -188,6 +188,74 @@ def install_icon() -> None:
     print("icon: %d densities replaced" % done)
 
 
+
+def install_splash() -> None:
+    """سبلاش أصلي كحلي بلوجو شغل البلد — بدل شاشة فلاتر البيضا/السودا."""
+    import shutil
+
+    res = ROOT / "android/app/src/main/res"
+    values = res / "values"
+    values.mkdir(parents=True, exist_ok=True)
+    (values / "colors.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<resources>\n"
+        '    <color name="splash_bg">#1B2440</color>\n'
+        "</resources>\n",
+        encoding="utf-8",
+    )
+
+    logo_src = ROOT / "assets/branding/icon-512.png"
+    drawable = res / "drawable"
+    drawable.mkdir(parents=True, exist_ok=True)
+    if logo_src.exists():
+        shutil.copyfile(logo_src, drawable / "splash_logo.png")
+
+    (drawable / "launch_background.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <item android:drawable="@color/splash_bg" />\n'
+        "    <item>\n"
+        '        <bitmap android:gravity="center" android:src="@drawable/splash_logo" />\n'
+        "    </item>\n"
+        "</layer-list>\n",
+        encoding="utf-8",
+    )
+
+    styles = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<resources>\n"
+        '    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">\n'
+        '        <item name="android:windowBackground">@drawable/launch_background</item>\n'
+        "    </style>\n"
+        '    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">\n'
+        '        <item name="android:windowBackground">@color/splash_bg</item>\n'
+        "    </style>\n"
+        "</resources>\n"
+    )
+    for d in ("values", "values-night"):
+        vd = res / d
+        vd.mkdir(parents=True, exist_ok=True)
+        (vd / "styles.xml").write_text(styles, encoding="utf-8")
+
+    v31 = res / "values-v31"
+    v31.mkdir(parents=True, exist_ok=True)
+    (v31 / "styles.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<resources>\n"
+        '    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">\n'
+        '        <item name="android:windowSplashScreenBackground">@color/splash_bg</item>\n'
+        '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>\n'
+        '        <item name="android:windowBackground">@drawable/launch_background</item>\n'
+        "    </style>\n"
+        '    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">\n'
+        '        <item name="android:windowBackground">@color/splash_bg</item>\n'
+        "    </style>\n"
+        "</resources>\n",
+        encoding="utf-8",
+    )
+    print("splash: navy launch theme + logo in place")
+
+
 def main() -> None:
     cfg = ROOT / "android/app/google-services.json"
     if not cfg.exists():
@@ -198,6 +266,7 @@ def main() -> None:
     patch_signing()
     disable_minify()
     install_icon()
+    install_splash()
     print("firebase wiring done")
 
 

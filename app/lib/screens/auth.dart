@@ -170,12 +170,14 @@ class _AuthScreenState extends State<AuthScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.navy)),
                   const SizedBox(height: 4),
-                  Text(
-                      _login
-                          ? 'أهلاً بيك تاني — سجّل دخولك واطلب صنايعي'
-                          : 'اعمل حساب في دقيقة واطلب صنايعي',
+                  const Text(
+                      'صنايعي بلدك على بعد ضغطة',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.gray, fontSize: 13, height: 1.6)),
+                      style: TextStyle(
+                          color: AppColors.navy,
+                          fontSize: 15.5,
+                          height: 1.5,
+                          fontWeight: FontWeight.w700)),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(4),
