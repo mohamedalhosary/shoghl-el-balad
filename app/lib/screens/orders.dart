@@ -968,7 +968,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(height: 6),
                   Text('المبلغ: ${_receipt!['amount']} ج'),
                   Text(
-                      'عمولة التطبيق على المزوّد: ${(((_receipt!['commission_rate'] as num?) ?? 0) * 100).toStringAsFixed(0)}% = ${_receipt!['commission_amount'] ?? 0} ج (مش عليك)',
+                      _commissionLine(),
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                   const Text('الدفع تم كاش مباشرة للمزوّد', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                 ]),
@@ -979,6 +979,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ),
       ),
     );
+  }
+
+
+  /// سطر العمولة في الإيصال: الإعفاء بيتكتب إعفاء صريح، مش نسبة ٠٪.
+  String _commissionLine() {
+    final r = _receipt ?? const <String, dynamic>{};
+    final amount = (r['commission_amount'] as num?) ?? 0;
+    final rate = (r['commission_rate'] as num?) ?? 0;
+    final waived = r['commission_waived'] == true || (amount == 0 && rate == 0);
+    if (waived) {
+      final reason = (r['commission_waived_reason'] ?? '').toString().trim();
+      return reason.isEmpty
+          ? 'العمولة معفاة — أول ٣ شغلانات مجانًا (مش عليك)'
+          : 'العمولة معفاة — $reason (مش عليك)';
+    }
+    return 'عمولة التطبيق على المزوّد: ${(rate * 100).toStringAsFixed(0)}% = $amount ج (مش عليك)';
   }
 
   String _disputeStatus(String? s) {

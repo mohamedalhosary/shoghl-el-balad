@@ -18,6 +18,7 @@ import 'screens/splash.dart';
 import 'screens/password_reset.dart';
 import 'role.dart';
 import 'app_mode.dart';
+import 'ui/states.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -119,6 +120,7 @@ class _RootGateState extends State<RootGate> {
   bool _onboarded = false;
   bool _intentPicked = false;
   bool _needPhone = false;
+  bool _needPlace = false;
   bool _needNewPassword = false;
 
   StreamSubscription<AuthState>? _authSub;
@@ -173,6 +175,9 @@ class _RootGateState extends State<RootGate> {
         // الدور واحد وثابت للحساب — مفيش سؤال تبديل بعد الدخول.
         final phone = (prof['phone'] ?? me['phone'] ?? '').toString().trim();
         _needPhone = phone.isEmpty;
+        // العميل لازم يكون عنده مكان قبل أي طلب — المزوّد مش محتاج (مكانه في ملف المزوّد).
+        final village = (prof['village_id'] ?? '').toString().trim();
+        _needPlace = RoleState.role.value != RoleState.provider && village.isEmpty;
         if (!_needPhone) break;
         if (attempt < 2) await Future.delayed(const Duration(milliseconds: 700));
       } catch (_) {
@@ -227,6 +232,20 @@ class _RootGateState extends State<RootGate> {
     }
     if (_needNewPassword) {
       return ChangePasswordScreen(onDone: () => setState(() => _needNewPassword = false));
+    }
+    // بوابة إجبارية: عميل داخل من غير قرية — مفيش أي شاشة تانية قبل ما يحدد مكانه.
+    if (_needPlace) {
+      return PlaceGateScreen(
+        onDone: () async {
+          try {
+            final me = await api.me();
+            final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ??
+                const <String, dynamic>{};
+            final v = (prof['village_id'] ?? '').toString().trim();
+            if (mounted) setState(() => _needPlace = v.isEmpty);
+          } catch (_) {}
+        },
+      );
     }
     return ValueListenableBuilder<String>(
       valueListenable: RoleState.role,

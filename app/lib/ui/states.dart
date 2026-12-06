@@ -152,6 +152,41 @@ class NeedsAreaView extends StatelessWidget {
   }
 }
 
+/// بوابة إجبارية بعد الدخول: الحساب معندوش قرية في البروفايل.
+/// مفيش زر رجوع، ومفيش أي شاشة تانية قبل ما يختار مكانه — بنفس هوية 0.32.0.
+class PlaceGateScreen extends StatelessWidget {
+  final Future<void> Function() onDone;
+  const PlaceGateScreen({super.key, required this.onDone});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: AppColors.paper,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 0),
+                child: Text('خطوة واحدة ونبدأ',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              ),
+              Expanded(
+                child: NeedsAreaView(
+                  message: 'حدد منطقتك أو قريتك الأول، عشان نقدر نعرضلك الخدمات والمزوّدين اللي بيشتغلوا فيها',
+                  onPicked: onDone,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ErrorView extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
