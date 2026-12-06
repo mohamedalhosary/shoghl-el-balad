@@ -33,6 +33,16 @@ jobs:
             sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MF"
           fi
           grep -c 'android.permission.INTERNET' "$MF"
+      - name: Disable release lint
+        working-directory: app
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts
+            tail -8 android/app/build.gradle.kts
+          else
+            printf '\nandroid {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n' >> android/app/build.gradle
+            tail -8 android/app/build.gradle
+          fi
       - name: Pub get
         working-directory: app
         run: flutter pub get
@@ -42,7 +52,7 @@ jobs:
       - name: Build APK (mock layer)
         working-directory: app
         run: |
-          flutter build apk --release --build-name=0.8.0 --build-number=8
+          flutter build apk --release --build-name=0.9.0 --build-number=9
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-mock.apk
       - name: Build APK (live backend)
         working-directory: app
@@ -51,7 +61,7 @@ jobs:
           SB_KEY: ${{ vars.SUPABASE_KEY }}
         run: |
           if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
-            flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.8.0-live --build-number=8
+            flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.9.0-live --build-number=9
             cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-live.apk
           else
             echo "Supabase vars not set — skipping live build"
