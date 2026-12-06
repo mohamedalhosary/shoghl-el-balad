@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
 import 'providers.dart';
+import 'orders.dart';
 
 /// ألوان ونصوص حالات توفر الخدمة (زي ما هي في دليل التصنيفات).
 class ServiceState {
@@ -19,9 +20,9 @@ class ServiceState {
       case noProvider:
         return 'مفيش مزوّد متاح دلوقتي';
       case soon:
-        return 'قريبًا في منطقتك';
+        return 'مفيش مزوّد متاح دلوقتي';
       case disabled:
-        return 'غير مفعلة';
+        return 'مش متاحة للحجز دلوقتي';
       case needsVerified:
         return 'تحتاج مزوّد موثق';
       case otherAreas:
@@ -180,17 +181,16 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            Icon(active ? Icons.handyman_outlined : Icons.schedule,
-                                size: 18, color: active ? AppColors.navy : AppColors.gray),
+                            Icon(Icons.handyman_outlined, size: 18, color: AppColors.navy),
                             const Spacer(),
-                            if (!active)
+                            if (avail == 0)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                    color: AppColors.gray.withValues(alpha: 0.12),
+                                    color: AppColors.orange.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(10)),
-                                child: const Text('قريبًا',
-                                    style: TextStyle(fontSize: 9, color: AppColors.gray)),
+                                child: const Text('مفيش مزوّد',
+                                    style: TextStyle(fontSize: 9, color: AppColors.orange)),
                               ),
                           ]),
                           const Spacer(),
@@ -199,7 +199,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, height: 1.4)),
                           const SizedBox(height: 4),
-                          Text(active ? '$avail خدمة متاحة من ${c['services_count'] ?? 0}' : '${c['services_count'] ?? 0} خدمة',
+                          Text(avail > 0 ? '$avail خدمة متاحة من ${c['services_count'] ?? 0}' : '${c['services_count'] ?? 0} خدمة — تقدر تطلبها',
                               style: const TextStyle(color: AppColors.gray, fontSize: 10)),
                         ],
                       ),
@@ -399,12 +399,25 @@ class _ServiceScreenState extends State<ServiceScreen> {
             ]),
           ),
           const SizedBox(height: 16),
-          if (state == ServiceState.available || state == ServiceState.otherAreas)
+          if (hasProviders)
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => ProvidersScreen(serviceId: '${s['id']}', title: '${s['name_ar']}'))),
               icon: const Icon(Icons.person_search, size: 18),
               label: const Text('شوف المزوّدين'),
+            ),
+          // مفيش مزوّد مسجل؟ الطلب بيتسجل عادي، ومش بنقفل الطلب على المستخدم.
+          if (!hasProviders)
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => CreateOrderScreen(
+                        providerId: null,
+                        providerName: 'مزوّدين الخدمة',
+                        serviceId: '${s['id']}',
+                        serviceName: '${s['name_ar']}',
+                      ))),
+              icon: const Icon(Icons.send_outlined, size: 18),
+              label: const Text('اطلب الخدمة'),
             ),
           if (state != ServiceState.available)
             Padding(
@@ -424,7 +437,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
               const SizedBox(height: 8),
               Text(
                 state == ServiceState.soon
-                    ? 'الخدمة دي هتتوفر في منطقتك قريب. سجّل تنبيه وهنبلغك أول ما تشتغل.'
+                    ? 'مفيش مزوّد مسجل للخدمة دي في منطقتك دلوقتي. سجّل طلبك عادي وهيفضل مفتوح لحد ما مزوّد يستلمه، أو سجّل تنبيه وهنبلغك أول ما يتوفر.'
                     : hasProviders
                         ? 'مزوّدين معتمدين بيقدّموا الخدمة دي. ابعت طلبك وحدد التفاصيل والميعاد، وهتستقبل عروض أسعار تقارنها.'
                         : 'لسه مفيش مزوّد مسجل للخدمة دي في منطقتك. سجّل تنبيه وهنبلغك أول ما يتوفر.',

@@ -6,14 +6,15 @@ import '../theme.dart';
 import '../ui/states.dart';
 
 class CreateOrderScreen extends StatefulWidget {
-  final String providerId;
+  /// لو null يبقى الطلب «عروض سعر» لكل مزوّدين الخدمة (مفيش مزوّد مسجل دلوقتي).
+  final String? providerId;
   final String providerName;
   final String serviceId;
   final String serviceName;
   final String? categoryId;
   const CreateOrderScreen({
     super.key,
-    required this.providerId,
+    this.providerId,
     required this.providerName,
     required this.serviceId,
     required this.serviceName,
@@ -119,8 +120,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         description: _desc.text.trim(),
         address: _addr.text.trim().isEmpty ? null : _addr.text.trim(),
         estimate: num.tryParse(_est.text.trim()),
-        targets: [widget.providerId],
-        mode: 'direct',
+        targets: widget.providerId == null ? const <String>[] : [widget.providerId!],
+        mode: widget.providerId == null ? 'quotes' : 'direct',
         scheduledAt: _when,
       );
       final orderId = o['id'] as String;

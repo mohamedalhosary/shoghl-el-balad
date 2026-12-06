@@ -83,7 +83,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _home(BuildContext context) {
     final active = _cats.where((c) => c['status'] == 'active').toList();
-    final soon = _cats.where((c) => c['status'] == 'coming_soon').toList();
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,
@@ -259,18 +258,6 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 10),
             ..._top.take(4).map((p) => _providerCard(context, p)),
             const SizedBox(height: 10),
-            if (soon.isNotEmpty) ...[
-              const Text('قريباً', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8, runSpacing: 8,
-                children: soon.map((c) => Chip(
-                      label: Text('${c['name']}', style: const TextStyle(fontSize: 12, color: AppColors.gray)),
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFFE3E7DC)),
-                    )).toList(),
-              ),
-            ],
           ],
         ),
       ),
