@@ -22,12 +22,6 @@ jobs:
           flutter create --platforms=web --org com.shoghlelbalad --project-name shoghl_el_balad /tmp/scaffold
           cp -r /tmp/scaffold/web .
           ls web
-      - name: Read version from pubspec
-        working-directory: app
-        run: |
-          V=$(grep '^version:' pubspec.yaml | awk '{print $2}')
-          echo "VERSION=${V%%+*}" >> "$GITHUB_ENV"
-
       - name: Pub get
         working-directory: app
         run: flutter pub get
@@ -39,7 +33,7 @@ jobs:
         run: |
           flutter build web --release \
             --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY \
-            --build-name=$(VERSION)-web
+            --build-name=0.18.0-web
       - uses: actions/upload-artifact@v4
         with:
           name: shoghl-web
