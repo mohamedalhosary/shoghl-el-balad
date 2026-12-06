@@ -2,7 +2,7 @@ import 'dart:math';
 import '../google_auth.dart';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
 
 /// إعدادات المشروع — بتتقرأ من --dart-define وقت البناء
 class AppConfig {
