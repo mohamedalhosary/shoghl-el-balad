@@ -65,13 +65,18 @@ class _HomeScreenState extends State<HomeScreen> {
       const ProfileScreen(),
     ];
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const AssistantScreen())),
-        backgroundColor: AppColors.navy,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.auto_awesome),
-        label: const Text('اسأل المساعد'),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: FloatingActionButton(
+          mini: false,
+          elevation: 3,
+          onPressed: () => openAssistant(context),
+          backgroundColor: AppColors.navy,
+          foregroundColor: AppColors.orange,
+          shape: const CircleBorder(),
+          tooltip: 'المساعد',
+          child: const Icon(Icons.auto_awesome),
+        ),
       ),
       body: _tab == 0 ? (_loading && _cats.isEmpty ? const SkeletonList(count: 5) : _home(context)) : pages[_tab],
       bottomNavigationBar: NavigationBar(
@@ -96,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
             Row(
               children: [

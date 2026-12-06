@@ -32,12 +32,21 @@ void main() async {
   });
 }
 
+/// تهيئة Firebase مرة واحدة (بيستخدمها المساعد والإشعارات).
+Future<void>? _fbInit;
+Future<void> ensureFirebase() {
+  return _fbInit ??= Firebase.initializeApp().then((_) {}).catchError((e) {
+    _fbInit = null;
+    throw e;
+  });
+}
+
 /// تهيئة الإشعارات (FCM). لو Firebase مش مضبوط على المنصة، التطبيق يشتغل عادي.
 Future<void> _initPush() async {
   if (kIsWeb) return;
   const t = Duration(seconds: 8);
   try {
-    await Firebase.initializeApp().timeout(t);
+    await ensureFirebase().timeout(t);
     final messaging = FirebaseMessaging.instance;
     await messaging.requestPermission(alert: true, badge: true, sound: true).timeout(t);
     await messaging.subscribeToTopic('all').timeout(t);
