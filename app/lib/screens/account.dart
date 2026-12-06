@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
 import 'auth.dart';
+import 'provider.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -55,10 +56,8 @@ class AccountScreen extends StatelessWidget {
               ),
             );
           }),
-          _tile(context, Icons.storefront_outlined, 'سجّل كمزوّد خدمة', () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('تسجيل المزوّدين جاي في التحديث اللي بعده')),
-            );
+          _tile(context, Icons.storefront_outlined, 'وضع المزوّد', () {
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderHomeScreen()));
           }),
           const SizedBox(height: 20),
           FilledButton(
