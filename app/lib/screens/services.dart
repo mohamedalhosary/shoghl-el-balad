@@ -64,7 +64,7 @@ class ServiceState {
   }
 }
 
-Widget stateChip(String? state, {bool small = false}) {
+Widget stateChip(String? state, {bool small = false, String? text}) {
   final c = ServiceState.color(state);
   return Container(
     padding: EdgeInsets.symmetric(horizontal: small ? 8 : 10, vertical: small ? 3 : 5),
@@ -72,8 +72,10 @@ Widget stateChip(String? state, {bool small = false}) {
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(ServiceState.icon(state), size: small ? 11 : 13, color: c),
       const SizedBox(width: 4),
-      Text(ServiceState.label(state),
-          style: TextStyle(color: c, fontSize: small ? 10 : 11, fontWeight: FontWeight.w700)),
+      Flexible(
+        child: Text((text != null && text.trim().isNotEmpty) ? text.trim() : ServiceState.label(state),
+            style: TextStyle(color: c, fontSize: small ? 10 : 11, fontWeight: FontWeight.w700)),
+      ),
     ]),
   );
 }
@@ -199,7 +201,12 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, height: 1.4)),
                           const SizedBox(height: 4),
-                          Text(avail > 0 ? '$avail خدمة متاحة من ${c['services_count'] ?? 0}' : '${c['services_count'] ?? 0} خدمة — تقدر تطلبها',
+                          Text(
+                              ((c['services_count'] as num?)?.toInt() ?? 0) == 0
+                                  ? 'لسه بنجهّز الخدمات هنا'
+                                  : avail > 0
+                                      ? '$avail خدمة متاحة من ${c['services_count'] ?? 0}'
+                                      : '${c['services_count'] ?? 0} خدمة — تقدر تطلبها',
                               style: const TextStyle(color: AppColors.gray, fontSize: 10)),
                         ],
                       ),
@@ -324,6 +331,28 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 ),
               ],
               const SizedBox(height: 18),
+              if (services.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE7E9E0)),
+                  ),
+                  child: Column(children: [
+                    const Icon(Icons.construction_outlined, size: 34, color: AppColors.orange),
+                    const SizedBox(height: 10),
+                    const Text('لسه بنجهّز الخدمات هنا',
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    const SizedBox(height: 6),
+                    Text(
+                      'القسم ده مفتوح في التطبيق بس الخدمات جواه لسه بتتضاف. لو محتاج شغلانة معينة فيه، كلّم الدعم وهنوصلها بأسرع وقت.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6),
+                    ),
+                  ]),
+                )
+              else ...[
               const Text('الخدمات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               const SizedBox(height: 8),
               ...services.map((s) => Container(
@@ -333,13 +362,15 @@ class _CategoryScreenState extends State<CategoryScreen> {
                       title: Text('${s['name_ar']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: stateChip(s['state'] as String?, small: true),
+                        child: stateChip(s['state'] as String?, small: true,
+                            text: (s['availability_message'] ?? s['availability_note'] ?? '').toString()),
                       ),
                       trailing: const Icon(Icons.chevron_left, color: AppColors.gray),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => ServiceScreen(service: s, categoryTitle: _title))),
                     ),
                   )),
+              ],
             ],
           ],
         ),
@@ -360,6 +391,22 @@ class ServiceScreen extends StatefulWidget {
 
 class _ServiceScreenState extends State<ServiceScreen> {
   bool _busy = false;
+  String? _availMsg;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAvailability();
+  }
+
+  /// رسالة التوفّر من الباك اند (svc_service_availability) — بنعرضها زي ما هي.
+  Future<void> _loadAvailability() async {
+    try {
+      final a = await api.serviceAvailability('${widget.service['id']}');
+      final m = (a['message'] ?? '').toString().trim();
+      if (mounted && m.isNotEmpty) setState(() => _availMsg = m);
+    } catch (_) {}
+  }
 
   Future<void> _watch() async {
     setState(() => _busy = true);
@@ -395,7 +442,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
               const SizedBox(height: 4),
               Text(widget.categoryTitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 12),
-              stateChip(state),
+              stateChip(state, text: _availMsg),
             ]),
           ),
           const SizedBox(height: 16),

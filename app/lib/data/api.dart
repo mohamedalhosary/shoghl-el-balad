@@ -85,6 +85,8 @@ abstract class Api {
   Future<Map<String, dynamic>> categoryDetail(String slug, {String? villageId});
   Future<List<Map<String, dynamic>>> popularCategories({String? villageId, int limit = 8});
   Future<bool> watchService(String serviceId, {String? villageId});
+  /// رسالة توفّر الخدمة كما بيحددها الباك اند (state + message).
+  Future<Map<String, dynamic>> serviceAvailability(String serviceId, {String? villageId});
   Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q, String? serviceId});
   Future<Map<String, dynamic>> providerDetail(String providerId);
 
@@ -284,6 +286,13 @@ class MockApi implements Api {
 
   @override
   Future<bool> watchService(String serviceId, {String? villageId}) async => true;
+  @override
+  Future<Map<String, dynamic>> serviceAvailability(String serviceId, {String? villageId}) async => {
+        'state': 'available',
+        'message': 'متاحة في منطقتك',
+        'can_request_notify': false,
+        'providers_count': 1,
+      };
   @override
   Future<List<Map<String, dynamic>>> catalog() async => categories
       .map((c) => {
@@ -773,6 +782,11 @@ class SupabaseApi implements Api {
     final v = await _c.rpc('svc_watch_service', params: {'p_service': serviceId, 'p_village': villageId});
     return v == true;
   }
+
+  @override
+  Future<Map<String, dynamic>> serviceAvailability(String serviceId, {String? villageId}) async =>
+      _json(await _c.rpc('svc_service_availability',
+          params: {'p_service': serviceId, 'p_village': villageId}));
 
   @override
   Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q, String? serviceId}) async {
