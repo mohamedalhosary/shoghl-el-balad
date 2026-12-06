@@ -5,5 +5,5 @@ select coalesce(jsonb_agg(to_jsonb(x))::text,'[]') as rows from (
          (select row_to_json(m) from public.svc_order_money m where m.order_id=o.id limit 1) as money,
          o.collected_amount, o.collection_method, o.final_price, o.agreed_price,
          (select count(*) from public.svc_messages msg where msg.order_id=o.id) as messages,
-         o.completed_at
+         o.collected_at, o.delivered_at
     from public.svc_orders o where o.code='SHB-1DDDA') x;
