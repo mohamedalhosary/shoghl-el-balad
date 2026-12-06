@@ -355,6 +355,106 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   List<Map<String, dynamic>> get _events =>
       ((_d?['events'] as List?) ?? []).map((e) => (e as Map).cast<String, dynamic>()).toList();
 
+  Future<void> _acceptDialog(Map<String, dynamic> q) async {
+    final price = (q['price'] as num?) ?? 0;
+    final name = '${q['provider_name'] ?? q['provider'] ?? 'المزوّد'}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('تأكيد اختيار المزوّد'),
+        content: Text('هتوافق على $name بسعر $price ج. بعد الموافقة بيتفتح اتفاق شغلانة موثق، ومش هتقدر تغيّر المزوّد.',
+            style: const TextStyle(height: 1.7)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('أكيد')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => api.acceptQuote(q['id'] as String));
+  }
+
+  Future<void> _cancelDialog() async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('إلغاء الطلب'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('اكتب سبب الإلغاء (اختياري).', style: TextStyle(color: AppColors.gray, fontSize: 12)),
+          const SizedBox(height: 8),
+          TextField(controller: reason, decoration: const InputDecoration(hintText: 'السبب')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.orange),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('إلغاء الطلب')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => api.cancelOrder(widget.orderId,
+        reason: reason.text.trim().isEmpty ? null : reason.text.trim()));
+  }
+
+  Future<void> _disputeDialog() async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('فتح شكوى'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('قول إيه اللي حصل بالتفصيل. الإدارة بتراجع الشكوى وترد عليك.',
+              style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6)),
+          const SizedBox(height: 8),
+          TextField(controller: reason, maxLines: 4, decoration: const InputDecoration(hintText: 'تفاصيل الشكوى')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ابعت الشكوى')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final text = reason.text.trim();
+    if (text.length < 5) return;
+    await _run(() => api.openDispute(widget.orderId, text));
+  }
+
+  Future<void> _reviewDialog() async {
+    var stars = 5;
+    final comment = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('تقييم المزوّد'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 1; i <= 5; i++)
+                IconButton(
+                  onPressed: () => setD(() => stars = i),
+                  icon: Icon(i <= stars ? Icons.star : Icons.star_border,
+                      color: i <= stars ? AppColors.orange : AppColors.gray),
+                ),
+            ]),
+            TextField(controller: comment, maxLines: 3,
+                decoration: const InputDecoration(hintText: 'تعليق (اختياري)')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('بعدين')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ابعت التقييم')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => api.submitReview(widget.orderId, stars,
+        comment: comment.text.trim().isEmpty ? null : comment.text.trim()));
+  }
+
   String _fmtDate(dynamic v) {
     final s = v?.toString();
     if (s == null || s.isEmpty) return '';
@@ -530,10 +630,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         const SizedBox(width: 6),
                         FilledButton(
                           style: FilledButton.styleFrom(minimumSize: const Size(78, 40)),
-                          onPressed: _busy
-                              ? null
-                              : () => _run(() => api.respondCounter(q['id'] as String, 'accept', price: (q['price'] as num?) ?? 0)),
-                          child: const Text('اتفق'),
+                          onPressed: _busy ? null : () => _acceptDialog(q),
+                          child: const Text('اختاره'),
                         ),
                       ]),
                   ]),
@@ -543,6 +641,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 onPressed: _busy ? null : () => _run(() => api.confirmCompletion(widget.orderId)),
                 child: const Text('أكد إتمام الخدمة'),
               ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (status == 'sent' || status == 'quoted' || status == 'agreed')
+                OutlinedButton(
+                  onPressed: _busy ? null : _cancelDialog,
+                  child: const Text('إلغاء الطلب'),
+                ),
+              if (status == 'agreed' || status == 'provider_done' || status == 'completed')
+                OutlinedButton(
+                  onPressed: _busy ? null : _disputeDialog,
+                  child: const Text('شكوى'),
+                ),
+              if (status == 'completed' && _order['review'] == null)
+                FilledButton(
+                  onPressed: _busy ? null : _reviewDialog,
+                  child: const Text('قيّم المزوّد'),
+                ),
+            ]),
             if (_receipt != null) ...[
               const SizedBox(height: 18),
               const Text('الإيصال', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
