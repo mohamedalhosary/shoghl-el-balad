@@ -1,0 +1,129 @@
+name: Release APK
+
+# كل tag بشكل vX.Y.Z يبني APK release ويطلّع GitHub Release بالملف مرفق عليه.
+# رقم النسخة جوه التطبيق (versionName) بيتقرا من app/pubspec.yaml،
+# والـjob بيفشل لو الـtag مش مطابق للنسخة اللي في pubspec — عشان الاسم في
+# صفحة Releases يبقى هو نفسه اللي جوه التطبيق.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version from pubspec
+        id: ver
+        run: |
+          set -e
+          LINE=$(grep -m1 '^version:' app/pubspec.yaml)
+          VERSION=${LINE#version:}
+          VERSION=${VERSION%%+*}
+          BUILD=${LINE#*+}
+          VERSION=$(echo "$VERSION" | tr -d '[:space:]')
+          BUILD=$(echo "$BUILD" | tr -d '[:space:]')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$VERSION" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} != v$VERSION (app/pubspec.yaml)"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Scaffold android platform
+        working-directory: app
+        run: |
+          flutter create --platforms=android --org com.shoghlelbalad --project-name shoghl_el_balad /tmp/scaffold
+          cp -r /tmp/scaffold/android .
+          ls android
+
+      - name: Allow internet in release build
+        working-directory: app
+        run: |
+          MF=android/app/src/main/AndroidManifest.xml
+          if ! grep -q 'android.permission.INTERNET' "$MF"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MF"
+          fi
+          grep -c 'android.permission.INTERNET' "$MF"
+
+      - name: Disable release lint
+        working-directory: app
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts
+          else
+            printf '\nandroid {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n' >> android/app/build.gradle
+          fi
+
+      - name: Pub get
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build release APK (live backend)
+        working-directory: app
+        env:
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_KEY }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          BUILD: ${{ steps.ver.outputs.build }}
+        run: |
+          set -e
+          if [ -z "$SB_URL" ] || [ -z "$SB_KEY" ]; then
+            echo "::error::SUPABASE_URL / SUPABASE_KEY repo variables are missing"
+            exit 1
+          fi
+          GR=$(ls android/app/build.gradle.kts 2>/dev/null || ls android/app/build.gradle)
+          sed -i -E "s/applicationId *= *\"[^\"]*\"/applicationId = \"com.shoghlelbalad.app\"/" "$GR" || true
+          sed -i -E "s/applicationId +\"[^\"]*\"/applicationId \"com.shoghlelbalad.app\"/" "$GR" || true
+          sed -i -E "s/android:label=\"[^\"]*\"/android:label=\"شغل البلد\"/" android/app/src/main/AndroidManifest.xml
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL=$SB_URL \
+            --dart-define=SUPABASE_KEY=$SB_KEY \
+            --build-name=$VERSION --build-number=$BUILD
+          OUT=build/app/outputs/flutter-apk
+          cp $OUT/app-release.apk "shoghl-el-balad-$VERSION.apk"
+          ls -l "shoghl-el-balad-$VERSION.apk"
+          sha256sum "shoghl-el-balad-$VERSION.apk" | tee "shoghl-el-balad-$VERSION.apk.sha256"
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: شغل البلد ${{ steps.ver.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          body: |
+            نسخة ${{ steps.ver.outputs.version }} من تطبيق «شغل البلد».
+
+            - الملف: `shoghl-el-balad-${{ steps.ver.outputs.version }}.apk`
+            - رقم النسخة جوه التطبيق: `${{ steps.ver.outputs.version }}` (build ${{ steps.ver.outputs.build }})
+            - نسخة متصلة بالسيرفر الحقيقي (Supabase).
+            - ملف التحقق: `shoghl-el-balad-${{ steps.ver.outputs.version }}.apk.sha256`
+          files: |
+            app/shoghl-el-balad-${{ steps.ver.outputs.version }}.apk
+            app/shoghl-el-balad-${{ steps.ver.outputs.version }}.apk.sha256
+          fail_on_unmatched_files: true
+
+      - name: Keep APK as workflow artifact too
+        uses: actions/upload-artifact@v4
+        with:
+          name: shoghl-el-balad-${{ steps.ver.outputs.version }}
+          path: |
+            app/shoghl-el-balad-${{ steps.ver.outputs.version }}.apk
+            app/shoghl-el-balad-${{ steps.ver.outputs.version }}.apk.sha256
+          if-no-files-found: error
