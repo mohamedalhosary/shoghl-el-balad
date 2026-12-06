@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:ui' show PlatformDispatcher;
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'data/api.dart';
 import 'theme.dart';
@@ -23,7 +25,17 @@ import 'ui/states.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (AppConfig.hasBackend) {
-    await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseKey);
+    // إعدادات جلسة صريحة: التوكن بيتجدد تلقائيًا والجلسة بتتحفظ على الجهاز،
+    // فقفل التطبيق وفتحه تاني بيرجّع المستخدم داخل من غير تسجيل دخول جديد.
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      anonKey: AppConfig.supabaseKey,
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: true,
+        persistSession: true,
+        authFlowType: AuthFlowType.pkce,
+      ),
+    );
     api = SupabaseApi();
   } else {
     api = MockApi();
@@ -32,6 +44,7 @@ void main() async {
   // الإشعارات بتبدأ بعد أول فريم — عشان أي تعطيل في Firebase مايقفلش فتح التطبيق.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     _initPush();
+    _initCrashlytics();
   });
 }
 
@@ -61,6 +74,30 @@ Future<void> syncPushToken() async {
   } catch (e) {
     debugPrint('PUSH_TOKEN_ERROR $e');
     if (kDebugMode) rethrow;
+  }
+}
+
+/// تهيئة Crashlytics: أي كراش أو خطأ غير متوقع يتسجل على Firebase.
+/// لو Firebase مش مضبوط على المنصة، التطبيق يشتغل عادي وبنطبع الخطأ بس.
+Future<void> _initCrashlytics() async {
+  if (kIsWeb) return;
+  const t = Duration(seconds: 8);
+  try {
+    await ensureFirebase().timeout(t);
+    final crashlytics = FirebaseCrashlytics.instance;
+    FlutterError.onError = (details) {
+      FlutterError.presentError(details);
+      crashlytics.recordFlutterFatalError(details);
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      debugPrint('UNCAUGHT $error');
+      crashlytics.recordError(error, stack, fatal: true);
+      return true;
+    };
+    await crashlytics.setCrashlyticsCollectionEnabled(true).timeout(t);
+    debugPrint('CRASHLYTICS_READY');
+  } catch (e) {
+    debugPrint('CRASHLYTICS_INIT_ERROR $e');
   }
 }
 

@@ -1,5 +1,6 @@
 import 'dart:math';
 import '../google_auth.dart';
+import '../ui/pricing.dart';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
@@ -736,15 +737,6 @@ class SupabaseApi implements Api {
 
   Map<String, dynamic> _json(dynamic v) => (v as Map).cast<String, dynamic>();
 
-  /// رقم السعر من غير كسر عشري: 330.0 -> 330 و 330.50 -> 330.5
-  static String _priceNum(dynamic v) {
-    if (v is num) {
-      final d = v.toDouble();
-      return d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toString();
-    }
-    return '$v';
-  }
-
   /// توحيد شكل صف الطلب
   Map<String, dynamic> _normOrder(Map<String, dynamic> r) => {
         ...r,
@@ -803,7 +795,6 @@ class SupabaseApi implements Api {
       'available': r['is_available'] ?? false,
       'verified': badge == 'verified' || badge == 'committed' || badge == 'trusted',
       'badge': _badgeAr(badge),
-      'from': r['price_min'] ?? 0,
       'completed': r['completed_orders'] ?? 0,
       'accept': r['accept_rate'] ?? 100,
       'reply_min': r['reply_minutes'] ?? 30,
@@ -1135,11 +1126,9 @@ class SupabaseApi implements Api {
         .map((e) => (e as Map).cast<String, dynamic>())
         .map((s) => {
               ...s,
-              'price': s['price_min'] == null ? 'حسب الشغل' : 'يبدأ من ${_priceNum(s['price_min'])} ج',
-              // السقف مش بنكتبه في سطر منفصل بكلمة «حد» — لو موجود بنضيفه جوه نفس السطر.
-              'note': s['price_max'] == null
-                  ? ''
-                  : 'لحد ${_priceNum(s['price_max'])} ج من غير التزام',
+              // مفيش «يبدأ من» ولا سقف سعر — نفس منطق ui/pricing.dart.
+              'price': servicePriceLabel(s),
+              'note': '',
             })
         .toList();
     final revs = ((raw['reviews'] as List?) ?? const [])

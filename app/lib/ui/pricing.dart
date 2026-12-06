@@ -13,21 +13,19 @@ String servicePriceLabel(Map<String, dynamic> s) {
   if (mode == 'fixed' && fixed != null && (fixed is num ? fixed > 0 : '$fixed'.trim().isNotEmpty)) {
     return '$fixed ج';
   }
+  // مفيش «يبدأ من» ولا مدى أسعار — بنعرض عدد الشغلانات المكتملة بس، والسعر بيتحدد في العرض.
   final count = (s['completed_count'] as num?)?.toInt() ?? 0;
-  final mn = s['price_min'];
-  final mx = s['price_max'];
-  if (count >= 5 && mn != null && mx != null) {
-    return 'آخر $count شغلانة بين $mn و $mx ج';
-  }
+  if (count > 0) return '$count شغلانة مكتملة';
   return 'السعر بالاتفاق مع المزوّد';
 }
 
 /// نفس المنطق على مستوى المزوّد (كروت البحث والرئيسية وصفحة المزوّد).
 String providerPriceLabel(Map<String, dynamic> p) {
   final mode = (p['pricing_mode'] ?? 'negotiable').toString().trim();
-  final fixed = p['fixed_price'] ?? p['price_min'];
+  // السعر الثابت الحقيقي بس هو اللي بيتعرض. أي «من/يبدأ من» اتشال.
+  final fixed = p['fixed_price'];
   if (mode == 'fixed' && fixed != null && (fixed is num ? fixed > 0 : '$fixed'.trim().isNotEmpty)) {
-    return 'من $fixed ج';
+    return '$fixed ج';
   }
   return 'السعر بالاتفاق';
 }
