@@ -235,3 +235,41 @@ export function downloadCsv(filename, csv) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+/* ---------------- رفع صور الكتالوج (bucket: svc-catalog-images) ---------------- */
+export const CATALOG_BUCKET = "svc-catalog-images";
+const MIME_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+export function checkImage(file) {
+  if (!file) return "اختار ملف صورة الأول";
+  if (!MIME_EXT[file.type]) return "نوع الملف مش مسموح — المسموح: JPG أو PNG أو WebP";
+  if (file.size > MAX_IMAGE_BYTES) return `حجم الصورة ${(file.size / 1048576).toFixed(2)} ميجا — الحد الأقصى ٢ ميجا`;
+  return "";
+}
+
+export async function uploadCatalogImage(file, { prefix = "categories", slug = "img" } = {}) {
+  const bad = checkImage(file);
+  if (bad) throw new ApiError(bad);
+  if (session.expired) { try { await refreshSession(); } catch { /* الرفع هيرجّع الخطأ */ } }
+  const ext = MIME_EXT[file.type];
+  const safe = String(slug || "img").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "img";
+  const path = `${prefix}/${safe}-${Date.now()}.${ext}`;
+  const res = await fetch(url(`/storage/v1/object/${CATALOG_BUCKET}/${path}`), {
+    method: "POST",
+    headers: {
+      apikey: CONFIG.SUPABASE_KEY,
+      Authorization: `Bearer ${session.token}`,
+      "Content-Type": file.type,
+      "x-upsert": "false",
+      "cache-control": "3600",
+    },
+    body: file,
+  });
+  if (!res.ok) {
+    let msg = "";
+    try { const j = await res.json(); msg = j.message || j.error || ""; } catch { msg = ""; }
+    throw new ApiError(`فشل رفع الصورة: ${msg || "خطأ " + res.status}`, { status: res.status });
+  }
+  return { path, publicUrl: url(`/storage/v1/object/public/${CATALOG_BUCKET}/${path}`) };
+}

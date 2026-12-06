@@ -1,9 +1,72 @@
 /* الأقسام والتصنيفات والخدمات والأسئلة والتخصصات والمستندات ومناطق التوفير */
 import { RPCS } from "../config.js";
-import { rpc, select } from "../lib/api.js";
+import { rpc, select, uploadCatalogImage, checkImage } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, clear, errorState, icon } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { money, num } from "../lib/format.js";
+
+
+/* حالة القسم المعروضة: hidden = is_hidden && is_active، archived = is_hidden && !is_active */
+function catState(c) {
+  if (!c) return "active";
+  if (c.is_hidden && !c.is_active) return "archived";
+  if (c.is_hidden) return "hidden";
+  return c.status || "active";
+}
+
+/* مكوّن رفع/ربط/إزالة صورة أو أيقونة (bucket: svc-catalog-images) */
+function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange }) {
+  if (!id) return h("div", { class: "note", style: { marginTop: "6px" } }, "ارفع الصورة بعد أول حفظ — الربط محتاج القسم/الخدمة يكون موجود.");
+  const isCat = setRpc === RPCS.categoryMediaSet;
+  const arg = isCat ? "p_category" : "p_service";
+  const isUrl = typeof value === "string" && /^https?:/.test(value);
+  const img = h("img", { src: isUrl ? value : "", alt: "", style: { width: "56px", height: "56px", objectFit: "cover", borderRadius: "10px", border: "1px solid #e5e5e5", display: isUrl ? "block" : "none" } });
+  const state = h("span", { class: "small muted" }, value ? "مربوط حاليًا" : "مفيش صورة");
+  const file = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", style: { display: "none" } });
+  const pick = h("button", { type: "button", class: "btn btn--soft btn--sm" }, "اختار صورة");
+  const up = h("button", { type: "button", class: "btn btn--primary btn--sm", disabled: "disabled" }, "رفع وربط");
+  const del = h("button", { type: "button", class: "btn btn--danger btn--sm", style: { display: value ? "" : "none" } }, kind === "icon" ? "شيل الأيقونة" : "شيل الصورة");
+  file.addEventListener("change", () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    const bad = checkImage(f);
+    if (bad) { toast(bad, "error", 7000); file.value = ""; return; }
+    img.src = URL.createObjectURL(f); img.style.display = "block";
+    state.textContent = `${f.name} · ${(f.size / 1024).toFixed(0)} كيلو — جاهز للرفع`;
+    up.removeAttribute("disabled");
+  });
+  pick.addEventListener("click", () => file.click());
+  up.addEventListener("click", async () => {
+    const f = file.files && file.files[0];
+    const bad = checkImage(f);
+    if (bad) { toast(bad, "error", 7000); return; }
+    up.setAttribute("disabled", "disabled"); up.textContent = "بينرفع…";
+    try {
+      const res = await uploadCatalogImage(f, { prefix, slug });
+      up.textContent = "بيربط…";
+      await rpc(setRpc, { [arg]: id, p_kind: kind, p_value: res.publicUrl, p_reason: "رفع وربط صورة من لوحة الإدارة" });
+      img.src = res.publicUrl; state.textContent = "تم الرفع والربط";
+      del.style.display = "";
+      toast("تم رفع الصورة وربطها", "ok");
+      up.textContent = "رفع وربط"; file.value = "";
+      if (onChange) onChange();
+    } catch (e) {
+      toast(e.message, "error", 8000);
+      up.textContent = "رفع وربط"; up.removeAttribute("disabled");
+    }
+  });
+  del.addEventListener("click", async () => {
+    if (!confirm("إزالة الربط؟ الملف نفسه بيفضل في التخزين.")) return;
+    try {
+      await rpc(clearRpc, { [arg]: id, p_kind: kind });
+      img.style.display = "none"; img.removeAttribute("src");
+      state.textContent = "مفيش صورة"; del.style.display = "none";
+      toast("تم إزالة الربط", "ok");
+      if (onChange) onChange();
+    } catch (e) { toast(e.message, "error", 7000); }
+  });
+  return h("div", { style: { display: "flex", alignItems: "center", gap: "10px", marginTop: "6px", flexWrap: "wrap" } }, img, pick, up, del, state, file);
+}
 
 const FIELD_TYPES = [
   { value: "text", label: "نص" },
@@ -193,7 +256,7 @@ export default {
             kv("الاسم", cat.name_ar),
             kv("المعرّف", h("span", { dir: "ltr" }, cat.slug)),
             kv("الترتيب", num(cat.sort)),
-            kv("الحالة", pill(cat.status, STATUS_MAP)),
+            kv("الحالة", pill(catState(cat), STATUS_MAP)),
             kv("مخفي", cat.is_hidden ? "أيوه" : "لأ"),
             kv("الأيقونة", h("span", { dir: "ltr" }, cat.icon || "—")),
             kv("اللون", h("span", { dir: "ltr" }, cat.color || "—")),
@@ -453,7 +516,7 @@ export default {
       const ic = input({ value: cat?.icon || "", dir: "ltr", placeholder: "zap" });
       const color = input({ value: cat?.color || "", dir: "ltr", placeholder: "#1B2440" });
       const sort = input({ type: "number", value: cat?.sort ?? 0 });
-      const statusSel = selectEl(STATUS_OPTS.map((o) => ({ ...o, selected: o.value === (cat?.status || "active") })));
+      const statusSel = selectEl(STATUS_OPTS.map((o) => ({ ...o, selected: o.value === catState(cat) })));
       const needsVerify = h("input", { type: "checkbox", checked: !!cat?.requires_verification });
       const active = h("input", { type: "checkbox", checked: cat ? cat.is_active : true });
       const hidden = h("input", { type: "checkbox", checked: !!cat?.is_hidden });
@@ -471,7 +534,9 @@ export default {
           field("المعرّف (إنجليزي)", slug),
           field("الوصف", desc),
           field("رابط الصورة", imageUrl),
+          mediaPicker({ id: cat && cat.id, kind: "image", prefix: "categories", slug: slug.value, value: cat && cat.image_url, setRpc: RPCS.categoryMediaSet, clearRpc: RPCS.categoryMediaClear, onChange: () => reload() }),
           field("الأيقونة", ic),
+          mediaPicker({ id: cat && cat.id, kind: "icon", prefix: "categories", slug: slug.value, value: cat && cat.icon, setRpc: RPCS.categoryMediaSet, clearRpc: RPCS.categoryMediaClear, onChange: () => reload() }),
           field("اللون", color),
           field("القسم الأب", parentSel),
           field("الترتيب", sort),
@@ -495,8 +560,8 @@ export default {
                 parent_id: parentSel.value || null,
                 sort: Number(sort.value) || 0,
                 status: statusSel.value,
-                is_hidden: hidden.checked,
-                is_active: active.checked,
+                is_hidden: statusSel.value === "hidden" || statusSel.value === "archived" ? true : hidden.checked,
+                is_active: statusSel.value === "archived" ? false : active.checked,
                 requires_verification: needsVerify.checked,
               }, p_reason: reason.value.trim() || null });
               toast("تم الحفظ", "ok"); m.close(); reload();
@@ -521,7 +586,7 @@ export default {
         title: svc ? "تعديل خدمة" : "خدمة جديدة",
         body: h("div", {},
           field("الاسم", name), field("المعرّف", slug), field("الوصف", desc),
-          field("رابط الصورة", imageUrl), field("الأيقونة", ic), field("الترتيب", sort),
+          field("رابط الصورة", imageUrl), mediaPicker({ id: svc && svc.id, kind: "image", prefix: "services", slug: slug.value, value: svc && svc.image_url, setRpc: RPCS.serviceMediaSet, clearRpc: RPCS.serviceMediaClear, onChange: () => reload() }), field("الأيقونة", ic), mediaPicker({ id: svc && svc.id, kind: "icon", prefix: "services", slug: slug.value, value: svc && svc.icon, setRpc: RPCS.serviceMediaSet, clearRpc: RPCS.serviceMediaClear, onChange: () => reload() }), field("الترتيب", sort),
           h("label", { class: "row", style: { marginBottom: "8px" } }, lic, "محتاجة ترخيص"),
           h("label", { class: "row", style: { marginBottom: "8px" } }, active, "مفعّلة"),
           field("سبب التغيير", reason)),

@@ -19,9 +19,11 @@ import audit from "./pages/audit.js";
 import reports from "./pages/reports.js";
 import settings from "./pages/settings.js";
 import cms from "./pages/cms.js";
+import retention from "./pages/retention.js";
+import analytics from "./pages/analytics.js";
 import { setMe } from "./lib/me.js";
 
-const PAGES = { dashboard, users, providers, docs, catalog, locations, orders, jobs, finance, community, moderation, audit, reports, settings, cms };
+const PAGES = { dashboard, users, providers, docs, catalog, locations, orders, jobs, finance, community, moderation, audit, reports, settings, cms, retention, analytics };
 
 export const state = {
   admin: null,      // { id, name, email, role }

@@ -75,17 +75,39 @@ export function maskPhone(v = "") {
 
 const ACTION_AR = {
   INSERT: "إضافة", UPDATE: "تعديل", DELETE: "حذف",
+  CATEGORY_SAVE: "حفظ قسم", CATEGORIES_ACTIVATE: "تفعيل قسم", SERVICE_SAVE: "حفظ خدمة",
+  FIELD_SAVE: "حفظ سؤال", FIELD_DELETE: "حذف سؤال",
   SERVICE_AREA_SET: "تحديد تغطية خدمة", SERVICE_AREA_CLEAR: "مسح تغطية خدمة",
-  BAN: "حظر مستخدم", UNBAN: "فك حظر", BLOCK: "حظر", UNBLOCK: "فك حظر",
+  SERVICE_REQUIREMENT_SAVE: "حفظ مستند مطلوب للخدمة",
+  SPECIALIZATION_SAVE: "حفظ تخصص", PROVIDER_SPECIALIZATIONS: "تعديل تخصصات مزوّد",
+  CATEGORY_MEDIA_SET: "ربط صورة قسم", SERVICE_MEDIA_SET: "ربط صورة خدمة",
+  CATEGORY_MEDIA_CLEAR: "إزالة صورة قسم", SERVICE_MEDIA_CLEAR: "إزالة صورة خدمة",
+  PLACE_SAVE: "حفظ مكان",
+  USER_SET: "تعديل مستخدم", USER_UPDATE: "تعديل مستخدم", USER_ROLES_SET: "تعيين أدوار",
   ROLE_SET: "تعيين دور", ROLES_SET: "تعيين أدوار",
-  APPROVE: "اعتماد", REJECT: "رفض", PUBLISH: "نشر",
+  BAN: "حظر مستخدم", UNBAN: "فك حظر", BLOCK: "حظر", UNBLOCK: "فك حظر",
+  SET_TEST_MODE: "تغيير وضع الاختبار",
+  PROVIDER_REVIEW: "مراجعة مزوّد", PROVIDER_POINTS: "تعديل نقاط مزوّد",
+  DOC_REVIEW: "مراجعة مستند", DOC_REQUEST: "طلب مستند من مزوّد",
+  APPROVE: "اعتماد", REJECT: "رفض",
+  COMMISSION_STATUS: "تغيير حالة عمولة", COMMISSION_SET: "تعديل نسبة العمولة",
+  COLLECTION_RECORD: "تسجيل تحصيل", COLLECTION_REVERSE: "عكس تحصيل",
   COLLECTION_APPROVE: "اعتماد تحصيل", COLLECTION_REJECT: "رفض تحصيل",
-  PAYOUT_CREATE: "تكوين تسوية", PAYOUT_PAID: "تحويل تسوية",
-  REFUND_APPROVE: "اعتماد استرداد", REFUND_REJECT: "رفض استرداد",
-  DISPUTE_RESOLVE: "قرار نزاع", REVIEW_HIDE: "إخفاء تقييم", REVIEW_SHOW: "إظهار تقييم",
-  PROVIDER_REVIEW: "مراجعة مزوّد", SETTINGS_PATCH: "تعديل إعدادات",
-  CATEGORY_SAVE: "حفظ قسم", SERVICE_SAVE: "حفظ خدمة", FIELD_SAVE: "حفظ سؤال",
-  FIELD_DELETE: "حذف سؤال", PLACE_SAVE: "حفظ مكان",
+  COMMISSION_SETTLE: "تكوين تسوية عمولة", COMMISSION_SETTLEMENT_RECORD: "تسجيل تسوية عمولة",
+  COMMISSION_SETTLEMENT_REVERSE: "عكس تسوية عمولة",
+  PAYOUT_CREATE: "تكوين تسوية مزوّد", PAYOUT_PAID: "تحويل تسوية مزوّد", PAYOUT_SET: "تعديل تسوية مزوّد",
+  REFUND_APPROVE: "اعتماد استرداد", REFUND_REJECT: "رفض استرداد", REFUND_DECIDE: "قرار استرداد",
+  DISPUTE_RESOLVE: "قرار نزاع",
+  LOCAL_POST_SAVE: "حفظ منشور محلي", LOCAL_POST_SET_STATUS: "تغيير حالة منشور محلي",
+  PUBLISH_DUE_POSTS: "نشر المنشورات المجدولة", PUBLISH: "نشر",
+  JOB_LISTING_SAVE: "حفظ فرصة عمل", JOB_LISTING_SET_STATUS: "تغيير حالة فرصة عمل",
+  REPORT_RESOLVE: "حل بلاغ", REPORT_REPLY: "رد على بلاغ", REPORT_ESCALATE: "تصعيد بلاغ",
+  REVIEW_MODERATE: "مراجعة تقييم", REVIEW_HIDE: "إخفاء تقييم", REVIEW_SHOW: "إظهار تقييم",
+  NOTIFY: "إرسال إشعار", NOTIFY_TEMPLATE: "إرسال إشعار من قالب",
+  TEMPLATE_SAVE: "حفظ قالب إشعار", CMS_PAGE_SAVE: "حفظ صفحة محتوى",
+  BANNER_SAVE: "حفظ بانر", FAQ_SAVE: "حفظ سؤال شائع", FEATURE_FLAG_SET: "تغيير مفتاح ميزة",
+  SETTINGS_PATCH: "تعديل إعدادات", SETTINGS_SET: "حفظ إعدادات",
+  RETENTION_RUN: "تشغيل سياسة الاحتفاظ",
 };
 
 const ENTITY_AR = {
@@ -98,17 +120,37 @@ const ENTITY_AR = {
   svc_receipts: "الإيصالات", svc_settings: "الإعدادات", svc_local_posts: "المحتوى المحلي",
   svc_job_listings: "فرص العمل", svc_reviews: "التقييمات", svc_reports: "البلاغات",
   svc_areas: "المناطق", svc_villages: "القرى", svc_admins: "الإدارة",
-  service: "الخدمات", category: "الأقسام", provider: "المزوّدون", order: "الطلبات",
-  job: "الشغلانات", user: "المستخدمون", place: "الأماكن", setting: "الإعدادات",
+  svc_notifications: "الإشعارات", svc_notification_templates: "قوالب الإشعارات",
+  svc_cms_pages: "صفحات المحتوى", svc_banners: "البانرات", svc_faqs: "الأسئلة الشائعة",
+  svc_feature_flags: "مفاتيح الميزات", svc_users: "المستخدمون",
+  commission_settlement: "تسويات العمولات", commission_settlements: "تسويات العمولات",
+  collection: "التحصيل", collections: "التحصيل", commission: "العمولات", commissions: "العمولات",
+  report: "البلاغات", reports: "البلاغات", review: "التقييمات", reviews: "التقييمات",
+  local_post: "المحتوى المحلي", local_posts: "المحتوى المحلي",
+  notification_template: "قوالب الإشعارات", cms_page: "صفحات المحتوى", cms_pages: "صفحات المحتوى",
+  banner: "البانرات", banners: "البانرات", faq: "الأسئلة الشائعة", faqs: "الأسئلة الشائعة",
+  feature_flag: "مفاتيح الميزات", feature_flags: "مفاتيح الميزات",
+  category: "الأقسام", categories: "الأقسام", service: "الخدمات", services: "الخدمات",
+  provider: "المزوّدون", providers: "المزوّدون", order: "الطلبات", orders: "الطلبات",
+  job: "الشغلانات", jobs: "الشغلانات", user: "المستخدمون", users: "المستخدمون",
+  place: "الأماكن", places: "الأماكن", setting: "الإعدادات", settings: "الإعدادات",
+  doc: "المستندات", docs: "المستندات", payout: "التسويات", payouts: "التسويات",
+  refund: "الاستردادات", refunds: "الاستردادات", dispute: "النزاعات", disputes: "النزاعات",
+  job_listing: "فرص العمل", job_listings: "فرص العمل", retention: "سياسة الاحتفاظ",
 };
 
 export function actionLabel(raw) {
   const s = String(raw || "").trim();
   if (!s) return "—";
   const [op, ...rest] = s.split(/[:·]/).map((x) => x.trim()).filter(Boolean);
-  const head = ACTION_AR[op.toUpperCase()] || op.replace(/_/g, " ");
-  const tail = rest.map((x) => ENTITY_AR[x] || x).filter(Boolean);
-  return tail.length ? `${head} · ${tail.join(" · ")}` : head;
+  const key = op.toUpperCase();
+  const head = ACTION_AR[key] || op.replace(/_/g, " ");
+  const tail = rest.map((x) => ENTITY_AR[x.toLowerCase()] || x).filter(Boolean);
+  if (!tail.length) return head;
+  if (key === "INSERT") return `إضافة في ${tail.join(" · ")}`;
+  if (key === "UPDATE") return `تعديل في ${tail.join(" · ")}`;
+  if (key === "DELETE") return `حذف من ${tail.join(" · ")}`;
+  return `${head} · ${tail.join(" · ")}`;
 }
 
 export function entityLabel(raw) {

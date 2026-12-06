@@ -98,6 +98,15 @@ export const RPCS = {
   // أماكن
   adminPlaces: "svc_admin_places",
   placeSave: "svc_admin_place_save",
+  categoryMediaSet: "svc_admin_category_media_set",
+  serviceMediaSet: "svc_admin_service_media_set",
+  categoryMediaClear: "svc_admin_category_media_clear",
+  serviceMediaClear: "svc_admin_service_media_clear",
+  catalogImagePolicy: "svc_catalog_image_policy",
+  retentionPolicy: "svc_retention_policy",
+  retentionPreview: "svc_admin_retention_preview",
+  retentionRun: "svc_admin_retention_run",
+  analytics: "svc_admin_analytics",
 
   // مالية
   financeSummary: "svc_admin_finance_summary",
