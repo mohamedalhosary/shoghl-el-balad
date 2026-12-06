@@ -23,27 +23,31 @@ void main() async {
   } else {
     api = MockApi();
   }
-  await _initPush();
   runApp(const ShoghlApp());
+  // الإشعارات بتبدأ بعد أول فريم — عشان أي تعطيل في Firebase مايقفلش فتح التطبيق.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _initPush();
+  });
 }
 
 /// تهيئة الإشعارات (FCM). لو Firebase مش مضبوط على المنصة، التطبيق يشتغل عادي.
 Future<void> _initPush() async {
   if (kIsWeb) return;
+  const t = Duration(seconds: 8);
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp().timeout(t);
     final messaging = FirebaseMessaging.instance;
-    await messaging.requestPermission(alert: true, badge: true, sound: true);
-    await messaging.subscribeToTopic('all');
-    final token = await messaging.getToken();
+    await messaging.requestPermission(alert: true, badge: true, sound: true).timeout(t);
+    await messaging.subscribeToTopic('all').timeout(t);
+    final token = await messaging.getToken().timeout(t);
     if (token != null && api.isSignedIn) {
-      await api.registerPushToken(token, 'android');
+      await api.registerPushToken(token, 'android').timeout(t);
     }
-    messaging.onTokenRefresh.listen((t) async {
-      if (api.isSignedIn) await api.registerPushToken(t, 'android');
+    messaging.onTokenRefresh.listen((tk) async {
+      if (api.isSignedIn) await api.registerPushToken(tk, 'android');
     });
   } catch (_) {
-    // مفيش Firebase على المنصة دي — مش مشكلة
+    // مفيش Firebase أو مفيش نت — التطبيق بيفضل شغال عادي
   }
 }
 

@@ -142,6 +142,49 @@ def patch_signing() -> None:
     print("signing: groovy dsl patched")
 
 
+def disable_minify() -> None:
+    """مؤقتًا: نقفل التصغير في release لحد ما نتأكد إن R8 مش بيكسر حاجة."""
+    kts = ROOT / "android/app/build.gradle.kts"
+    if kts.exists():
+        s = kts.read_text(encoding="utf-8")
+        if "isMinifyEnabled" not in s:
+            s += (
+                "\nandroid {\n    buildTypes {\n        getByName(\"release\") {\n"
+                "            isMinifyEnabled = false\n            isShrinkResources = false\n"
+                "        }\n    }\n}\n"
+            )
+            kts.write_text(s, encoding="utf-8")
+        print("minify: disabled (kts)")
+        return
+    gr = ROOT / "android/app/build.gradle"
+    s = gr.read_text(encoding="utf-8")
+    if "minifyEnabled" not in s:
+        s = s.replace(
+            "buildTypes {",
+            "buildTypes {\n        release {\n            minifyEnabled false\n            shrinkResources false\n        }",
+            1,
+        )
+        gr.write_text(s, encoding="utf-8")
+    print("minify: disabled (groovy)")
+
+
+def install_icon() -> None:
+    """أيقونة التطبيق تبقى شغل البلد بدل أيقونة فلاتر الافتراضية."""
+    import shutil
+
+    src = ROOT / "assets/branding"
+    mapping = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+    res = ROOT / "android/app/src/main/res"
+    done = 0
+    for dens, size in mapping.items():
+        f = src / ("icon-%d.png" % size)
+        d = res / ("mipmap-" + dens)
+        if f.exists() and d.exists():
+            shutil.copyfile(f, d / "ic_launcher.png")
+            done += 1
+    print("icon: %d densities replaced" % done)
+
+
 def main() -> None:
     cfg = ROOT / "android/app/google-services.json"
     if not cfg.exists():
@@ -150,6 +193,8 @@ def main() -> None:
     patch_gradle()
     patch_manifest()
     patch_signing()
+    disable_minify()
+    install_icon()
     print("firebase wiring done")
 
 
