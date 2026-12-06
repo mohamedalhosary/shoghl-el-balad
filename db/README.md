@@ -21,12 +21,14 @@
 | 13 | `046_order_events.sql` | سجل أحداث الطلب (إنشاء/تغيير حالة/تغيير مالي) + `svc_order_events_list` |
 | 14 | `047_order_snapshot.sql` | تجميد بيانات الخدمة والقسم والنموذج وقت الطلب + `svc_order_snapshot_get` |
 | 15 | `048_job_completions.sql` | سجل إتمام الشغل + ملاحظات الطرفين + إثبات الإتمام في `svc-proofs` |
+| 16 | `049_provider_doc_history.sql` | سجل مستندات المزوّد (إضافة/مراجعة/تحديث) + `svc_provider_doc_history_list` |
+| 17 | `050_retention_policy.sql` | سياسة الاحتفاظ والمسح + معاينة + تنفيذ محكوم بسويتش مقفول |
 
-الوضع الحالي على الـlive بعد 048: 82 جدول، 247 دالة تطبيق (278 إجمالي مع 31 دالة pg_trgm)، 75 سياسة RLS، 40 trigger، 218 index، 3 views.
-آخر تحقق من "البناء من الصفر" اتعمل قبل 043 وكان مطابق (79 جدول / 231 دالة). لازم يتعاد بعد 048 — لسه متعادش.
+الوضع الحالي على الـlive بعد 050: 84 جدول، 253 دالة تطبيق (284 إجمالي مع 31 دالة pg_trgm)، 77 سياسة RLS، 42 trigger، 222 index، 3 views.
+آخر تحقق من "البناء من الصفر" اتعمل قبل 043 وكان مطابق (79 جدول / 231 دالة). لازم يتعاد بعد 050 — لسه متعادش.
 
 سكربتات القبول في `tests/` وبتشتغل بأمر واحد وكلها بتعمل rollback:
-`acceptance_21.sql` (21.1 → 21.8)، `acceptance_043_catalog_images.sql`، `acceptance_044_storage.sql`، `acceptance_045_media_validation.sql`، `acceptance_046_order_events.sql`، `acceptance_047_order_snapshot.sql`، `acceptance_048_job_completions.sql`.
+`acceptance_21.sql` (21.1 → 21.8)، `acceptance_043_catalog_images.sql`، `acceptance_044_storage.sql`، `acceptance_045_media_validation.sql`، `acceptance_046_order_events.sql`، `acceptance_047_order_snapshot.sql`، `acceptance_048_job_completions.sql`، `acceptance_049_provider_doc_history.sql`، `acceptance_050_retention_policy.sql`.
 
 ## قواعد التخزين (Storage)
 
@@ -68,3 +70,13 @@
 - الكتابة كلها عبر دوال `SECURITY DEFINER`؛ الجداول للقراءة بس على مستوى `authenticated`.
 - السجلات المالية append-only، والتصحيح بيتم بقيد عكسي موثّق.
 - `storage.protect_delete` بيمنع الحذف المباشر من جداول التخزين — الحذف عبر Storage API أو بضبط `storage.allow_delete_query` (للاختبارات بس).
+
+
+## سياسة الاحتفاظ والمسح
+الأرقام متسجلة كبيانات في `svc_retention_policy` (17 فئة) — تتعدّل من غير migration.
+- الطلبات المغلقة: تشويه الحقول الشخصية بعد 24 شهر (الصف والمبالغ بيفضلوا).
+- مرفقات الطلبات: مسح الملفات بعد 12 شهر. الإشعارات 3 شهور، طابور الإشعارات شهر، التدقيق 36 شهر.
+- المستندات المرفوضة: 3 شهور. الشكاوى والنزاعات: 36 شهر.
+- السجلات المالية (7 جداول): `keep` — ممنوع أي مسح.
+- `svc_admin_retention_preview()` أعداد بس، و`svc_admin_retention_run(p_dry_run boolean default true)` بحد 500 صف لكل فئة.
+- **السويتش `retention_enabled` في `svc_feature_flags` مقفول** — التنفيذ الفعلي بيرفض لحد ما المالك يفتحه. مفيش pg_cron؛ التشغيل يدوي.
