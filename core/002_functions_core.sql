@@ -125,14 +125,16 @@ returns jsonb language sql stable security definer set search_path = public, pg_
   select coalesce(jsonb_agg(cat order by ord), '[]'::jsonb) from (
     select jsonb_build_object(
       'id', c.id, 'slug', c.slug, 'name', c.name_ar, 'icon', c.icon, 'color', c.color, 'sort', c.sort,
-      'services', coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'slug',s.slug,'name',s.name_ar,
+      'status', c.status,
+      'services', case when c.status = 'active' then coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'slug',s.slug,'name',s.name_ar,
                      'icon',s.icon,'needs_license',s.needs_license) order by s.sort, s.name_ar)
-                 from public.svc_services s where s.category_id = c.id and s.is_active), '[]'::jsonb),
+                 from public.svc_services s where s.category_id = c.id and s.is_active), '[]'::jsonb)
+                 else '[]'::jsonb end,
       'provider_count', (select count(*) from public.svc_providers p
                           where p.category_id = c.id and p.verification_status = 'approved'
                             and (not (select hide_test_data from public.svc_settings where id=1) or p.is_test = false))
     ) as cat, c.sort as ord
-    from public.svc_categories c where c.is_active) t;
+    from public.svc_categories c where c.is_active order by c.sort) t;
 $$;
 
 create or replace function public.svc_search_providers(
@@ -234,6 +236,9 @@ begin
   if uid is null then raise exception 'لازم تسجل دخول' using errcode = 'P0001'; end if;
   select * into p from public.svc_profiles where user_id = uid;
   if p.user_id is null then raise exception 'اعمل حساب الأول' using errcode = 'P0001'; end if;
+  if (select status from public.svc_categories where id = p_category) is distinct from 'active' then
+    raise exception 'القسم ده لسه قريبًا ومش بنسجل فيه مزّودين دلوقتي' using errcode = 'P0001';
+  end if;
   select id into pid from public.svc_providers where user_id = uid;
   if pid is null then
     insert into public.svc_providers(user_id, display_name, category_id, headline, bio, years_experience,
@@ -312,8 +317,14 @@ declare uid uuid := auth.uid(); s public.svc_settings; cat uuid; o public.svc_or
 begin
   if uid is null then raise exception 'لازم تسجل دخول' using errcode = 'P0001'; end if;
   s := public.svc_setting();
-  select category_id into cat from public.svc_services where id = p_service and is_active;
+  select s.category_id into cat from public.svc_services s where s.id = p_service and s.is_active;
   if cat is null then raise exception 'الخدمة مش موجودة' using errcode = 'P0001'; end if;
+  if (select status from public.svc_categories where id = cat) <> 'active' then
+    raise exception 'القسم ده لسه قريبًا ومش متاح للطلب دلوقتي' using errcode = 'P0001';
+  end if;
+  if p_estimate is not null and p_estimate < s.min_order_amount then
+    raise exception 'أقل مبلغ للطلب % ج.', s.min_order_amount using errcode = 'P0001';
+  end if;
   if coalesce(p_mode,'quotes') not in ('direct','quotes') then raise exception 'نوع الطلب غير معروف' using errcode = 'P0001'; end if;
   vid := coalesce(p_village, (select village_id from public.svc_profiles where user_id = uid));
   n := coalesce(array_length(p_targets, 1), 0);
@@ -405,17 +416,81 @@ begin
         'reply',r.provider_reply,'created_at',r.created_at) from public.svc_reviews r where r.order_id = o.id),
     'dispute', (select jsonb_build_object('id',d.id,'status',d.status,'reason',d.reason,'decision',d.decision)
         from public.svc_disputes d where d.order_id = o.id order by d.created_at desc limit 1),
+    'receipt', (select jsonb_build_object('receipt_no',r.receipt_no,'amount',r.amount,
+        'commission_rate',r.commission_rate,'commission_amount',r.commission_amount,
+        'payment_method',r.payment_method,'issued_at',r.issued_at)
+        from public.svc_receipts r where r.order_id = o.id),
     'fair_price', public.svc_fair_price(o.service_id, (select area_id from public.svc_villages where id = o.village_id)),
     'counters_used', (select count(*) from public.svc_quote_events e where e.order_id = o.id and e.kind = 'counter' and e.actor = 'resident')
   ) into res;
   return res;
 end $$;
 
+
+-- ---------- الإيصالات والعمولة ----------
+create or replace function public.svc_commission_rate()
+returns numeric language sql stable security definer set search_path = public, pg_temp as $$
+  select case when now() < s.commission_promo_until then s.commission_rate else s.commission_rate_after end
+  from public.svc_settings s where s.id = 1;
+$$;
+
+create or replace function public.svc_receipt_no()
+returns text language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare d text := to_char(now(), 'YYMMDD'); n int;
+begin
+  select count(*) + 1 into n from public.svc_receipts where receipt_no like 'R' || d || '-%';
+  return 'R' || d || '-' || lpad(n::text, 4, '0');
+end $$;
+
+-- إصدار إيصال رقمي للطلب المكتمل (توثيق المبلغ المتفق عليه — الدفع بيحصل مباشرة للمزوّد)
+create or replace function public.svc_issue_receipt(p_order uuid)
+returns public.svc_receipts language plpgsql security definer set search_path = public, pg_temp as $$
+declare o public.svc_orders; r public.svc_receipts; rate numeric; amt numeric;
+begin
+  select * into o from public.svc_orders where id = p_order for update;
+  if o.id is null then raise exception 'الطلب مش موجود' using errcode = 'P0001'; end if;
+  if o.status <> 'completed' then raise exception 'الإيصال بيتصدر بعد إتمام الطلب' using errcode = 'P0001'; end if;
+  select * into r from public.svc_receipts where order_id = o.id;
+  if r.id is not null then return r; end if;
+  amt := coalesce(o.final_price, o.agreed_price, 0);
+  rate := public.svc_commission_rate();
+  insert into public.svc_receipts(receipt_no, order_id, resident_id, provider_id, amount,
+         commission_rate, commission_amount, payment_method, note)
+  values (public.svc_receipt_no(), o.id, o.resident_id, o.provider_id, amt, rate, round(amt * rate, 2),
+          'direct', 'الدفع تم مباشرة بين العميل والمزوّد')
+  returning * into r;
+  return r;
+end $$;
+
+create or replace function public.svc_my_receipts(p_limit int default 50)
+returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(x order by x->>'issued_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object(
+      'id', r.id, 'receipt_no', r.receipt_no, 'order_id', r.order_id,
+      'order_code', (select code from public.svc_orders where id = r.order_id),
+      'amount', r.amount, 'commission_rate', r.commission_rate,
+      'commission_amount', r.commission_amount, 'payment_method', r.payment_method,
+      'service', (select s.name_ar from public.svc_orders o join public.svc_services s on s.id = o.service_id
+                   where o.id = r.order_id),
+      'provider_name', (select display_name from public.svc_providers where id = r.provider_id),
+      'resident_name', (select full_name from public.svc_profiles where user_id = r.resident_id),
+      'issued_at', r.issued_at) as x
+    from public.svc_receipts r
+    where r.resident_id = auth.uid()
+       or r.provider_id = public.svc_my_provider_id()
+       or public.svc_is_admin()
+    limit greatest(coalesce(p_limit,50),1)
+  ) t;
+$$;
+
 -- ---------- العروض والتفاوض ----------
 create or replace function public.svc_submit_quote(p_order uuid, p_price numeric, p_note text default null, p_eta int default null)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare pid uuid := public.svc_my_provider_id(); o public.svc_orders; q public.svc_quotes;
 begin
+  if p_price < (select min_order_amount from public.svc_settings where id = 1) then
+    raise exception 'أقل مبلغ للطلب % ج.', (select min_order_amount from public.svc_settings where id = 1) using errcode = 'P0001';
+  end if;
   if pid is null then raise exception 'مالكش ملف مزّود' using errcode = 'P0001'; end if;
   if p_price is null or p_price <= 0 then raise exception 'اكتب سعر صحيح' using errcode = 'P0001'; end if;
   select * into o from public.svc_orders where id = p_order for update;
@@ -514,6 +589,9 @@ begin
   select * into o from public.svc_orders where id = p_order for update;
   if o.id is null then raise exception 'الطلب مش موجود' using errcode = 'P0001'; end if;
   if o.status not in ('sent','quoted') then raise exception 'الطلب مش في مرحلة الاتفاق' using errcode = 'P0001'; end if;
+  if p_price < (select min_order_amount from public.svc_settings where id = 1) then
+    raise exception 'أقل مبلغ للطلب % ج.', (select min_order_amount from public.svc_settings where id = 1) using errcode = 'P0001';
+  end if;
   select * into q from public.svc_quotes where id = p_quote;
   if q.id is null or q.order_id <> o.id then raise exception 'العرض مش تابع للطلب' using errcode = 'P0001'; end if;
   update public.svc_orders set provider_id = q.provider_id, agreed_price = p_price,
@@ -595,9 +673,11 @@ begin
   end if;
   insert into public.svc_messages(order_id, sender_id, sender_role, body, kind)
   values (o.id, uid, 'resident', 'تم تأكيد إتمام الخدمة.', 'system');
+  perform public.svc_issue_receipt(o.id);
   perform public.svc_notify((select user_id from public.svc_providers where id = o.provider_id), 'order',
     'العميل أكد الإتمام', 'الطلب ' || o.code || ' خلص.', o.id);
-  return jsonb_build_object('ok', true, 'final_price', final);
+  return jsonb_build_object('ok', true, 'final_price', final,
+    'receipt', (select to_jsonb(r) from public.svc_receipts r where r.order_id = o.id));
 end $$;
 
 create or replace function public.svc_cancel_order(p_order uuid, p_reason text default null)

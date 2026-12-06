@@ -112,7 +112,7 @@ create policy svc_disputes_read on public.svc_disputes for select to authenticat
   using (public.svc_order_visible(order_id));
 
 grant select on public.svc_orders, public.svc_order_targets, public.svc_quotes, public.svc_quote_events,
-  public.svc_messages, public.svc_reviews, public.svc_disputes to authenticated;
+  public.svc_messages, public.svc_reviews, public.svc_disputes, public.svc_receipts to authenticated;
 
 -- ---------- الفلوس ----------
 
@@ -156,3 +156,9 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- الإيصالات: قراءة للطرفين والإدارة، والكتابة بس من الدوال ----------
+alter table public.svc_receipts enable row level security;
+drop policy if exists svc_receipts_read on public.svc_receipts;
+create policy svc_receipts_read on public.svc_receipts for select to authenticated
+using (resident_id = auth.uid() or provider_id = public.svc_my_provider_id() or public.svc_is_admin());
