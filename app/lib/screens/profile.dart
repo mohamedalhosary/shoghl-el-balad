@@ -134,6 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'orders': 'تحديثات الطلبات',
       'offers': 'العروض الجديدة',
       'messages': 'الرسايل',
+      'community': 'أخبار البلد والتنبيهات',
       'marketing': 'عروض وخصومات',
     };
     final keys = prefs.keys.isEmpty ? labels.keys.toList() : prefs.keys.toList();
@@ -155,7 +156,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             FilledButton(
               onPressed: () async {
                 try {
-                  await api.setNotificationPrefs(prefs);
+                  final clean = <String, dynamic>{};
+                  prefs.forEach((k, v) {
+                    if (v is bool) clean[k] = v;
+                  });
+                  await api.setNotificationPrefs(clean);
                   if (ctx.mounted) Navigator.pop(ctx);
                 } catch (e) {
                   if (ctx.mounted) {
