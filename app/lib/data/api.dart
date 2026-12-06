@@ -423,17 +423,26 @@ class SupabaseApi implements Api {
 
   @override
   Future<void> signIn(String phone, String password) async {
-    final email = phone.contains('@') ? phone : '$phone@shoghl.local';
+    final clean = phone.trim().replaceAll(RegExp(r'[\s-]'), '');
+    final normalized = clean.startsWith('+20')
+        ? '0${clean.substring(3)}'
+        : (clean.startsWith('20') && clean.length == 12 ? '0${clean.substring(2)}' : clean);
+    final email = normalized.contains('@') ? normalized : '$normalized@shoghl-elbalad.com';
     await _c.auth.signInWithPassword(email: email, password: password);
   }
 
   @override
   Future<void> signUp(String name, String phone, String password) async {
-    final email = phone.contains('@') ? phone : '$phone@shoghl.local';
+    final clean = phone.trim().replaceAll(RegExp(r'[\s-]'), '');
+    final normalized = clean.startsWith('+20')
+        ? '0${clean.substring(3)}'
+        : (clean.startsWith('20') && clean.length == 12 ? '0${clean.substring(2)}' : clean);
+    final email = normalized.contains('@') ? normalized : '$normalized@shoghl-elbalad.com';
     final res = await _c.auth.signUp(email: email, password: password, data: {'full_name': name});
-    if (res.user != null) {
-      await _c.rpc('svc_ensure_profile', params: {'p_name': name, 'p_phone': phone});
+    if (res.session == null) {
+      throw ApiException('الحساب اتعمل بس محتاج تأكيد. كلمنا نفعّله.');
     }
+    await _c.rpc('svc_ensure_profile', params: {'p_name': name, 'p_phone': phone});
   }
 
   @override
