@@ -1,7 +1,7 @@
 /* لوحة التحكم — أرقام حقيقية من قاعدة البيانات */
 import { RPCS } from "../config.js";
-import { rpc } from "../lib/api.js";
-import { h, icon, areaChart, barList, donut, emptyState, errorState } from "../lib/ui.js";
+import { rpc, rpcAny } from "../lib/api.js";
+import { h, icon, areaChart, barList, donut, emptyState, errorState, input, field, clear } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { num, money, pct, date, actionLabel, entityLabel } from "../lib/format.js";
@@ -12,18 +12,26 @@ export default {
   title: "لوحة التحكم",
   subtitle: "نظرة سريعة على حركة المنصة",
   async render({ navigate }) {
-    let d = {}, fin = {}, jobs = [], auditRows = [];
+    let d = {}, fin = {}, jobs = [], auditRows = [], orders = [], errTotal = NaN, err24 = NaN;
     try {
-      const [dash, summary, jobRows, audit] = await Promise.all([
+      const [dash, summary, jobRows, audit, ordRows, errRes] = await Promise.all([
         rpc(RPCS.dashboard, {}),
         rpc(RPCS.financeSummary, {}).catch(() => ({})),
         rpc(RPCS.jobs, { p_status: "all", p_limit: 500 }).catch(() => []),
-        rpc(RPCS.audit, { p_limit: 8 }).catch(() => []),
+        rpc(RPCS.audit, { p_limit: 200 }).catch(() => []),
+        rpc(RPCS.orders, { p_status: "all", p_limit: 500 }).catch(() => []),
+        rpcAny([RPCS.errorsSummary], {}).catch(() => ({ ok: false })),
       ]);
       d = dash || {};
       fin = summary || {};
       jobs = asArray(jobRows, ["jobs"]);
       auditRows = asArray(audit, ["audit"]);
+      orders = asArray(ordRows, ["orders"]);
+      if (errRes && errRes.ok) {
+        const es = Array.isArray(errRes.data) ? (errRes.data[0] || {}) : (errRes.data || {});
+        errTotal = Number(es.total ?? es.count ?? es.errors_total ?? NaN);
+        err24 = Number(es.last_24h ?? es.today ?? NaN);
+      }
     } catch (e) {
       return errorState(e, () => location.reload());
     }
@@ -52,6 +60,14 @@ export default {
       kpiCard({ label: "شغلانات جارية", value: num(jobsActive), icon: "clock", tone: "blue", foot: "متفق عليها أو جاري تنفيذها" }),
       kpiCard({ label: "شغلانات ملغية", value: num(jobsCancelled), icon: "close", tone: "", foot: "من إجمالي الشغلانات" }),
       kpiCard({ label: "شغلانات عليها نزاع", value: num(jobsDisputed), icon: "alert", tone: jobsDisputed ? "" : "green", foot: `${num(d.disputes_open)} نزاع مفتوح` }),
+      kpiCard({
+        label: "أخطاء التطبيق",
+        value: Number.isFinite(errTotal) ? num(errTotal) : "—",
+        icon: "alert",
+        tone: Number.isFinite(errTotal) && errTotal > 0 ? "red" : "",
+        foot: Number.isFinite(err24) ? `${num(err24)} في آخر ٢٤ ساعة` : "المصدر لسه مش نازل",
+        onclick: () => navigate("errors"),
+      }),
     ));
 
     /* ---- تنبيهات ---- */
@@ -144,21 +160,146 @@ export default {
       })
     ));
 
-    /* ---- آخر النشاط ---- */
-    if (auditRows.length) {
-      const head = h("tr", {}, h("th", {}, "الوقت"), h("th", {}, "الموظف"), h("th", {}, "الإجراء"), h("th", {}, "الكيان"));
-      const trs = auditRows.map((a) => h("tr", {},
-        h("td", { class: "small muted" }, date(a.created_at || a.meta?.at, { withTime: true })),
-        h("td", {}, a.actor_name || "النظام"),
-        h("td", {}, h("b", {}, actionLabel(a.action))),
-        h("td", { class: "small muted" }, entityLabel(a.entity))));
-      wrap.append(sectionCard({
-        title: "آخر النشاط",
-        subtitle: "أحدث العمليات الإدارية",
-        body: h("div", { class: "tableWrap" },
-          h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, ...trs))),
-      }));
+    /* ---- فلتر الفترة ---- */
+    const RANGES = [
+      { key: "today", label: "النهاردة" },
+      { key: "7", label: "٧ أيام" },
+      { key: "30", label: "٣٠ يوم" },
+      { key: "custom", label: "مخصص" },
+    ];
+    let rangeKey = "30";
+    const fromEl = input({ type: "date", class: "input", style: { maxWidth: "170px" } });
+    const toEl = input({ type: "date", class: "input", style: { maxWidth: "170px" } });
+    const customWrap = h("div", { class: "row", style: { display: "none", gap: "10px" } },
+      field("من تاريخ", fromEl), field("إلى تاريخ", toEl));
+    const periodBox = h("div", { class: "stack" });
+
+    const rangeBounds = () => {
+      const now = new Date();
+      if (rangeKey === "today") return { from: new Date(now.getFullYear(), now.getMonth(), now.getDate()), to: now };
+      if (rangeKey === "7") return { from: new Date(now.getTime() - 7 * 864e5), to: now };
+      if (rangeKey === "30") return { from: new Date(now.getTime() - 30 * 864e5), to: now };
+      const f = fromEl.value ? new Date(fromEl.value + "T00:00:00") : null;
+      const t = toEl.value ? new Date(toEl.value + "T23:59:59") : null;
+      return { from: f, to: t };
+    };
+    const inRange = (v, b) => {
+      if (!b.from && !b.to) return true;
+      const t = v ? new Date(v).getTime() : NaN;
+      if (isNaN(t)) return false;
+      if (b.from && t < b.from.getTime()) return false;
+      if (b.to && t > b.to.getTime()) return false;
+      return true;
+    };
+    const rangeText = (b) => {
+      if (!b.from && !b.to) return "اختار التاريخ الأول عشان الفلتر يشتغل.";
+      const f = b.from ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(b.from) : "البداية";
+      const t = b.to ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(b.to) : "النهاردة";
+      return `من ${f} لحد ${t}`;
+    };
+    const KEY_AR = {
+      gmv: "حجم التعاملات", orders: "الطلبات", jobs: "الشغلانات", jobs_completed: "شغلانات مكتملة",
+      commission_accrued: "عمولات مستحقة", commission_collected: "عمولات محصّلة", commission_pending: "عمولات معلّقة",
+      completion_rate: "معدل الإتمام", users: "المستخدمون", residents: "عملاء", providers: "مزوّدون",
+      disputes_open: "نزاعات", reports_open: "بلاغات", collections_pending: "تحصيلات", refunds_pending: "استردادات",
+      posts_pending: "منشورات", listings_pending: "فرص عمل", providers_pending: "توثيق", orders_open: "طلبات مفتوحة",
+      commission_rate: "نسبة العمولة",
+    };
+    let rangeDash = null, rangeJobs = null, rangeAudit = null, rangeOrders = null, rangeServer = false;
+
+    async function fetchRange(b) {
+      rangeDash = rangeJobs = rangeAudit = rangeOrders = null;
+      rangeServer = false;
+      if (!b.from && !b.to) return;
+      const p = { p_from: b.from ? b.from.toISOString() : null, p_to: b.to ? b.to.toISOString() : null };
+      const [dashRes, jobsRes, auditRes, ordRes] = await Promise.all([
+        rpcAny([RPCS.dashboard], p),
+        rpcAny([RPCS.jobs], { ...p, p_status: "all", p_limit: 500 }),
+        rpcAny([RPCS.audit], { ...p, p_limit: 200 }),
+        rpcAny([RPCS.ordersRange], { ...p, p_limit: 500 }),
+      ]);
+      if (dashRes.ok) {
+        rangeDash = Array.isArray(dashRes.data) ? (dashRes.data[0] || {}) : (dashRes.data || {});
+        rangeServer = true;
+      }
+      if (jobsRes.ok) rangeJobs = asArray(jobsRes.data, ["jobs"]);
+      if (auditRes.ok) rangeAudit = asArray(auditRes.data, ["audit"]);
+      if (ordRes.ok) rangeOrders = asArray(ordRes.data, ["orders"]);
     }
+
+    const renderPeriod = async () => {
+      const b = rangeBounds();
+      clear(periodBox);
+      periodBox.append(h("div", { class: "small muted" }, rangeText(b)), h("div", { class: "small muted" }, "بنحدّث الأرقام…"));
+      await fetchRange(b);
+      clear(periodBox);
+
+      const filteredKeys = Array.isArray(rangeDash?.filtered_keys) ? rangeDash.filtered_keys : [];
+      const jobList = rangeJobs || jobs;
+      const ordCount = rangeOrders ? rangeOrders.length : orders.filter((o) => inRange(o.created_at, b)).length;
+      const jobIn = rangeJobs ? rangeJobs.length : jobs.filter((j) => inRange(j.created_at, b)).length;
+      const doneList = rangeJobs ? rangeJobs.filter((j) => j.completed_at) : jobs.filter((j) => inRange(j.completed_at, b));
+      const commIn = doneList.reduce((sum, j) => sum + Number(j.commission || 0), 0);
+      const auditIn = rangeAudit || auditRows.filter((a) => inRange(a.created_at || a.meta?.at, b));
+
+      const cards = [];
+      if (filteredKeys.length) {
+        cards.push(
+          kpiCard({ label: "حجم التعاملات", value: money(rangeDash.gmv, { suffix: false }), icon: "trend", tone: "amber", foot: "مفلتر على الفترة" }),
+          kpiCard({ label: "الطلبات", value: num(rangeDash.orders), icon: "inbox", tone: "blue", foot: "مفلتر على الفترة" }),
+          kpiCard({ label: "الشغلانات", value: num(rangeDash.jobs), icon: "check", tone: "purple", foot: `${num(rangeDash.jobs_completed)} مكتملة` }),
+          kpiCard({ label: "عمولات الفترة", value: money(rangeDash.commission_accrued, { suffix: false }), icon: "wallet", tone: "amber", foot: "من السيرفر" }),
+        );
+      } else {
+        cards.push(
+          kpiCard({ label: "طلبات اتعملت", value: num(ordCount), icon: "inbox", tone: "blue", foot: "خلال الفترة" }),
+          kpiCard({ label: "شغلانات اتعملت", value: num(jobIn), icon: "check", tone: "purple", foot: "خلال الفترة" }),
+          kpiCard({ label: "شغلانات اكتملت", value: num(doneList.length), icon: "trend", tone: "green", foot: "خلال الفترة" }),
+          kpiCard({ label: "عمولات الفترة", value: money(commIn, { suffix: false }), icon: "wallet", tone: "amber", foot: "من الشغلانات المكتملة" }),
+        );
+      }
+
+      const note = filteredKeys.length
+        ? `الأرقام دي من السيرفر ومفلترة على الفترة: ${filteredKeys.map((k) => KEY_AR[k] || k).join(" · ")}`
+        : (rangeServer
+          ? "السيرفر رجّع الفترة من غير مؤشرات مفلترة — الأرقام محسوبة من أحدث السجلات."
+          : "الدوال المفلترة (p_from/p_to) لسه مش نازلة — الأرقام محسوبة من أحدث ٥٠٠ سجل في الواجهة.");
+
+      periodBox.append(
+        h("div", { class: "kpis" }, ...cards),
+        h("div", { class: "small muted" }, note),
+        auditIn.length ? h("div", { class: "tableWrap" },
+          h("table", { class: "table" },
+            h("thead", {}, h("tr", {}, h("th", {}, "الوقت"), h("th", {}, "الموظف"), h("th", {}, "الإجراء"), h("th", {}, "الكيان"))),
+            h("tbody", {}, ...auditIn.map((a) => h("tr", {},
+              h("td", { class: "small muted" }, date(a.created_at || a.meta?.at, { withTime: true })),
+              h("td", {}, a.actor_name || "النظام"),
+              h("td", {}, h("b", {}, actionLabel(a.action))),
+              h("td", { class: "small muted" }, entityLabel(a.entity))))))) : h("div", {}),
+      );
+    };
+    const seg = h("div", { class: "seg" }, ...RANGES.map((r) => h("button", {
+      class: r.key === rangeKey ? "is-active" : "",
+      onclick: (e) => {
+        rangeKey = r.key;
+        [...seg.children].forEach((b2) => b2.classList.remove("is-active"));
+        e.currentTarget.classList.add("is-active");
+        customWrap.style.display = r.key === "custom" ? "flex" : "none";
+        renderPeriod();
+      },
+    }, r.label)));
+    fromEl.addEventListener("change", renderPeriod);
+    toEl.addEventListener("change", renderPeriod);
+    wrap.append(sectionCard({
+      title: "حركة الفترة",
+      subtitle: "محسوبة من أحدث ٥٠٠ طلب وشغلانة مسجّلة",
+      body: h("div", { class: "card__body" },
+        h("div", { class: "stack" },
+          h("div", { class: "row", style: { flexWrap: "wrap", gap: "10px" } }, seg, customWrap),
+          periodBox,
+          h("div", { class: "small muted" }, "المؤشرات اللي فوق إجمالي كل الفترات من قاعدة البيانات؛ الفلتر ده بيخص الحركة وسجل النشاط."))),
+    }));
+    renderPeriod();
 
     return wrap;
   },

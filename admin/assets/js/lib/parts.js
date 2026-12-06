@@ -2,8 +2,8 @@
 import { h, table, pager, emptyState, errorState, skeletonRows, icon, selectEl, pill } from "./ui.js";
 import { num } from "./format.js";
 
-export function kpiCard({ label, value, icon: ic = "chart", tone = "", foot, trend }) {
-  return h("div", { class: `kpi ${tone ? "kpi--" + tone : ""}` },
+export function kpiCard({ label, value, icon: ic = "chart", tone = "", foot, trend, onclick }) {
+  return h("div", { class: `kpi ${tone ? "kpi--" + tone : ""}`, onclick, style: onclick ? { cursor: "pointer" } : null },
     h("div", { class: "kpi__top" },
       h("span", { class: "kpi__label" }, label),
       h("span", { class: "kpi__chip", html: icon(ic, 19) })

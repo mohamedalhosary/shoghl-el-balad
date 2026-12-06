@@ -21,9 +21,11 @@ import settings from "./pages/settings.js";
 import cms from "./pages/cms.js";
 import retention from "./pages/retention.js";
 import analytics from "./pages/analytics.js";
+import suggestions from "./pages/place-suggestions.js";
+import errorsPage from "./pages/errors.js";
 import { setMe } from "./lib/me.js";
 
-const PAGES = { dashboard, users, providers, docs, catalog, locations, orders, jobs, finance, community, moderation, audit, reports, settings, cms, retention, analytics };
+const PAGES = { dashboard, users, providers, docs, catalog, locations, orders, jobs, finance, community, moderation, audit, errors: errorsPage, reports, settings, cms, retention, analytics, suggestions };
 
 export const state = {
   admin: null,      // { id, name, email, role }

@@ -1,9 +1,9 @@
 /* الأماكن: محافظات ← مراكز/مدن ← قرى وعزب */
 import { RPCS } from "../config.js";
-import { rpc, select } from "../lib/api.js";
+import { rpc, rpcAny, select } from "../lib/api.js";
 import { h, emptyState, toast, modal, field, input, selectEl, clear, icon, errorState, confirmDialog } from "../lib/ui.js";
 import { num } from "../lib/format.js";
-import { kpiCard } from "../lib/parts.js";
+import { kpiCard, sectionCard } from "../lib/parts.js";
 
 const KIND_LABEL = { markaz: "مركز", city: "مدينة", neighborhood: "حي", village: "قرية", ezba: "عزبة" };
 
@@ -215,7 +215,7 @@ export default {
       });
     }
 
-    wrap.append(kpiBox, h("div", { class: "grid", style: { gridTemplateColumns: "230px 250px minmax(0,1fr)", alignItems: "start" } },
+    const browseBox = h("div", { class: "grid--places" },
       h("section", { class: "card card--pad" },
         h("div", { class: "row row--between", style: { marginBottom: "10px" } },
           h("h3", { style: { fontSize: "15px" } }, "المحافظات"),
@@ -227,7 +227,245 @@ export default {
           h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("area", null), "aria-label": "إضافة مركز أو مدينة" }, "+")),
         areaBox),
       villageBox
-    ));
+    );
+
+    /* ================= شجرة الأماكن / فتح وقفل المناطق / المقفولة / فحص ================= */
+    let view = "browse";
+    const VIEWS = [
+      { key: "browse", label: "تصفح" },
+      { key: "tree", label: "الشجرة" },
+      { key: "areas", label: "فتح وقفل المناطق" },
+      { key: "closed", label: "المقفولة" },
+      { key: "audit", label: "فحص الشجرة" },
+    ];
+    const viewBox = h("div", { class: "stack" });
+    const seg = h("div", { class: "seg", style: { flexWrap: "wrap", marginBlock: "4px" } },
+      ...VIEWS.map((v) => h("button", {
+        class: v.key === view ? "is-active" : "",
+        onclick: (e) => {
+          view = v.key;
+          [...seg.children].forEach((b) => b.classList.remove("is-active"));
+          e.currentTarget.classList.add("is-active");
+          renderView();
+        },
+      }, v.label)));
+
+    const COL_AR = {
+      name_ar: "الاسم", name: "الاسم", area_name: "المركز", village_name: "القرية",
+      governorate_name: "المحافظة", is_open: "مفتوح", providers_count: "مزوّدون",
+      providers: "مزوّدون", interest_count: "اهتمام", message: "الرسالة", status: "الحالة",
+      kind: "النوع", level: "المستوى", count: "العدد", created_at: "الوقت",
+      last_seen: "آخر ظهور", issue: "المشكلة", detail: "التفاصيل", id: "المعرّف",
+    };
+    function genericTable(rows, emptyText) {
+      if (!Array.isArray(rows) || !rows.length) return h("div", { class: "card__body" }, emptyState({ icon: "check", title: emptyText || "مفيش ملاحظات" }));
+      const first = rows.find((r) => r && typeof r === "object") || {};
+      const keys = Object.keys(first).filter((k) => first[k] === null || typeof first[k] !== "object").slice(0, 7);
+      return h("div", { class: "tableWrap" }, h("table", { class: "table" },
+        h("thead", {}, h("tr", {}, ...keys.map((k) => h("th", {}, COL_AR[k] || k)))),
+        h("tbody", {}, ...rows.slice(0, 200).map((r) => h("tr", {}, ...keys.map((k) => {
+          const v = r?.[k];
+          return h("td", {}, v === true ? "أيوه" : v === false ? "لأ" : (v === null || v === undefined || v === "" ? "—" : String(v)));
+        }))))));
+    }
+
+    function treeCard() {
+      const q = input({ placeholder: "دوّر على اسم مركز أو قرية…" });
+      const box = h("div", { class: "stack", style: { gap: "2px" } });
+      const draw = () => {
+        const term = q.value.trim();
+        clear(box);
+        for (const g of data.govs) {
+          const areas = (g.areas || []).map((a) => ({
+            a,
+            villages: (a.villages || []).filter((v) => !term || String(v.name_ar || "").includes(term)),
+          })).filter(({ a, villages }) => !term || String(a.name_ar || "").includes(term) || villages.length);
+          if (term && !String(g.name_ar || "").includes(term) && !areas.length) continue;
+          box.append(h("div", { class: "row", style: { gap: "8px", paddingBlock: "8px", borderBottom: "1px solid var(--line-2)" } },
+            h("span", { html: icon("pin", 16) }),
+            h("b", {}, g.name_ar),
+            h("span", { class: "small muted" }, `${num((g.areas || []).length)} مركز/مدينة`),
+            h("span", { class: "small muted" }, `${num((g.areas || []).reduce((n, a) => n + (a.villages || []).length, 0))} قرية/عزبة`)));
+          for (const { a, villages } of areas) {
+            box.append(h("div", { style: { paddingInlineStart: "20px", paddingBlock: "5px" } },
+              h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap" } },
+                h("span", { html: icon("building", 14) }),
+                h("span", { style: { fontWeight: 600 } }, a.name_ar),
+                a.kind ? h("span", { class: "tag" }, KIND_LABEL[a.kind] || a.kind) : null,
+                h("span", { class: "small muted" }, `${num(villages.length)} قرية/عزبة`),
+                !a.is_open ? h("span", { class: "pill pill--amber" }, "مقفول") : null),
+              villages.length ? h("div", { style: { paddingInlineStart: "20px", display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "5px" } },
+                ...villages.slice(0, 60).map((v) => h("span", { class: "tag" }, v.name_ar)),
+                villages.length > 60 ? h("span", { class: "small muted" }, `+${num(villages.length - 60)}`) : null) : null));
+          }
+        }
+        if (!box.children.length) box.append(emptyState({ icon: "pin", title: "مفيش نتايج", text: "جرّب اسم تاني." }));
+      };
+      q.addEventListener("input", draw);
+      draw();
+      return sectionCard({
+        title: "شجرة الأماكن",
+        subtitle: "محافظة ← مركز/مدينة ← قرى وعزب",
+        body: h("div", { class: "card__body" }, h("div", { class: "stack" }, field("بحث", q), box)),
+      });
+    }
+
+    function closedCard() {
+      const closed = [];
+      for (const g of data.govs) {
+        for (const a of (g.areas || [])) {
+          if (!a.is_open) closed.push({ level: "area", row: a, gov: g });
+          for (const v of (a.villages || [])) if (!v.is_open) closed.push({ level: "village", row: v, gov: g, area: a });
+        }
+      }
+      const openPlace = async (item) => {
+        const ok = await confirmDialog({
+          title: "فتح المكان",
+          message: `«${item.row.name_ar}» هيظهر للناس ويبقى متاح للطلبات.`,
+          confirmText: "افتح",
+        });
+        if (!ok) return;
+        try {
+          if (item.level === "area") {
+            const res = await rpcAny([RPCS.areaSetOpen], { p_area: item.row.id, p_open: true });
+            if (!res.ok) {
+              await rpc(RPCS.placeSave, { p: { level: "area", id: item.row.id, name_ar: item.row.name_ar, kind: item.row.kind || "markaz", governorate_id: item.gov.id, is_open: true, is_active: item.row.is_active !== false } });
+            }
+          } else {
+            await rpc(RPCS.placeSave, { p: { level: "village", id: item.row.id, name_ar: item.row.name_ar, area_id: item.area.id, governorate_id: item.gov.id, lat: item.row.lat ?? null, lng: item.row.lng ?? null, is_open: true, is_active: item.row.is_active !== false } });
+          }
+          toast("المكان اتفتح", "ok");
+          await reload();
+          renderView();
+        } catch (e) { toast(e.message, "error", 7000); }
+      };
+      return sectionCard({
+        title: `أماكن مقفولة (${num(closed.length)})`,
+        subtitle: "is_open مش متفعّل — مش ظاهرة للمستخدمين ومش بتتقبل طلبات",
+        body: closed.length
+          ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
+              h("thead", {}, h("tr", {}, h("th", {}, "الاسم"), h("th", {}, "النوع"), h("th", {}, "التابع لـ"), h("th", {}, "إجراء"))),
+              h("tbody", {}, ...closed.map((item) => h("tr", {},
+                h("td", {}, h("b", {}, item.row.name_ar)),
+                h("td", {}, item.level === "area" ? (KIND_LABEL[item.row.kind] || "مركز") : (KIND_LABEL[item.row.kind] || "قرية")),
+                h("td", { class: "small muted" }, item.level === "area" ? item.gov.name_ar : `${item.area.name_ar} · ${item.gov.name_ar}`),
+                h("td", {}, h("button", { class: "btn btn--primary btn--sm", onclick: () => openPlace(item) }, "افتح")))))))
+          : h("div", { class: "card__body" }, emptyState({ icon: "check", title: "مفيش أماكن مقفولة", text: "كل الأماكن مفتوحة دلوقتي." })),
+      });
+    }
+
+    function areasCard() {
+      const statusBox = h("div", { class: "stack" });
+      const reportBox = h("div", { class: "stack" });
+      const autoBox = h("div", { class: "stack" });
+
+      async function loadStatus() {
+        clear(statusBox);
+        const res = await rpcAny([RPCS.areaOpenStatus], {});
+        if (!res.ok) {
+          statusBox.append(emptyState({
+            icon: "clock",
+            title: "svc_area_open_status لسه مش نازلة",
+            text: "أول ما 083 تنزل هتظهر حالة كل مركز وعدد المزوّدين والاهتمام. لحد ساعتها استخدم «المقفولة» و«تصفح».",
+          }));
+          return;
+        }
+        const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || []);
+        statusBox.append(genericTable(rows, "مفيش مراكز"));
+        const withActions = h("div", { class: "tableWrap" }, h("table", { class: "table" },
+          h("thead", {}, h("tr", {}, h("th", {}, "المركز"), h("th", {}, "الحالة"), h("th", {}, "إجراء"))),
+          h("tbody", {}, ...rows.slice(0, 300).map((r) => {
+            const id = r.id || r.area_id;
+            const open = r.is_open;
+            return h("tr", {},
+              h("td", {}, h("b", {}, r.name_ar || r.name || "—")),
+              h("td", {}, open ? h("span", { class: "pill pill--green" }, "مفتوح") : h("span", { class: "pill pill--amber" }, "مقفول")),
+              h("td", {}, h("button", {
+                class: open ? "btn btn--danger btn--sm" : "btn btn--primary btn--sm",
+                onclick: async () => {
+                  try {
+                    const res2 = await rpcAny([RPCS.areaSetOpen], { p_area: id, p_open: !open });
+                    if (!res2.ok) throw res2.error || new Error("الدالة مش متاحة");
+                    toast(!open ? "المركز اتفتح" : "المركز اتقفل", "ok");
+                    await reload();
+                    await loadStatus();
+                  } catch (e) { toast(e.message, "error", 7000); }
+                },
+              }, open ? "اقفل" : "افتح")));
+          }))));
+        statusBox.append(sectionCard({ title: "فتح/قفل", body: withActions }));
+      }
+
+      const autoBtn = h("button", {
+        class: "btn btn--soft btn--sm",
+        onclick: async () => {
+          clear(autoBox);
+          try {
+            const res = await rpcAny([RPCS.areasAutoclose], { p_dry_run: true });
+            if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
+            const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || res.data?.closed || []);
+            toast("دي معاينة بس — مفيش أي حاجة اتقفلت", "ok");
+            autoBox.append(genericTable(rows, "مفيش مراكز هتتقفل"));
+          } catch (e) { toast(e.message, "error", 7000); }
+        },
+      }, "معاينة الإغلاق التلقائي (dry-run)");
+
+      const reportBtn = h("button", {
+        class: "btn btn--soft btn--sm",
+        onclick: async () => {
+          clear(reportBox);
+          try {
+            const res = await rpcAny([RPCS.providersPerArea], {});
+            if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
+            const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || []);
+            reportBox.append(genericTable(rows, "مفيش بيانات"));
+          } catch (e) { toast(e.message, "error", 7000); }
+        },
+      }, "تقرير المزوّدين لكل مركز");
+
+      loadStatus();
+      return h("div", { class: "stack" },
+        sectionCard({
+          title: "حالة المراكز",
+          subtitle: "من svc_area_open_status — المزوّدون والاهتمام ورسالة عربية لكل مركز",
+          body: h("div", { class: "card__body" }, h("div", { class: "stack" },
+            h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } }, autoBtn, reportBtn),
+            autoBox, reportBox, statusBox)),
+        }));
+    }
+
+    function auditCard() {
+      const box = h("div", { class: "stack" });
+      const btn = h("button", {
+        class: "btn btn--primary",
+        onclick: async () => {
+          clear(box);
+          try {
+            const res = await rpcAny([RPCS.areasTreeAudit], {});
+            if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
+            const rows = Array.isArray(res.data) ? res.data : (res.data?.issues || res.data?.rows || []);
+            box.append(genericTable(rows, "الشجرة سليمة — مفيش ملاحظات"));
+          } catch (e) { toast(e.message, "error", 7000); }
+        },
+      }, "افحص الشجرة دلوقتي");
+      return sectionCard({
+        title: "فحص شجرة الأماكن",
+        subtitle: "svc_areas_tree_audit — بيدوّر على قرى بدون مركز، تكرار أسماء، وإحداثيات ناقصة",
+        body: h("div", { class: "card__body" }, h("div", { class: "stack" }, btn, box)),
+      });
+    }
+
+    function renderView() {
+      browseBox.style.display = view === "browse" ? "" : "none";
+      clear(viewBox);
+      if (view === "tree") viewBox.append(treeCard());
+      else if (view === "areas") viewBox.append(areasCard());
+      else if (view === "closed") viewBox.append(closedCard());
+      else if (view === "audit") viewBox.append(auditCard());
+    }
+
+    wrap.append(kpiBox, seg, browseBox, viewBox);
+    renderView();
 
     await reload();
     return wrap;

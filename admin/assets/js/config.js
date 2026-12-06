@@ -44,6 +44,7 @@ export const TABLES = {
   discipline: "svc_discipline_events",
   fairPrices: "svc_fair_prices",
   offers: "svc_offers",
+  localPosts: "svc_local_posts",
 };
 
 export const RPCS = {
@@ -102,6 +103,16 @@ export const RPCS = {
   // أماكن
   adminPlaces: "svc_admin_places",
   placeSave: "svc_admin_place_save",
+  areasTreeAudit: "svc_areas_tree_audit",
+  areaOpenStatus: "svc_area_open_status",
+  areaSetOpen: "svc_admin_area_set_open",
+  areasAutoclose: "svc_admin_areas_autoclose",
+  providersPerArea: "svc_admin_providers_per_area",
+  placeSuggestions: "svc_admin_place_suggestions",
+  placeSuggestionReview: "svc_admin_place_suggestion_review",
+  errors: "svc_admin_errors",
+  errorsSummary: "svc_admin_errors_summary",
+  ordersRange: "svc_admin_orders_range",
   categoryMediaSet: "svc_admin_category_media_set",
   serviceMediaSet: "svc_admin_service_media_set",
   categoryMediaClear: "svc_admin_category_media_clear",

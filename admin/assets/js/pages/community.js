@@ -1,11 +1,11 @@
 /* المجتمع المحلي: أخبار وإعلانات وفعاليات + فرص العمل */
-import { RPCS } from "../config.js";
-import { rpc } from "../lib/api.js";
-import { h, pill, emptyState, toast, modal, field, input, textarea, selectEl, errorState } from "../lib/ui.js";
+import { RPCS, TABLES } from "../config.js";
+import { rpc, select } from "../lib/api.js";
+import { h, pill, emptyState, toast, modal, field, input, textarea, selectEl, errorState, confirmDialog, clear } from "../lib/ui.js";
 import { sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num } from "../lib/format.js";
-import { loadCatalog, loadPlaces, allServices, allVillages } from "../lib/refs.js";
+import { loadCatalog, loadPlaces, allServices, allVillages, areaName, villageName } from "../lib/refs.js";
 
 const KINDS = [
   { key: "news", label: "أخبار البلد" },
@@ -70,6 +70,7 @@ export default {
   subtitle: "أخبار وإعلانات وفعاليات وفرص عمل — بمراجعة قبل النشر",
   async render() {
     let view = "posts";
+    let postFilter = "all";
     const box = h("div");
 
     async function loadPosts() {
@@ -108,25 +109,63 @@ export default {
       });
     }
 
-    function newPost() {
-      const title = input({ placeholder: "عنوان الخبر أو الإعلان", required: true });
+    async function newPost(row = null) {
+      /* قايمة المنشورات مبتجيبش النص ولا المركز ولا is_test — بنقرا الصف كامل من الجدول (قراءة بس) */
+      if (row?.id && (row.body === undefined || row.area_id === undefined || row.is_test === undefined)) {
+        try {
+          const { rows } = await select(TABLES.localPosts, {
+            columns: "id,title,body,kind,status,area_id,village_id,is_test,publish_at",
+            filters: { id: "eq." + row.id },
+            limit: 1,
+          });
+          if (rows[0]) row = { ...row, ...rows[0] };
+        } catch { /* لو القراءة فشلت نكمل باللي عندنا */ }
+      }
+      const places = await loadPlaces().catch(() => null);
+      const areas = asArray(places?.areas, ["areas"]);
+      const villagesAll = asArray(places?.villages, ["villages"]);
+      const rowVillage = row?.village_id ? villagesAll.find((v) => v.id === row.village_id) : null;
+      const startArea = row?.area_id || rowVillage?.area_id || "";
+
+      const title = input({ value: row?.title || "", placeholder: "عنوان الخبر أو الإعلان", required: true });
       const body = textarea({ placeholder: "النص…", rows: 6 });
-      const kind = selectEl(KINDS.map((k) => ({ value: k.key, label: k.label })));
+      body.value = row?.body || "";
+      const kind = selectEl(KINDS.map((k) => ({ value: k.key, label: k.label, selected: k.key === row?.kind })));
+      const areaSel = selectEl([
+        { value: "", label: "— اختار المركز —" },
+        ...areas.map((a) => ({ value: a.id, label: a.name_ar || a.name, selected: a.id === startArea })),
+      ]);
+      const villageSel = selectEl([{ value: "", label: "كل قرى المركز" }]);
+      const fillVillages = () => {
+        const list = villagesAll.filter((v) => !areaSel.value || v.area_id === areaSel.value);
+        clear(villageSel);
+        villageSel.append(h("option", { value: "" }, "كل قرى المركز"));
+        for (const v of list) villageSel.append(h("option", { value: v.id, selected: v.id === row?.village_id }, v.name_ar || v.name));
+      };
+      areaSel.addEventListener("change", fillVillages);
+      fillVillages();
+
+      const isTest = h("input", { type: "checkbox", checked: row ? !!row.is_test : true });
       const publishAt = h("input", { type: "datetime-local", class: "input", "aria-label": "موعد النشر" });
       const hint = h("div", { class: "small muted", style: { marginTop: "6px" } },
         "لو حددت موعد، المنشور بيفضل مسودة لحد ما الموعد يجي والباك اند ينشره.");
 
       const payload = (status) => ({
+        ...(row?.id ? { id: row.id } : {}),
         title: title.value.trim(),
         body: body.value.trim(),
         kind: kind.value,
         status,
         audience_scope: "area",
+        ...(areaSel.value ? { area_id: areaSel.value } : {}),
+        ...(villageSel.value ? { village_id: villageSel.value } : {}),
+        is_test: isTest.checked,
         ...(toIso(publishAt.value) ? { publish_at: toIso(publishAt.value) } : {}),
       });
 
       const save = async (status, okMsg) => {
         if (!title.value.trim()) { toast("اكتب عنوان المنشور", "error"); return; }
+        if (!areaSel.value && !row) { toast("اختار المركز اللي المنشور هيظهر فيه", "error"); return; }
         if (status === "draft" && publishAt.value && !toIso(publishAt.value)) {
           toast("موعد النشر مش صحيح", "error"); return;
         }
@@ -137,11 +176,14 @@ export default {
       };
 
       const m = modal({
-        title: "منشور جديد",
+        title: row ? "تعديل منشور" : "منشور جديد",
         body: h("div", {},
           field("العنوان", title),
           field("النوع", kind),
           field("النص", body),
+          field("المركز", areaSel, row && !startArea ? "السيرفر مش بيرجّع مركز المنشور — لو سيبته فاضي هيفضل زي ما هو." : null),
+          field("القرية (اختياري)", villageSel),
+          h("label", { class: "row", style: { marginBlock: "6px" } }, isTest, "منشور تجريبي (is_test) — ميتحسبش في الأرقام ويتشال بضغطة"),
           field("موعد النشر (اختياري)", publishAt),
           hint),
         footer: [
@@ -152,24 +194,60 @@ export default {
               save("draft", `المنشور اتحفظ كمسودة وهيتنشر ${date(toIso(publishAt.value), { withTime: true })}`);
             },
           }, "جدولة النشر"),
-          h("button", { class: "btn btn--ghost", onclick: () => save("draft", "المنشور اتحفظ كمسودة") }, "حفظ كمسودة"),
+          h("button", { class: "btn btn--ghost", onclick: () => save(row?.status === "published" ? "published" : "draft", "المنشور اتحفظ كمسودة") }, "حفظ كمسودة"),
           h("button", { class: "btn btn--soft", onclick: () => save("published", "اتنشر") }, "نشر فوري"),
         ],
       });
     }
 
-    function postsTable(rows) {
+    function postsTable(allRows, metaById = {}) {
+      const meta = (p) => metaById[p.id] || {};
+      const isTest = (p) => !!(p.is_test ?? meta(p).is_test);
+      const testRows = allRows.filter(isTest);
+      const rows = postFilter === "test" ? testRows : allRows;
+      const seg = h("div", { class: "seg" },
+        h("button", { class: postFilter === "all" ? "is-active" : "", onclick: () => { postFilter = "all"; render(); } }, "كل المنشورات"),
+        h("button", { class: postFilter === "test" ? "is-active" : "", onclick: () => { postFilter = "test"; render(); } }, `محتوى تجريبي (${num(testRows.length)})`));
+      const purge = h("button", {
+        class: "btn btn--danger btn--sm",
+        onclick: async () => {
+          const target = testRows.filter((p) => p.status !== "archived");
+          if (!target.length) { toast("مفيش محتوى تجريبي ظاهر", "ok"); return; }
+          const ok = await confirmDialog({
+            title: "أرشفة كل المحتوى التجريبي",
+            message: `${num(target.length)} منشور تجريبي هيختفي من التطبيق فورًا. المسح النهائي من القاعدة محتاج دالة مسح من الباك اند.`,
+            confirmText: "أرشف الكل",
+            danger: true,
+          });
+          if (!ok) return;
+          let done = 0, failed = 0;
+          for (const p of target) {
+            try { await rpc(RPCS.localPostStatus, { p_id: p.id, p_status: "archived", p_note: "أرشفة محتوى تجريبي" }); done++; }
+            catch { failed++; }
+          }
+          toast(`اتأرشف ${num(done)}${failed ? ` — فشل ${num(failed)}` : ""}`, failed ? "error" : "ok", 7000);
+          render();
+        },
+      }, "أرشفة كل المحتوى التجريبي");
       return sectionCard({
         title: "المحتوى المحلي",
-        subtitle: `${num(rows.length)} منشور`,
-        actions: h("button", { class: "btn btn--primary btn--sm", onclick: newPost, "aria-label": "إضافة منشور جديد" }, "+ منشور جديد"),
+        subtitle: `${num(rows.length)} منشور${testRows.length ? ` · ${num(testRows.length)} تجريبي` : ""}`,
+        actions: h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
+          seg, purge,
+          h("button", { class: "btn btn--primary btn--sm", onclick: () => newPost(), "aria-label": "إضافة منشور جديد" }, "+ منشور جديد")),
         body: rows.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {}, h("th", {}, "المنشور"), h("th", {}, "النوع"), h("th", {}, "المنطقة"), h("th", {}, "الحالة"), h("th", {}, "النشر"), h("th", {}, "مشاهدات"), h("th", {}, "التاريخ"), h("th", {}, "إجراءات"))),
               h("tbody", {}, ...rows.map((p) => h("tr", {},
-                h("td", {}, h("div", { class: "cellMain__text" }, h("b", {}, p.title || "—"), h("small", {}, (p.body || "").slice(0, 50)))),
+                h("td", {}, h("div", { class: "cellMain__text" },
+                  h("b", {}, p.title || "—", isTest(p) ? h("span", { class: "tag", style: { marginInlineStart: "6px" } }, "تجريبي") : null),
+                  h("small", {}, (p.body || "").slice(0, 50)))),
                 h("td", {}, KINDS.find((k) => k.key === p.kind)?.label || p.kind || "—"),
-                h("td", {}, p.village_name || p.area_name || "كل المناطق"),
+                h("td", {}, p.village_name
+                  || ((p.village_id || meta(p).village_id) ? villageName(p.village_id || meta(p).village_id) : null)
+                  || p.area_name
+                  || ((p.area_id || meta(p).area_id) ? areaName(p.area_id || meta(p).area_id) : null)
+                  || "كل المناطق"),
                 h("td", {}, pill(p.status, { [p.status]: POST_STATUS[p.status] || { label: p.status, tone: "gray" } })),
                 h("td", { class: "small" },
                   p.status === "published"
@@ -180,6 +258,7 @@ export default {
                 h("td", { class: "num" }, num(p.views)),
                 h("td", { class: "small muted" }, date(p.created_at)),
                 h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
+                  h("button", { class: "btn btn--soft btn--sm", onclick: () => newPost(p) }, "تعديل"),
                   p.status !== "published" ? h("button", { class: "btn btn--primary btn--sm", onclick: () => setPostStatus(p, "published") }, "نشر") : null,
                   p.status !== "rejected" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPostStatus(p, "rejected") }, "رفض") : null,
                   p.status !== "archived" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPostStatus(p, "archived") }, "أرشفة") : null))
@@ -303,7 +382,17 @@ export default {
     async function render() {
       box.replaceChildren(h("div", { class: "skel skel--row", style: { height: "160px" } }));
       try {
-        if (view === "posts") box.replaceChildren(postsTable(await loadPosts()));
+        if (view === "posts") {
+          await loadPlaces().catch(() => {});
+          const posts = await loadPosts();
+          /* القايمة مبتجيبش المركز ولا is_test — بنقرا المفاتيح دي من الجدول (قراءة بس) */
+          let metaById = {};
+          try {
+            const meta = await select(TABLES.localPosts, { columns: "id,area_id,village_id,is_test", limit: 500 });
+            metaById = Object.fromEntries((meta.rows || []).map((r) => [r.id, r]));
+          } catch { metaById = {}; }
+          box.replaceChildren(postsTable(posts, metaById));
+        }
         else box.replaceChildren(listingsTable(await loadListings()));
       } catch (e) {
         box.replaceChildren(errorState(e, render));

@@ -14,6 +14,53 @@ export class ApiError extends Error {
   }
 }
 
+/* بجرّب أول دالة متاحة من قايمة أسماء (للدوال اللي لسه هتنزل) */
+export async function rpcAny(names, params) {
+  let last = null;
+  for (const name of names) {
+    try { return { ok: true, name, data: await rpc(name, params) }; }
+    catch (e) {
+      last = e;
+      if (e.code !== "PGRST202" && e.status !== 404) throw e;
+    }
+  }
+  return { ok: false, error: last };
+}
+
+/* ---------------- تعريب رسائل الخطأ ---------------- */
+const PG_AR = {
+  "23502": "فيه حقل مطلوب ناقص — اكمله وجرّب تاني.",
+  "23503": "مش قادر أحفظ لأن العنصر مرتبط بعنصر تاني مش موجود.",
+  "23505": "العنصر موجود بالفعل — غيّر الاسم أو الكود.",
+  "23514": "القيمة دي مش مسموحة في الحقل — راجع القواعد.",
+  "42501": "مش مسموح لك بالإجراء ده.",
+  "42P01": "الجدول المطلوب مش موجود على السيرفر.",
+  "42703": "فيه حقل مش موجود على السيرفر.",
+  "PGRST202": "الوظيفة المطلوبة مش موجودة على السيرفر.",
+  "PGRST204": "الحقل مش موجود في الجدول.",
+  "PGRST205": "الجدول المطلوب مش موجود على السيرفر.",
+};
+
+const hasArabic = (t) => /[\u0600-\u06FF]/.test(String(t || ""));
+
+export function arabizeError(message, code = "") {
+  const msg = String(message || "");
+  if (hasArabic(msg)) return msg;                       // رسالة الباك اند عربية أصلًا
+  if (PG_AR[code]) return PG_AR[code];
+  if (/permission denied|not authorized|row-level security/i.test(msg)) return "مش مسموح لك بالإجراء ده.";
+  if (/JWT expired|invalid JWT|invalid claim/i.test(msg)) return "انتهت الجلسة — سجّل الدخول تاني.";
+  if (/Could not find the function/i.test(msg)) return "الوظيفة المطلوبة مش موجودة على السيرفر.";
+  if (/Could not find the table/i.test(msg)) return "الجدول المطلوب مش موجود على السيرفر.";
+  if (/violates not-null/i.test(msg)) return "فيه حقل مطلوب ناقص — اكمله وجرّب تاني.";
+  if (/violates check constraint/i.test(msg)) return "القيمة دي مش مسموحة في الحقل — راجع القواعد.";
+  if (/violates foreign key/i.test(msg)) return "مش قادر أحفظ لأن العنصر مرتبط بعنصر تاني مش موجود.";
+  if (/duplicate key|violates unique/i.test(msg)) return "العنصر موجود بالفعل — غيّر الاسم أو الكود.";
+  if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "مش قادر أوصل للسيرفر. اتأكد من الإنترنت وجرّب تاني.";
+  if (/invalid login credentials/i.test(msg)) return "الإيميل أو كلمة السر مش صح.";
+  if (/Email not confirmed/i.test(msg)) return "الإيميل لسه مش متأكد.";
+  return code ? `حصل خطأ غير متوقع (كود ${code}). جرّب تاني، ولو اتكرر ابعت الكود ده.` : "حصل خطأ غير متوقع. جرّب تاني.";
+}
+
 /* ---------------- الجلسة ---------------- */
 export const session = {
   data: null,
@@ -85,13 +132,17 @@ async function raw(path, { method = "GET", body, headers = {}, auth = true, time
   }
 
   if (!res.ok) {
-    const msg = data?.message || data?.error_description || data?.msg || `خطأ ${res.status}`;
-    throw new ApiError(msg, {
+    const rawMsg = data?.message || data?.error_description || data?.msg || `خطأ ${res.status}`;
+    const code = data?.code || data?.error || "";
+    const msg = arabizeError(rawMsg, code);
+    const err = new ApiError(msg, {
       status: res.status,
-      code: data?.code || data?.error || "",
+      code,
       details: data?.details || "",
       hint: data?.hint || "",
     });
+    err.rawMessage = rawMsg;
+    throw err;
   }
   return { data, headers: res.headers, status: res.status };
 }
