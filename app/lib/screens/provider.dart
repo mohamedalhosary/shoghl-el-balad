@@ -23,6 +23,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
   List<Map<String, dynamic>> _payouts = [];
   List<Map<String, dynamic>> _portfolio = [];
   List<Map<String, dynamic>> _hours = [];
+  bool _profilePending = false;
   bool _available = true;
   num _travelFee = 0;
   String _headline = '';
@@ -42,7 +43,14 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
         setState(() { _providerId = null; _loading = false; });
         return;
       }
-      final detail = await api.providerDetail(pid);
+      Map<String, dynamic> detail = const {};
+      var pending = false;
+      try {
+        detail = await api.providerDetail(pid);
+      } catch (_) {
+        // المزوّد الجديد مش موثّق لسه: مفيش تفاصيل عامة، بس باقي الشاشات لازم تشتغل.
+        pending = true;
+      }
       final results = await Future.wait([
         api.providerOrders(),
         api.myJobs(),
@@ -52,6 +60,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
       if (!mounted) return;
       setState(() {
         _providerId = pid;
+        _profilePending = pending;
         _orders = results[0];
         _jobs = results[1];
         _commissions = results[2];
@@ -62,6 +71,17 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
         _hours = ((detail['hours'] as List?) ?? const [])
             .map((e) => (e as Map).cast<String, dynamic>())
             .toList();
+        if (_hours.isEmpty) {
+          _hours = List<Map<String, dynamic>>.generate(7, (i) {
+            final off = i == 5 || i == 6;
+            return {
+              'weekday': i,
+              'from': '09:00:00',
+              'to': '21:00:00',
+              'is_off': off,
+            };
+          });
+        }
         _available = detail['available'] == true;
         _travelFee = (detail['travel_fee'] as num?) ?? 0;
         _headline = (detail['headline'] ?? '').toString();
@@ -339,6 +359,16 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (_profilePending)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(14)),
+              child: const Text(
+                  'ملفك اتسجل وباقي موافقة الإدارة. أول ما يتوافق عليه هيظهر للناس في البحث وتقدر تستقبل طلبات.',
+                  style: TextStyle(fontSize: 13, height: 1.7)),
+            ),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
@@ -465,8 +495,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
   Widget _hourRow(Map<String, dynamic> h) {
     final weekday = (h['weekday'] as num?)?.toInt() ?? 0;
     final isOff = h['is_off'] == true;
-    final from = (h['from'] ?? '09:00:00').toString().substring(0, 5);
-    final to = (h['to'] ?? '21:00:00').toString().substring(0, 5);
+    final from = (h['from_time'] ?? h['from'] ?? '09:00:00').toString().substring(0, 5);
+    final to = (h['to_time'] ?? h['to'] ?? '21:00:00').toString().substring(0, 5);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(children: [
@@ -491,8 +521,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
 
   Future<void> _saveHours() async {
     final payload = _hours.map((h) {
-      final from = (h['from'] ?? '09:00:00').toString();
-      final to = (h['to'] ?? '21:00:00').toString();
+      final from = (h['from_time'] ?? h['from'] ?? '09:00:00').toString();
+      final to = (h['to_time'] ?? h['to'] ?? '21:00:00').toString();
       return {
         'weekday': h['weekday'],
         'from': from.length >= 5 ? from : '09:00:00',
@@ -754,11 +784,12 @@ class _RegisterProviderScreenState extends State<_RegisterProviderScreen> {
     final cat = _cats.firstWhere((c) => c['id'] == _categoryId, orElse: () => _cats.isNotEmpty ? _cats.first : <String, dynamic>{});
     final services = ((cat['services'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
     final villages = <Map<String, dynamic>>[];
-    for (final p in _places) {
-      final vs = (p['villages'] as List?) ?? (p['areas'] as List?) ?? const [];
-      for (final v in vs) {
-        final m = (v as Map).cast<String, dynamic>();
-        if (m['id'] != null) villages.add(m);
+    for (final g in _places) {
+      for (final a in ((g['areas'] as List?) ?? const [])) {
+        for (final v in (((a as Map)['villages'] as List?) ?? const [])) {
+          final m = (v as Map).cast<String, dynamic>();
+          if (m['id'] != null) villages.add(m);
+        }
       }
     }
 
@@ -877,6 +908,8 @@ class _RegisterProviderScreenState extends State<_RegisterProviderScreen> {
         travelFee: num.tryParse(_fee.text.trim()) ?? 0,
       );
       if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تم التسجيل. ملفك مستني موافقة الإدارة قبل ما يظهر للناس.')));
       widget.onDone();
       Navigator.of(context).pop();
     } catch (e) {
