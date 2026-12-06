@@ -37,7 +37,7 @@ class _AdminScreenState extends State<AdminScreen> {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('ApiException: ', ''))),
+        SnackBar(content: Text(friendlyError(e))),
       );
     }
   }
@@ -164,7 +164,7 @@ class _AdminScreenState extends State<AdminScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('ApiException: ', ''))),
+        SnackBar(content: Text(friendlyError(e))),
       );
     }
   }

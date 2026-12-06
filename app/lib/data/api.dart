@@ -15,6 +15,43 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// رسالة عربية مفهومة بدل نص الخطأ الإنجليزي الخام
+bool isOfflineError(Object e) {
+  final l = e.toString().toLowerCase();
+  return l.contains('failed host lookup') ||
+      l.contains('socketexception') ||
+      l.contains('clientexception') ||
+      l.contains('connection refused') ||
+      l.contains('connection closed') ||
+      l.contains('connection reset') ||
+      l.contains('handshake') ||
+      l.contains('timed out') ||
+      l.contains('timeout') ||
+      l.contains('network is unreachable') ||
+      l.contains('network error');
+}
+
+String friendlyError(Object e) {
+  if (isOfflineError(e)) {
+    return 'مفيش اتصال بالسيرفر. اتأكد من النت وجرب تاني.';
+  }
+  final s = e.toString();
+  final l = s.toLowerCase();
+  if (l.contains('invalid login credentials') || l.contains('invalid_credentials')) {
+    return 'الرقم أو كلمة السر مش صح.';
+  }
+  if (l.contains('user already registered') || l.contains('already been registered')) {
+    return 'الرقم ده متسجل قبل كده — جرب تدخل بيه.';
+  }
+  if (l.contains('password should be at least') || l.contains('weak password')) {
+    return 'كلمة السر قصيرة — خليها ٦ حروف على الأقل.';
+  }
+  if (l.contains('rate limit') || l.contains('too many requests')) {
+    return 'جربت كتير في وقت قصير — استنى دقيقة وجرب تاني.';
+  }
+  return s.replaceFirst('ApiException: ', '').replaceFirst('Exception: ', '');
+}
+
 /// نفس شكل دوال قاعدة البيانات — الشاشات بتكلم الواجهة دي بس
 abstract class Api {
   Future<void> signIn(String phone, String password);

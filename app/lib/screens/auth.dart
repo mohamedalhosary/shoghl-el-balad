@@ -17,6 +17,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _phone = TextEditingController();
   final _pass = TextEditingController();
   String? _error;
+  bool _offline = false;
 
   Future<void> _submit() async {
     setState(() { _busy = true; _error = null; });
@@ -31,7 +32,23 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen()));
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('ApiException: ', ''));
+      setState(() { _error = friendlyError(e); _offline = isOfflineError(e); });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// لو مفيش نت: نشغّل النسخة التجريبية بنفس الشكل من غير سيرفر
+  Future<void> _useMock() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      api = MockApi();
+      final phone = _phone.text.trim().isEmpty ? '01000000000' : _phone.text.trim();
+      await api.signIn(phone, '123456');
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen()));
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -87,7 +104,22 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1EC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFF3C7B6)),
+                ),
+                child: Text(_error!, style: const TextStyle(color: Color(0xFF9B3417), fontSize: 13, height: 1.6)),
+              ),
+            ],
+            if (_offline) ...[
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: _busy ? null : _useMock,
+                child: const Text('جرّب النسخة التجريبية'),
+              ),
             ],
             const SizedBox(height: 22),
             FilledButton(

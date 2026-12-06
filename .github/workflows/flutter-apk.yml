@@ -25,6 +25,14 @@ jobs:
           flutter create --platforms=android --org com.shoghlelbalad --project-name shoghl_el_balad /tmp/scaffold
           cp -r /tmp/scaffold/android .
           ls android
+      - name: Allow internet in release build
+        working-directory: app
+        run: |
+          MF=android/app/src/main/AndroidManifest.xml
+          if ! grep -q 'android.permission.INTERNET' "$MF"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MF"
+          fi
+          grep -c 'android.permission.INTERNET' "$MF"
       - name: Pub get
         working-directory: app
         run: flutter pub get
@@ -34,7 +42,7 @@ jobs:
       - name: Build APK (mock layer)
         working-directory: app
         run: |
-          flutter build apk --release
+          flutter build apk --release --build-name=0.2.0 --build-number=2
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-mock.apk
       - name: Build APK (live backend)
         working-directory: app
@@ -43,11 +51,19 @@ jobs:
           SB_KEY: ${{ vars.SUPABASE_KEY }}
         run: |
           if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
-            flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.1.0-live
+            flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.2.0-live --build-number=2
             cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-live.apk
           else
             echo "Supabase vars not set — skipping live build"
           fi
+      - name: Verify APK permissions
+        working-directory: app
+        run: |
+          for f in build/app/outputs/flutter-apk/shoghl-*.apk; do
+            n=$(python3 -c "import sys,zipfile;d=zipfile.ZipFile(sys.argv[1]).read('AndroidManifest.xml');print(d.decode('utf-16-le','ignore').count('android.permission.INTERNET'))" "$f")
+            echo "$f INTERNET=$n"
+            test "$n" -ge 1 || exit 1
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: shoghl-el-balad-apk
