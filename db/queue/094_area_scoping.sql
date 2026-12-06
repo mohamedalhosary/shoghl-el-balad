@@ -817,4 +817,84 @@ grant execute on function public.svc_local_post_get(uuid) to anon, authenticated
 grant execute on function public.svc_job_listings_feed(integer, integer) to anon, authenticated;
 grant execute on function public.svc_sports_feed(integer) to anon, authenticated;
 
+
+-- ---------------------------------------------------------------------------
+-- تحقق جوه نفس الترانزاكشن: الدوال بتشتغل بالمنطقة الجديدة
+--   * أي عيب حقيقي (does not exist / syntax error / ambiguous) بيفشل الملف.
+--   * أي رفض بسبب شرط عمل (مفيش منطقة، مفيش صلاحية، مزوّد بره المنطقة) بيتسجل NOTICE.
+-- ---------------------------------------------------------------------------
+do $verify$
+declare
+  stmts text[] := array[
+    'select public.svc_profile_me_areas()',
+    'select public.svc_search_providers()',
+    'select public.svc_search_services()',
+    'select public.svc_catalog_v2()',
+    'select public.svc_catalog_summary()',
+    'select public.svc_local_feed()',
+    'select public.svc_job_listings_feed()',
+    'select public.svc_sports_feed()',
+    'select count(*) from public.svc_service_stats(null)',
+    'select public.svc_scope_villages(null)'
+  ];
+  names text[] := array[
+    'svc_profile_me_areas','svc_search_providers','svc_search_services','svc_catalog_v2',
+    'svc_catalog_summary','svc_local_feed','svc_job_listings_feed','svc_sports_feed',
+    'svc_service_stats','svc_scope_villages'
+  ];
+  a uuid;
+  e text;
+  i int;
+  v_prev_area uuid;
+  v_prev_gov uuid;
+  v_prev_vil uuid;
+begin
+  -- المستخدم التجريبي الساكن: بنحطله منطقة الأول عشان الفلترة تشتغل
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', '11111111-1111-1111-1111-111111111101', 'role', 'authenticated')::text, true);
+
+  select area_id, governorate_id, village_id into v_prev_area, v_prev_gov, v_prev_vil
+    from public.svc_profiles where user_id = '11111111-1111-1111-1111-111111111101';
+
+  select id into a from public.svc_areas where kind in ('markaz','city') and not is_test order by name_ar limit 1;
+  if a is not null then
+    perform public.svc_profile_set_home_area(a);
+    raise notice 'منطقة الاختبار: % (هترجع زي ما كانت في آخر البلوك)', a;
+  else
+    raise notice 'تحذير: مفيش مراكز في القاعدة — الفلترة هترجّع needs_area';
+  end if;
+
+  for i in 1 .. array_length(stmts, 1) loop
+    begin
+      execute stmts[i];
+      raise notice 'OK: %', names[i];
+    exception when others then
+      get stacked diagnostics e = message_text;
+      if e ~* '(does not exist|syntax error|ambiguous|operator does not exist|cannot be cast|is not a known)' then
+        raise exception '% فشلت: %', names[i], e;
+      else
+        raise notice 'SKIP %: %', names[i], e;
+      end if;
+    end;
+  end loop;
+
+  -- رجّع منطقة المستخدم التجريبي زي ما كانت (مفيش تغيير بيفضل)
+  update public.svc_profiles
+     set area_id = v_prev_area, governorate_id = v_prev_gov, village_id = v_prev_vil
+   where user_id = '11111111-1111-1111-1111-111111111101';
+
+  -- توفر خدمة على منطقة حقيقية
+  begin
+    perform public.svc_service_availability((select id from public.svc_services where is_active limit 1), a);
+    raise notice 'OK: svc_service_availability';
+  exception when others then
+    get stacked diagnostics e = message_text;
+    if e ~* '(does not exist|syntax error|ambiguous|operator does not exist|cannot be cast|is not a known)' then
+      raise exception 'svc_service_availability فشلت: %', e;
+    else
+      raise notice 'SKIP svc_service_availability: %', e;
+    end if;
+  end;
+end $verify$;
+
 commit;

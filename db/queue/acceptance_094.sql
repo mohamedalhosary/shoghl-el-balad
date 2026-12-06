@@ -9,15 +9,17 @@ declare
   n_expected int; n_got int;
 begin
   -- مركز فيه أكبر عدد مزوّدين، ومركز تاني مختلف
+  -- بنفضّل مزوّد حقيقي؛ ولو مفيش (إحنا لسه في مرحلة تجربة) بنقبل is_test.
   select area_id into a from (
-    select p.area_id, count(*) c from public.svc_providers p
-     where p.verification_status = 'approved' and p.area_id is not null and not p.is_test
-     group by 1 order by c desc limit 1) t;
+    select p.area_id, count(*) c, bool_or(not p.is_test) real_one from public.svc_providers p
+     where p.verification_status = 'approved' and p.area_id is not null
+     group by 1 order by real_one desc, c desc limit 1) t;
   select id into b from public.svc_areas
    where kind in ('markaz','city') and not is_test and id <> a order by name_ar limit 1;
   select id into v_b from public.svc_villages where area_id = b and is_active limit 1;
   select id into prov_out from public.svc_providers
-   where verification_status = 'approved' and not is_test and area_id = b limit 1;
+   where verification_status = 'approved' and area_id = b
+   order by is_test limit 1;
 
   if a is null or b is null then
     insert into _t094(name, ok, detail) values ('كل البنود', null, 'SKIP: مفيش مراكز/مزوّدين كفاية');
