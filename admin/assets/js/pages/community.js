@@ -1,6 +1,6 @@
 /* المجتمع المحلي: أخبار وإعلانات وفعاليات + فرص العمل */
 import { RPCS, TABLES } from "../config.js";
-import { rpc, select } from "../lib/api.js";
+import { rpc, rpcAny, select } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, textarea, selectEl, errorState, confirmDialog, clear } from "../lib/ui.js";
 import { sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
@@ -74,8 +74,9 @@ export default {
     const box = h("div");
 
     async function loadPosts() {
-      const payload = await rpc(RPCS.localPosts, { p_status: "all", p_limit: 200 });
-      return asArray(payload, ["posts"]);
+      const res = await rpcAny([RPCS.localPostsV2, RPCS.localPosts], { p_status: "all", p_limit: 200 });
+      if (!res.ok) throw res.error || new Error("تعذّر تحميل المنشورات");
+      return asArray(res.data, ["posts"]);
     }
     async function loadListings() {
       const payload = await rpc(RPCS.jobListings, { p_status: "all", p_limit: 200 });
@@ -170,7 +171,8 @@ export default {
           toast("موعد النشر مش صحيح", "error"); return;
         }
         try {
-          await rpc(RPCS.localPostSave, { p: payload(status) });
+          const v2 = await rpcAny([RPCS.localPostSaveV2], { p: payload(status), p_reason: null });
+          if (!v2.ok) await rpc(RPCS.localPostSave, { p: payload(status) });
           toast(okMsg, "ok"); m.close(); render();
         } catch (e) { toast(e.message, "error", 8000); }
       };
@@ -229,35 +231,69 @@ export default {
           render();
         },
       }, "أرشفة كل المحتوى التجريبي");
+      const purgeBtn = h("button", {
+        class: "btn btn--danger btn--sm",
+        onclick: () => {
+          const word = input({ placeholder: "اكتب: مسح", dir: "rtl", autocomplete: "off" });
+          const go = h("button", { class: "btn btn--danger", disabled: true }, "امسح نهائيًا");
+          const sync = () => { go.disabled = word.value.trim() !== "مسح"; };
+          word.addEventListener("input", sync);
+          const pm = modal({
+            title: "مسح المحتوى التجريبي نهائيًا",
+            body: h("div", {},
+              h("p", { class: "small muted" },
+                "هيتمسح كل محتوى is_test من القاعدة نهائيًا (منشورات وفرص وعروض وغيرها). الدالة بترفض من غير تأكيد، ومحتاجة أدمن مستوى super."),
+              h("p", { class: "small", style: { fontWeight: 700 } },
+                "مهم: ملفات التخزين (الصور) مش بتتمسح بالدالة — لازم تمسحها من اللوحة بعد كده."),
+              h("p", { class: "small muted" },
+                "الترتيب الصح: أرشفة الأول (الزرار اللي جنبه) وبعدها المسح النهائي. المسح مش رجوع فيه."),
+              field("اكتب كلمة «مسح» عشان الزرار يتفعّل", word)),
+            footer: [
+              h("button", { class: "btn btn--ghost", onclick: () => pm.close() }, "رجوع"),
+              go,
+            ],
+          });
+          go.addEventListener("click", async () => {
+            if (word.value.trim() !== "مسح") return;
+            go.disabled = true;
+            try {
+              const res = await rpcAny([RPCS.purgeTestContent], { p_confirm: true });
+              if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
+              toast("اتمسح المحتوى التجريبي — افتكر تمسح ملفات التخزين من اللوحة", "ok", 9000);
+              pm.close(); render();
+            } catch (e) { toast(e.message, "error", 8000); go.disabled = false; }
+          });
+        },
+      }, "مسح المحتوى التجريبي نهائيًا");
       return sectionCard({
         title: "المحتوى المحلي",
         subtitle: `${num(rows.length)} منشور${testRows.length ? ` · ${num(testRows.length)} تجريبي` : ""}`,
         actions: h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
-          seg, purge,
+          seg, purge, purgeBtn,
           h("button", { class: "btn btn--primary btn--sm", onclick: () => newPost(), "aria-label": "إضافة منشور جديد" }, "+ منشور جديد")),
         body: rows.length
-          ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
-              h("thead", {}, h("tr", {}, h("th", {}, "المنشور"), h("th", {}, "النوع"), h("th", {}, "المنطقة"), h("th", {}, "الحالة"), h("th", {}, "النشر"), h("th", {}, "مشاهدات"), h("th", {}, "التاريخ"), h("th", {}, "إجراءات"))),
+          ? h("div", { class: "tableWrap" }, h("table", { class: "table table--wide" },
+              h("thead", {}, h("tr", {}, h("th", {}, "المنشور"), h("th", { class: "nowrap" }, "النوع"), h("th", { class: "nowrap" }, "المنطقة"), h("th", { class: "nowrap" }, "الحالة"), h("th", { class: "nowrap" }, "النشر"), h("th", { class: "nowrap" }, "مشاهدات"), h("th", { class: "nowrap" }, "التاريخ"), h("th", { class: "nowrap" }, "إجراءات"))),
               h("tbody", {}, ...rows.map((p) => h("tr", {},
                 h("td", {}, h("div", { class: "cellMain__text" },
                   h("b", {}, p.title || "—", isTest(p) ? h("span", { class: "tag", style: { marginInlineStart: "6px" } }, "تجريبي") : null),
                   h("small", {}, (p.body || "").slice(0, 50)))),
-                h("td", {}, KINDS.find((k) => k.key === p.kind)?.label || p.kind || "—"),
-                h("td", {}, p.village_name
+                h("td", { class: "nowrap" }, KINDS.find((k) => k.key === p.kind)?.label || p.kind || "—"),
+                h("td", { class: "nowrap" }, p.village_name
                   || ((p.village_id || meta(p).village_id) ? villageName(p.village_id || meta(p).village_id) : null)
                   || p.area_name
                   || ((p.area_id || meta(p).area_id) ? areaName(p.area_id || meta(p).area_id) : null)
                   || "كل المناطق"),
-                h("td", {}, pill(p.status, { [p.status]: POST_STATUS[p.status] || { label: p.status, tone: "gray" } })),
-                h("td", { class: "small" },
+                h("td", { class: "nowrap" }, pill(p.status, { [p.status]: POST_STATUS[p.status] || { label: p.status, tone: "gray" } })),
+                h("td", { class: "small nowrap" },
                   p.status === "published"
                     ? h("span", { class: "muted" }, p.publish_at ? date(p.publish_at, { withTime: true }) : "—")
                     : isScheduled(p)
                       ? h("span", { class: "pill pill--blue" }, `مجدول ${date(p.publish_at, { withTime: true })}`)
                       : h("span", { class: "muted" }, "—")),
-                h("td", { class: "num" }, num(p.views)),
-                h("td", { class: "small muted" }, date(p.created_at)),
-                h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
+                h("td", { class: "num nowrap" }, num(p.views)),
+                h("td", { class: "small muted nowrap" }, date(p.created_at)),
+                h("td", {}, h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap" } },
                   h("button", { class: "btn btn--soft btn--sm", onclick: () => newPost(p) }, "تعديل"),
                   p.status !== "published" ? h("button", { class: "btn btn--primary btn--sm", onclick: () => setPostStatus(p, "published") }, "نشر") : null,
                   p.status !== "rejected" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPostStatus(p, "rejected") }, "رفض") : null,
@@ -387,10 +423,12 @@ export default {
           const posts = await loadPosts();
           /* القايمة مبتجيبش المركز ولا is_test — بنقرا المفاتيح دي من الجدول (قراءة بس) */
           let metaById = {};
-          try {
-            const meta = await select(TABLES.localPosts, { columns: "id,area_id,village_id,is_test", limit: 500 });
-            metaById = Object.fromEntries((meta.rows || []).map((r) => [r.id, r]));
-          } catch { metaById = {}; }
+          if (posts.length && posts[0].is_test === undefined) {
+            try {
+              const meta = await select(TABLES.localPosts, { columns: "id,area_id,village_id,is_test", limit: 500 });
+              metaById = Object.fromEntries((meta.rows || []).map((r) => [r.id, r]));
+            } catch { metaById = {}; }
+          }
           box.replaceChildren(postsTable(posts, metaById));
         }
         else box.replaceChildren(listingsTable(await loadListings()));

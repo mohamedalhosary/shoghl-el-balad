@@ -117,106 +117,13 @@ begin
 end $function$;
 
 -- ---------------------------------------------------------------------------
--- 3) فتح/قفل منطقة (أدمن)
+-- 3) و4) و5) اتنقلوا لـ093_admin_areas_rpcs.sql بالأشكال المسطّحة اللي اللوحة
+--    بتقراها (array of flat rows + exception عربي بدل {ok:false}).
+--    متعرّفوش هنا تاني عشان مفيش نسختين بنفس الاسم بشكلين مختلفين.
+--    svc_area_open_status(p_area uuid) بيفضل هنا (نسخة القرية الواحدة للتطبيق).
 -- ---------------------------------------------------------------------------
-create or replace function public.svc_admin_area_set_open(p_area uuid, p_open boolean, p_reason text default null)
-returns jsonb
-language plpgsql
-security definer
-set search_path to 'public', 'pg_temp'
-as $function$
-declare
-  v_before jsonb;
-begin
-  perform public.svc_require_permission('places.write');
-  select jsonb_build_object('is_open', a.is_open) into v_before from public.svc_areas a where a.id = p_area;
-  if v_before is null then
-    return jsonb_build_object('ok', false, 'error', 'not_found');
-  end if;
-  update public.svc_areas set is_open = coalesce(p_open, true) where id = p_area;
-  perform public.svc_audit_write('area_set_open', 'svc_areas', p_area::text, v_before,
-    jsonb_build_object('is_open', p_open), nullif(btrim(coalesce(p_reason, '')), ''));
-  return jsonb_build_object('ok', true, 'area_id', p_area, 'is_open', p_open);
-end $function$;
-
--- ---------------------------------------------------------------------------
--- 4) قفل تلقائي للمناطق اللي مفيهاش مزوّدين (dry-run افتراضي)
--- ---------------------------------------------------------------------------
-create or replace function public.svc_admin_areas_autoclose(p_min_providers integer default 1, p_dry_run boolean default true)
-returns jsonb
-language plpgsql
-security definer
-set search_path to 'public', 'pg_temp'
-as $function$
-declare
-  r record;
-  v_closed int := 0;
-  v_list jsonb := '[]'::jsonb;
-begin
-  perform public.svc_require_permission('places.write');
-
-  for r in
-    select a.id, a.name_ar,
-           (select count(*) from public.svc_providers p
-             where p.verification_status = 'approved' and p.is_available
-               and (p.area_id = a.id or p.village_id in (select v.id from public.svc_villages v where v.area_id = a.id))) as providers
-      from public.svc_areas a
-     where a.is_open and a.kind in ('markaz','city')
-       and not a.is_test
-     order by a.name_ar
-  loop
-    if r.providers < greatest(coalesce(p_min_providers, 1), 0) then
-      v_closed := v_closed + 1;
-      if jsonb_array_length(v_list) < 200 then
-        v_list := v_list || jsonb_build_object('area_id', r.id, 'name', r.name_ar, 'providers', r.providers);
-      end if;
-      if not p_dry_run then
-        update public.svc_areas set is_open = false where id = r.id;
-      end if;
-    end if;
-  end loop;
-
-  if not p_dry_run and v_closed > 0 then
-    perform public.svc_audit_write('areas_autoclose', 'svc_areas', null, null,
-      jsonb_build_object('closed', v_closed, 'min_providers', p_min_providers), null);
-  end if;
-
-  return jsonb_build_object('ok', true, 'dry_run', p_dry_run, 'to_close', v_closed, 'areas', v_list);
-end $function$;
-
--- ---------------------------------------------------------------------------
--- 5) تقرير: عدد المزوّدين لكل مركز
--- ---------------------------------------------------------------------------
-create or replace function public.svc_admin_providers_per_area()
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = 'public', 'pg_temp'
-as $function$
-begin
-  perform public.svc_require_permission('places.read');
-  return coalesce((select jsonb_agg(t order by t.providers desc, t.area) from (
-    select a.id as area_id, a.name_ar as area, g.name_ar as governorate, a.is_open,
-           count(distinct p.id) filter (where p.verification_status = 'approved') as providers,
-           count(distinct p.id) filter (where p.verification_status = 'pending') as providers_pending,
-           (select count(*) from public.svc_villages v where v.area_id = a.id) as villages,
-           (select count(*) from public.svc_area_interest i where i.area_id = a.id) as interest,
-           (select count(*) from public.svc_orders o
-             where (o.area_id = a.id or o.village_id in (select v.id from public.svc_villages v where v.area_id = a.id))
-               and o.created_at > now() - interval '30 days') as orders_30d
-      from public.svc_areas a
-      join public.svc_governorates g on g.id = a.governorate_id
-      left join public.svc_providers p on p.area_id = a.id
-                                       or p.village_id in (select v.id from public.svc_villages v where v.area_id = a.id)
-     where a.kind in ('markaz','city') and not a.is_test
-     group by a.id, a.name_ar, g.name_ar, a.is_open) t), '[]'::jsonb);
-end $function$;
 
 grant execute on function public.svc_area_interest_register(uuid, text) to authenticated;
 grant execute on function public.svc_area_open_status(uuid) to anon, authenticated;
-grant execute on function public.svc_admin_area_set_open(uuid, boolean, text) to authenticated;
-grant execute on function public.svc_admin_areas_autoclose(integer, boolean) to authenticated;
-grant execute on function public.svc_admin_providers_per_area() to authenticated;
 
 commit;

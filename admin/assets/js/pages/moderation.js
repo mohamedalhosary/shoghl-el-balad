@@ -14,6 +14,43 @@ const REPORT_STATUS = {
   escalated: { label: "مُصعَّد", tone: "purple" },
 };
 
+/* تعريب أكواد البلاغات وأنواع الهدف — الباك اند بيرجع أكواد إنجليزي */
+const REASON_AR = {
+  wrong_info: "معلومة غلط",
+  wrong_price: "سعر غلط",
+  wrong_phone: "رقم تليفون غلط",
+  wrong_address: "عنوان غلط",
+  wrong_service: "خدمة غلط",
+  fake: "حساب وهمي",
+  scam: "نصب",
+  spam: "سبام",
+  abuse: "إساءة",
+  offensive: "محتوى مسيء",
+  inappropriate: "محتوى غير لائق",
+  harassment: "تحرّش",
+  duplicate: "مكرر",
+  no_show: "ماجاش",
+  late: "اتأخر",
+  quality: "جودة الشغل",
+  other: "سبب تاني",
+};
+const TARGET_AR = {
+  provider: "مزوّد",
+  user: "مستخدم",
+  resident: "عميل",
+  post: "منشور",
+  local_post: "منشور",
+  listing: "فرصة عمل",
+  job: "شغلانة",
+  job_listing: "فرصة عمل",
+  order: "طلب",
+  review: "تقييم",
+  service: "خدمة",
+  comment: "تعليق",
+};
+const reasonAr = (c) => (c ? REASON_AR[c] || String(c) : "—");
+const targetAr = (t) => (t ? TARGET_AR[t] || String(t) : "—");
+
 export default {
   title: "المراجعة والبلاغات",
   subtitle: "بلاغات المحتوى والنزاعات والتقييمات",
@@ -53,8 +90,8 @@ export default {
         title: "معالجة بلاغ",
         body: h("div", {},
           h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
-            h("div", { class: "kv" }, h("span", {}, "النوع"), h("b", {}, r.target_type || "—")),
-            h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, r.reason_code || "—")),
+            h("div", { class: "kv" }, h("span", {}, "الهدف"), h("b", {}, targetAr(r.target_type))),
+            h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, reasonAr(r.reason_code))),
             h("div", { class: "kv" }, h("span", {}, "المُبلّغ"), h("b", {}, r.reporter_name || "—")),
             h("div", { class: "kv" }, h("span", {}, "تليفون المُبلّغ"), h("b", { dir: "ltr" }, r.reporter_phone || "—")),
             h("div", { class: "kv" }, h("span", {}, "المحتوى"), h("b", { dir: "ltr" }, r.target_type ? `${r.target_type} · ${String(r.target_id || "").slice(0, 8)}` : "—")),
@@ -83,7 +120,7 @@ export default {
         body: h("div", {},
           h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
             h("div", { class: "kv" }, h("span", {}, "المُبلّغ"), h("b", {}, r.reporter_name || "—")),
-            h("div", { class: "kv" }, h("span", {}, "البلاغ"), h("b", {}, r.reason_code || "—"))),
+            h("div", { class: "kv" }, h("span", {}, "البلاغ"), h("b", {}, reasonAr(r.reason_code)))),
           field("نص الرد", body)),
         footer: [h("button", {
           class: "btn btn--primary",
@@ -105,7 +142,7 @@ export default {
         title: "تصعيد بلاغ",
         body: h("div", {},
           h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
-            h("div", { class: "kv" }, h("span", {}, "البلاغ"), h("b", {}, r.reason_code || "—")),
+            h("div", { class: "kv" }, h("span", {}, "البلاغ"), h("b", {}, reasonAr(r.reason_code))),
             h("div", { class: "kv" }, h("span", {}, "المُبلّغ"), h("b", {}, r.reporter_name || "—"))),
           field("سبب التصعيد", note)),
         footer: [h("button", {
@@ -126,15 +163,15 @@ export default {
       subtitle: "بلاغات على منشورات أو تقييمات أو مستخدمين",
       body: reports.length
         ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
-            h("thead", {}, h("tr", {}, h("th", {}, "البلاغ"), h("th", {}, "النوع"), h("th", {}, "المُبلّغ"), h("th", {}, "الحالة"), h("th", {}, "التاريخ"), h("th", {}, ""))),
+            h("thead", {}, h("tr", {}, h("th", {}, "البلاغ"), h("th", { class: "nowrap" }, "على مين"), h("th", { class: "nowrap" }, "المُبلّغ"), h("th", { class: "nowrap" }, "الحالة"), h("th", { class: "nowrap" }, "التاريخ"), h("th", {}, ""))),
             h("tbody", {}, ...reports.map((r) => h("tr", {},
-              h("td", {}, h("div", { class: "cellMain__text" }, h("b", {}, r.reason_code || "بلاغ"), h("small", {}, (r.body || "").slice(0, 45)))),
-              h("td", {}, r.target_type || "—"),
-              h("td", {}, r.reporter_name || "—"),
-              h("td", {}, pill(r.status, { [r.status]: REPORT_STATUS[r.status] || { label: r.status, tone: "gray" } })),
-              h("td", { class: "small muted" }, date(r.created_at)),
+              h("td", {}, h("div", { class: "cellMain__text" }, h("b", {}, reasonAr(r.reason_code)), h("small", {}, (r.body || "").slice(0, 45)))),
+              h("td", { class: "nowrap" }, targetAr(r.target_type)),
+              h("td", { class: "nowrap" }, r.reporter_name || "—"),
+              h("td", { class: "nowrap" }, pill(r.status, { [r.status]: REPORT_STATUS[r.status] || { label: r.status, tone: "gray" } })),
+              h("td", { class: "small muted nowrap" }, date(r.created_at)),
               h("td", {}, (r.status === "open" || r.status === "reviewing")
-                ? h("div", { class: "row", style: { gap: "6px" } },
+                ? h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap" } },
                     h("button", { class: "btn btn--primary btn--sm", onclick: () => resolveReport(r, "resolved") }, "اتحلّ"),
                     h("button", { class: "btn btn--ghost btn--sm", onclick: () => resolveReport(r, "dismissed") }, "رفض"),
                     h("button", { class: "btn btn--soft btn--sm", onclick: () => replyReport(r) }, "رد"),

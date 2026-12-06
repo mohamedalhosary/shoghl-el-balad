@@ -54,10 +54,29 @@ const EXPORTS = {
   },
 };
 
+/* كل عمود: قائمة أسماء بديلة بالترتيب + العنوان العربي.
+   svc_admin_reports بيرجع: by_category[{category,orders,gmv}]،
+   top_providers[{name,completed,rating,points}]، orders_by_month[{month,orders}] */
 const REPORT_TABLES = [
-  { key: "by_category", title: "الطلبات حسب القسم", cols: [["name_ar", "القسم"], ["orders_count", "عدد الطلبات"], ["gmv", "قيمة الأعمال"], ["commission", "العمولات"]] },
-  { key: "top_providers", title: "أكتر المزوّدين شغلًا", cols: [["name", "المزوّد"], ["jobs_count", "شغلانات"], ["gmv", "قيمة الأعمال"], ["rating_avg", "التقييم"]] },
-  { key: "orders_by_month", title: "الطلبات شهريًا", cols: [["month", "الشهر"], ["orders_count", "طلبات"], ["completed_count", "مكتملة"], ["gmv", "القيمة"]] },
+  { key: "by_category", title: "الطلبات حسب القسم", cols: [
+    [["category", "name_ar", "name"], "القسم"],
+    [["orders", "orders_count"], "عدد الطلبات"],
+    [["gmv"], "قيمة الأعمال"],
+    [["commission", "commission_total"], "العمولات"],
+  ] },
+  { key: "top_providers", title: "أكتر المزوّدين شغلًا", cols: [
+    [["name"], "المزوّد"],
+    [["completed", "jobs_count"], "شغلانات مكتملة"],
+    [["rating", "rating_avg"], "التقييم"],
+    [["points"], "النقاط"],
+    [["gmv"], "قيمة الأعمال"],
+  ] },
+  { key: "orders_by_month", title: "الطلبات شهريًا", cols: [
+    [["month"], "الشهر"],
+    [["orders", "orders_count"], "طلبات"],
+    [["completed_count", "completed"], "مكتملة"],
+    [["gmv"], "القيمة"],
+  ] },
 ];
 
 export default {
@@ -75,19 +94,26 @@ export default {
     if (finRes.status === "fulfilled") fin = finRes.value || {};
     if (repRes.status === "fulfilled") rep = repRes.value || {};
 
+    /* أسماء الحقول الحقيقية من svc_admin_finance_summary، وبديل لكل واحد */
+    const pick = (...keys) => { for (const k of keys) if (fin[k] !== undefined && fin[k] !== null) return fin[k]; return undefined; };
+
     wrap.append(h("div", { class: "kpis" },
-      kpiCard({ label: "قيمة الأعمال", value: money(fin.gmv ?? fin.total_gmv, { suffix: false }), icon: "trend", tone: "blue", foot: "إجمالي المتفق عليه" }),
-      kpiCard({ label: "العمولات المستحقة", value: money(fin.commission_due ?? fin.due, { suffix: false }), icon: "wallet", tone: "amber" }),
-      kpiCard({ label: "المحصّل", value: money(fin.commission_collected ?? fin.collected, { suffix: false }), icon: "check", tone: "green" }),
-      kpiCard({ label: "مستحقات المزوّدين", value: money(fin.provider_payable ?? fin.payouts_due, { suffix: false }), icon: "users", tone: "purple" }),
+      kpiCard({ label: "قيمة الأعمال", value: money(pick("gmv", "total_gmv"), { suffix: false }), icon: "trend", tone: "blue", foot: "إجمالي المتفق عليه" }),
+      kpiCard({ label: "العمولات المستحقة", value: money(pick("commission_pending", "commission_due", "due"), { suffix: false }), icon: "wallet", tone: "amber", foot: "لسه متحصّلتش" }),
+      kpiCard({ label: "المحصّل", value: money(pick("commission_collected", "collected"), { suffix: false }), icon: "check", tone: "green", foot: "عمولات اتخصّلت" }),
+      kpiCard({ label: "مدفوع للمزوّدين", value: money(pick("payouts_paid", "payouts_due", "provider_payable"), { suffix: false }), icon: "users", tone: "purple", foot: "تسويات اتحوّلت" }),
     ));
 
     /* ---------- جداول التقارير ---------- */
     for (const t of REPORT_TABLES) {
       const rows = asArray(rep[t.key] || [], [t.key]);
       if (!rows.length) continue;
-      const cols = t.cols.filter(([k]) => rows.some((r) => r[k] !== undefined));
-      const use = cols.length ? cols : Object.keys(rows[0]).slice(0, 5).map((k) => [k, k.replace(/_/g, " ")]);
+      const use = t.cols
+        .map(([alts, label]) => [alts.find((k) => rows.some((r) => r[k] !== undefined && r[k] !== null)), label])
+        .filter(([k]) => k);
+      if (!use.length) {
+        Object.keys(rows[0]).slice(0, 5).forEach((k) => use.push([k, k.replace(/_/g, " ")]));
+      }
       wrap.append(sectionCard({
         title: t.title,
         subtitle: `${num(rows.length)} صف`,
@@ -171,5 +197,9 @@ function fmtCell(v, label) {
     return num(v);
   }
   if (/^\d{4}-\d{2}-\d{2}T/.test(String(v))) return date(v, { withTime: /created|completed/.test(label) });
+  if (/^\d{4}-\d{2}(-\d{2})?$/.test(String(v)) && /الشهر/.test(label)) {
+    const [y, m] = String(v).split("-");
+    return new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" }).format(new Date(Number(y), Number(m) - 1, 1));
+  }
   return String(v);
 }

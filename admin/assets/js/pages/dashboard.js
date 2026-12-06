@@ -44,10 +44,10 @@ export default {
     const wrap = h("div", { class: "stack" });
 
     /* ---- مؤشرات ---- */
-    wrap.append(h("div", { class: "kpis" },
+    wrap.append(h("div", { class: "kpis kpis--4" },
       kpiCard({ label: "المستخدمون", value: num(d.users), icon: "users", tone: "blue", foot: `${num(d.residents)} عميل · ${num(d.providers)} مزوّد` }),
       kpiCard({ label: "الطلبات", value: num(d.orders), icon: "inbox", tone: "purple", foot: `${num(d.orders_open)} مفتوح دلوقتي` }),
-      kpiCard({ label: "الشغلانات", value: num(d.jobs), icon: "check", tone: "", foot: `${num(d.jobs_completed)} مكتملة` }),
+      kpiCard({ label: "الشغلانات", value: num(d.jobs), icon: "check", tone: "", foot: `${num(d.jobs_completed)} مكتملة · ${num(jobsCancelled)} ملغية` }),
       kpiCard({ label: "معدل الإتمام", value: pct(d.completion_rate || 0), icon: "trend", tone: "green", foot: "من إجمالي الشغلانات" }),
       kpiCard({ label: "حجم التعاملات", value: money(d.gmv, { suffix: false }), icon: "trend", tone: "amber", foot: "قيمة الشغلانات" }),
       kpiCard({ label: "العمولات المستحقة", value: money(d.commission_accrued, { suffix: false }), icon: "wallet", tone: "", foot: `${money(d.commission_pending, { suffix: false })} لسه معلّقة` }),
@@ -58,7 +58,6 @@ export default {
     wrap.append(h("div", { class: "kpis" },
       kpiCard({ label: "طلبات توثيق معلّقة", value: num(d.providers_pending), icon: "doc", tone: d.providers_pending ? "amber" : "green", foot: "مزوّدين بانتظار الاعتماد" }),
       kpiCard({ label: "شغلانات جارية", value: num(jobsActive), icon: "clock", tone: "blue", foot: "متفق عليها أو جاري تنفيذها" }),
-      kpiCard({ label: "شغلانات ملغية", value: num(jobsCancelled), icon: "close", tone: "", foot: "من إجمالي الشغلانات" }),
       kpiCard({ label: "شغلانات عليها نزاع", value: num(jobsDisputed), icon: "alert", tone: jobsDisputed ? "" : "green", foot: `${num(d.disputes_open)} نزاع مفتوح` }),
       kpiCard({
         label: "أخطاء التطبيق",

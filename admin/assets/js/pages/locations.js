@@ -465,9 +465,13 @@ export default {
     }
 
     wrap.append(kpiBox, seg, browseBox, viewBox);
-    renderView();
-
-    await reload();
+    try {
+      renderView();
+      await reload();
+    } catch (e) {
+      /* أي فشل لازم يبان برسالة، مفيش شاشة فاضية */
+      wrap.replaceChildren(errorState(e, () => location.reload()));
+    }
     return wrap;
   },
 };
