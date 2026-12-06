@@ -5,6 +5,8 @@ import 'data/api.dart';
 import 'theme.dart';
 import 'screens/auth.dart';
 import 'screens/home.dart';
+import 'screens/provider.dart';
+import 'app_mode.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +24,7 @@ class ShoghlApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'شغل البلد',
+      title: AppMode.title,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       locale: const Locale('ar', 'EG'),
@@ -33,7 +35,9 @@ class ShoghlApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: api.isSignedIn ? const HomeScreen() : const AuthScreen(),
+      home: api.isSignedIn
+          ? (AppMode.isProvider ? const ProviderHomeScreen() : const HomeScreen())
+          : const AuthScreen(),
     );
   }
 }

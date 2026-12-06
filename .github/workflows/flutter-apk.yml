@@ -49,27 +49,46 @@ jobs:
       - name: Analyze (non blocking)
         working-directory: app
         run: flutter analyze || true
-      - name: Build APK (mock layer)
-        working-directory: app
-        run: |
-          flutter build apk --release --build-name=0.10.1 --build-number=11
-          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-mock.apk
-      - name: Build APK (live backend)
+      - name: Build 4 APKs (client + provider, live + mock)
         working-directory: app
         env:
           SB_URL: ${{ vars.SUPABASE_URL }}
           SB_KEY: ${{ vars.SUPABASE_KEY }}
         run: |
+          set -e
+          set_id() {
+            MODE="$1"; APPID="$2"; LABEL="$3"
+            GR=$(ls android/app/build.gradle.kts 2>/dev/null || ls android/app/build.gradle)
+            sed -i -E "s/applicationId *= *\"[^\"]*\"/applicationId = \"$APPID\"/" "$GR" || true
+            sed -i -E "s/applicationId +\"[^\"]*\"/applicationId \"$APPID\"/" "$GR" || true
+            sed -i -E "s/android:label=\"[^\"]*\"/android:label=\"$LABEL\"/" android/app/src/main/AndroidManifest.xml
+            grep -E 'applicationId' "$GR" | head -2
+            grep -o 'android:label="[^"]*"' android/app/src/main/AndroidManifest.xml
+          }
+          OUT=build/app/outputs/flutter-apk
+          # 1) client mock
+          set_id client com.shoghlelbalad.client "شغل البلد"
+          flutter build apk --release --dart-define=APP_MODE=client --build-name=0.11.0 --build-number=12
+          cp $OUT/app-release.apk $OUT/client-mock.apk
+          # 2) provider mock
+          set_id provider com.shoghlelbalad.provider "شغل البلد مزود"
+          flutter build apk --release --dart-define=APP_MODE=provider --build-name=0.11.0 --build-number=12
+          cp $OUT/app-release.apk $OUT/provider-mock.apk
+          # 3+4) live builds
           if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
-            flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.10.1-live --build-number=11
-            cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/shoghl-live.apk
+            set_id client com.shoghlelbalad.client "شغل البلد"
+            flutter build apk --release --dart-define=APP_MODE=client --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.11.0-live --build-number=12
+            cp $OUT/app-release.apk $OUT/client-live.apk
+            set_id provider com.shoghlelbalad.provider "شغل البلد مزود"
+            flutter build apk --release --dart-define=APP_MODE=provider --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.11.0-live --build-number=12
+            cp $OUT/app-release.apk $OUT/provider-live.apk
           else
-            echo "Supabase vars not set — skipping live build"
+            echo "Supabase vars not set — skipping live builds"
           fi
       - name: Verify APK permissions
         working-directory: app
         run: |
-          for f in build/app/outputs/flutter-apk/shoghl-*.apk; do
+          for f in build/app/outputs/flutter-apk/client-*.apk build/app/outputs/flutter-apk/provider-*.apk; do
             n=$(python3 -c "import sys,zipfile;d=zipfile.ZipFile(sys.argv[1]).read('AndroidManifest.xml');print(d.decode('utf-16-le','ignore').count('android.permission.INTERNET'))" "$f")
             echo "$f INTERNET=$n"
             test "$n" -ge 1 || exit 1

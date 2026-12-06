@@ -73,6 +73,7 @@ abstract class Api {
   Future<void> signUp(String name, String phone, String password);
   Future<void> signOut();
   bool get isSignedIn;
+  String? get userId;
   String? get userName;
   String? get userPhone;
 
@@ -194,6 +195,7 @@ class MockApi implements Api {
   @override
   bool get isSignedIn => _phone != null;
   @override
+  String? get userId => 'me';
   String? get userName => _name;
   @override
   String? get userPhone => _phone;
@@ -566,6 +568,7 @@ class SupabaseApi implements Api {
   @override
   bool get isSignedIn => _c.auth.currentSession != null;
   @override
+  String? get userId => _c.auth.currentUser?.id;
   String? get userName => _c.auth.currentUser?.userMetadata?['full_name'] as String?;
   @override
   String? get userPhone => _c.auth.currentUser?.phone ?? _c.auth.currentUser?.email;

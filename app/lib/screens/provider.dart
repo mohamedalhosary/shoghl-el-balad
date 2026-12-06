@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
+import 'chat.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 
@@ -251,6 +252,18 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
                 OutlinedButton(
                   onPressed: () => _jobDetail(j),
                   child: const Text('التفاصيل'),
+                ),
+                OutlinedButton(
+                  onPressed: () {
+                    final oid = (j['order_id'] ?? '') as String;
+                    if (oid.isEmpty) return;
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => ChatSheet(orderId: oid, title: 'محادثة ${j['resident_name'] ?? 'العميل'}'),
+                    );
+                  },
+                  child: const Text('المحادثة'),
                 ),
                 if ((j['status'] ?? '') == 'completed')
                   OutlinedButton(
