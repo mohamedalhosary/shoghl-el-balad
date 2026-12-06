@@ -171,7 +171,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.navy)),
                   const SizedBox(height: 4),
                   const Text(
-                      'صنايعي بلدك على بعد ضغطة',
+                      AppMode.tagline,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: AppColors.navy,

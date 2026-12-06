@@ -4,5 +4,8 @@ class AppMode {
   static const String title = 'شغل البلد';
 
   /// نص الإصدار اللي يظهر في شاشة الحساب.
+  /// شعار التطبيق — مكان واحد بس، بيتغيّر من هنا.
+  static const String tagline = 'هنا تلاقي شغل... أو تلاقي اللي يعمله';
+
   static const String version = '0.20.0';
 }

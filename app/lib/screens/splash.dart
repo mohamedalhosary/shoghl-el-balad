@@ -7,7 +7,6 @@ import '../app_mode.dart';
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
-  static const tagline = 'صنايعي بلدك على بعد ضغطة';
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +42,7 @@ class SplashScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1.2)),
                 const SizedBox(height: 10),
-                const Text(tagline,
+                const Text(AppMode.tagline,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Color(0xFFFFD9C9), fontSize: 16.5, fontWeight: FontWeight.w700, height: 1.5)),
                 const SizedBox(height: 30),
