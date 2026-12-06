@@ -54,6 +54,16 @@ abstract class Api {
   // ---- وضع المزوّد ----
   Future<List<Map<String, dynamic>>> providerOrders();
   Future<List<Map<String, dynamic>>> providerEarnings();
+
+  // ---- لوحة الإدارة ----
+  Future<Map<String, dynamic>> adminOverview();
+  Future<List<Map<String, dynamic>>> adminProviders({String status});
+  Future<void> adminProviderReview(String providerId, String status, {String? note});
+  Future<List<Map<String, dynamic>>> adminOrders();
+  Future<Map<String, dynamic>> adminSettings();
+  Future<void> adminSettingsSet(Map<String, dynamic> patch);
+  Future<List<Map<String, dynamic>>> adminCategories();
+  Future<void> adminCategorySave(String categoryId, String status);
 }
 
 class MockApi implements Api {
@@ -312,6 +322,52 @@ class MockApi implements Api {
         {'receipt_no': 'R261205-0007', 'amount': 250, 'commission_rate': 0.07, 'commission_amount': 17.50,
          'net': 232.50, 'issued_at': DateTime.now().toIso8601String()},
       ];
+
+  @override
+  Future<Map<String, dynamic>> adminOverview() async => {
+        'providers_pending': 2,
+        'providers_approved': 12,
+        'orders_open': 3,
+        'orders_completed': 41,
+        'users_total': 128,
+        'receipts_issued': 41,
+        'receipts_total_amount': 8420,
+        'commission_month': 589.4,
+      };
+
+  @override
+  Future<List<Map<String, dynamic>>> adminProviders({String status = 'pending'}) async => [
+        {'id': 'ap1', 'name': 'أسطى سيد', 'service': 'كهرباء', 'village': 'أم عجرم', 'status': 'pending', 'needs_license': false},
+        {'id': 'ap2', 'name': 'أسطى كريم', 'service': 'بلاط', 'village': 'عرب درويش', 'status': 'pending', 'needs_license': false},
+      ];
+
+  @override
+  Future<void> adminProviderReview(String providerId, String status, {String? note}) async {}
+
+  @override
+  Future<List<Map<String, dynamic>>> adminOrders() async => [
+        {'code': '#1048', 'service': 'سباكة', 'status': 'completed', 'agreed_price': 180},
+        {'code': '#1049', 'service': 'نقل أثاث', 'status': 'agreed', 'agreed_price': 250},
+      ];
+
+  @override
+  Future<Map<String, dynamic>> adminSettings() async => {
+        'commission_rate': 0.07,
+        'commission_rate_after': 0.10,
+        'min_order_amount': 150,
+        'hide_test_data': false,
+      };
+
+  @override
+  Future<void> adminSettingsSet(Map<String, dynamic> patch) async {}
+
+  @override
+  Future<List<Map<String, dynamic>>> adminCategories() async => categories
+      .map((c) => {'id': c['id'], 'name': c['name'], 'status': c['status']})
+      .toList();
+
+  @override
+  Future<void> adminCategorySave(String categoryId, String status) async {}
 }
 
 class SupabaseApi implements Api {
@@ -443,6 +499,38 @@ class SupabaseApi implements Api {
       final commission = (r['commission_amount'] as num?) ?? 0;
       return {...r, 'net': amount - commission};
     }).toList();
+  }
+
+  @override
+  Future<Map<String, dynamic>> adminOverview() async => _json(await _c.rpc('svc_admin_overview'));
+
+  @override
+  Future<List<Map<String, dynamic>>> adminProviders({String status = 'pending'}) async =>
+      _list(await _c.rpc('svc_admin_providers', params: {'p_status': status, 'p_limit': 100}));
+
+  @override
+  Future<void> adminProviderReview(String providerId, String status, {String? note}) async {
+    await _c.rpc('svc_admin_provider_review', params: {'p_provider': providerId, 'p_status': status, 'p_note': note});
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> adminOrders() async =>
+      _list(await _c.rpc('svc_admin_orders', params: {'p_limit': 100}));
+
+  @override
+  Future<Map<String, dynamic>> adminSettings() async => _json(await _c.rpc('svc_admin_settings_get'));
+
+  @override
+  Future<void> adminSettingsSet(Map<String, dynamic> patch) async {
+    await _c.rpc('svc_admin_settings_set', params: {'p': patch});
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> adminCategories() async => _list(await _c.rpc('svc_catalog'));
+
+  @override
+  Future<void> adminCategorySave(String categoryId, String status) async {
+    await _c.rpc('svc_admin_category_save', params: {'p_id': categoryId, 'p': {'status': status}});
   }
 }
 

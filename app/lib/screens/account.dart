@@ -3,6 +3,7 @@ import '../data/api.dart';
 import '../theme.dart';
 import 'auth.dart';
 import 'provider.dart';
+import 'admin.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -58,6 +59,9 @@ class AccountScreen extends StatelessWidget {
           }),
           _tile(context, Icons.storefront_outlined, 'وضع المزوّد', () {
             Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderHomeScreen()));
+          }),
+          _tile(context, Icons.admin_panel_settings_outlined, 'لوحة الإدارة', () {
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen()));
           }),
           const SizedBox(height: 20),
           FilledButton(
