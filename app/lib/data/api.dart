@@ -702,6 +702,15 @@ class SupabaseApi implements Api {
 
   Map<String, dynamic> _json(dynamic v) => (v as Map).cast<String, dynamic>();
 
+  /// رقم السعر من غير كسر عشري: 330.0 -> 330 و 330.50 -> 330.5
+  static String _priceNum(dynamic v) {
+    if (v is num) {
+      final d = v.toDouble();
+      return d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toString();
+    }
+    return '$v';
+  }
+
   /// توحيد شكل صف الطلب
   Map<String, dynamic> _normOrder(Map<String, dynamic> r) => {
         ...r,
@@ -1028,8 +1037,11 @@ class SupabaseApi implements Api {
         .map((e) => (e as Map).cast<String, dynamic>())
         .map((s) => {
               ...s,
-              'price': s['price_min'] == null ? 'حسب الشغل' : 'من ${s['price_min']} ج',
-              'note': s['price_max'] == null ? '' : 'لحد ${s['price_max']} ج',
+              'price': s['price_min'] == null ? 'حسب الشغل' : 'يبدأ من ${_priceNum(s['price_min'])} ج',
+              // السقف مش بنكتبه في سطر منفصل بكلمة «حد» — لو موجود بنضيفه جوه نفس السطر.
+              'note': s['price_max'] == null
+                  ? ''
+                  : 'لحد ${_priceNum(s['price_max'])} ج من غير التزام',
             })
         .toList();
     final revs = ((raw['reviews'] as List?) ?? const [])

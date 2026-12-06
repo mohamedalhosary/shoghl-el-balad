@@ -267,9 +267,12 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                         ],
                       ),
                     )),
-                const SizedBox(height: 12),
-                const Text('آخر تقييم', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
+                // قسم التقييمات بيظهر بس لو فيه تقييم فعلي — مفيش عنوان فاضي.
+                if (reviews.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text('آخر تقييم', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                ],
                 ...reviews.map((r) => Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.all(14),
@@ -299,18 +302,22 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
       // SafeArea عشان شريط تنقل النظام ما يغطّيش الزرار السفلي.
       bottomSheet: SafeArea(
         top: false,
+        minimum: const EdgeInsets.only(bottom: 8),
         child: Container(
           color: AppColors.paper,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-          child: Row(
-          children: [
-            Flexible(
-              child: Text(providerPriceLabel(p),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          // السعر في سطر لوحده فوق الزرار — مش جنبه، عشان الزرار مايتقطعش.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(providerPriceLabel(p),
+                  textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.gray, fontSize: 11, fontWeight: FontWeight.w700)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 48,
+                child: FilledButton(
                 onPressed: services.isEmpty
                     ? null
                     : () => Navigator.of(context).push(MaterialPageRoute(
@@ -322,10 +329,10 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                             serviceName: services.first['name'] as String? ?? (p['service'] as String? ?? ''),
                           ),
                         )),
-                child: Text(services.isEmpty ? 'مفيش خدمة محددة' : 'اطلب دلوقتي'),
+                  child: Text(services.isEmpty ? 'مفيش خدمة محددة' : 'اطلب دلوقتي'),
+                ),
               ),
-            ),
-          ],
+            ],
           ),
         ),
       ),
