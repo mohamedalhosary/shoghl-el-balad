@@ -174,8 +174,9 @@ as $function$
 declare
   uid uuid := auth.uid();
 begin
+  -- الشكل ثابت: array دايماً. من غير تسجيل دخول = array فاضية (مش object)
   if uid is null then
-    return jsonb_build_object('ok', false, 'error', 'not_authenticated');
+    return '[]'::jsonb;
   end if;
   return coalesce((select jsonb_agg(t order by t.created_at desc) from (
     select s.id, s.kind, s.name, s.status, s.note, s.review_reason, s.created_at, s.reviewed_at,
