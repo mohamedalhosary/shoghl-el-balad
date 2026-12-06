@@ -22,16 +22,17 @@ function rangeParams(key) {
 /* نسبة: بتقبل 0..1 أو 0..100 زي ما السيرفر بيرجّع */
 const rate = (v) => (v === null || v === undefined ? "—" : pct(Number(v) <= 1 ? Number(v) * 100 : Number(v)));
 const n = (v) => (v === null || v === undefined ? "—" : num(v));
+const pa = {};
 const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
 
 function topList(title, items, nameKeys) {
   const arr = Array.isArray(items) ? items : [];
   if (!arr.length) return sectionCard({ title, body: h("div", { class: "card__body" }, emptyState({ title: "مفيش بيانات في الفترة دي" })) });
-  const max = Math.max(...arr.map((x) => Number(pick(x, "count", "total", "requests", "orders") || 0)), 1);
+  const max = Math.max(...arr.map((x) => Number(pick(x, "count", "total", "requests", "orders", "providers") || 0)), 1);
   return sectionCard({ title, body: h("div", { class: "card__body stack", style: { gap: "8px" } },
     ...arr.map((x) => {
       const name = pick(x, ...nameKeys) || "—";
-      const c = Number(pick(x, "count", "total", "requests", "orders") || 0);
+      const c = Number(pick(x, "count", "total", "requests", "orders", "providers") || 0);
       return h("div", {},
         h("div", { class: "row", style: { justifyContent: "space-between" } }, h("span", {}, String(name)), h("b", {}, num(c))),
         h("div", { style: { height: "6px", background: "#eef0f5", borderRadius: "6px" } },
@@ -70,17 +71,24 @@ export default {
           kpiCard({ label: "معدل النزاعات", value: rate(pick(ds, "dispute_rate", "rate")), icon: "shield", tone: "red" }),
           kpiCard({ label: "متوسط زمن أول عرض (دقيقة)", value: n(pick(tm, "avg_first_offer_minutes", "first_offer_minutes")), icon: "clock", tone: "" }),
           kpiCard({ label: "متوسط الإتمام (ساعة)", value: n(pick(tm, "avg_completion_hours", "completion_hours")), icon: "clock", tone: "" })),
+        sectionCard({ title: "المستخدمون والمزوّدون", body: h("div", { class: "kpis", style: { padding: "12px" } },
+          kpiCard({ label: "عملاء", value: n(u.customers), icon: "users", tone: "blue", foot: `جدد في الفترة: ${n(u.new_customers)}` }),
+          kpiCard({ label: "مزوّدون", value: n(u.providers), icon: "users", tone: "purple", foot: `جدد في الفترة: ${n(u.new_providers)}` }),
+          kpiCard({ label: "مزوّدون موثّقون", value: n(u.providers_verified), icon: "check", tone: "green" }),
+          kpiCard({ label: "مزوّدون نشطون", value: n((d.provider_activity || {}).active_providers), icon: "users", tone: "", foot: `بشغلانات: ${n((d.provider_activity || {}).providers_with_jobs)}` }),
+          kpiCard({ label: "شغلانات مكتملة", value: n(jb.completed), icon: "check", tone: "green", foot: `ملغية: ${n(jb.cancelled)}` }),
+          kpiCard({ label: "نزاعات مفتوحة الآن", value: n(ds.open_now), icon: "shield", tone: "red", foot: `إجمالي: ${n(ds.total)}` })) }),
         sectionCard({ title: "المال", subtitle: "كل رقم من السيرفر، من غير حساب في الشاشة", body: h("div", { class: "kpis", style: { padding: "12px" } },
-          kpiCard({ label: "المحصّل فعليًا", value: money(pick(mn, "collected", "collected_amount"), { suffix: false }), icon: "wallet", tone: "green" }),
-          kpiCard({ label: "العمولة المحتسبة", value: money(pick(mn, "commission_calculated", "commission_total"), { suffix: false, decimals: 2 }), icon: "wallet", tone: "" }),
+          kpiCard({ label: "المحصّل فعليًا", value: money(pick(mn, "collected_service_value", "collected", "collected_amount"), { suffix: false }), icon: "wallet", tone: "green" }),
+          kpiCard({ label: "العمولة المحتسبة", value: money(pick(mn, "commission_charged", "commission_calculated"), { suffix: false, decimals: 2 }), icon: "wallet", tone: "" }),
           kpiCard({ label: "العمولة المستحقة", value: money(pick(mn, "commission_due"), { suffix: false, decimals: 2 }), icon: "clock", tone: "amber" }),
           kpiCard({ label: "العمولة المسوّاة", value: money(pick(mn, "commission_settled"), { suffix: false, decimals: 2 }), icon: "check", tone: "green" }),
-          kpiCard({ label: "المتبقية", value: money(pick(mn, "commission_remaining", "commission_outstanding"), { suffix: false, decimals: 2 }), icon: "clock", tone: "blue" }),
-          kpiCard({ label: "الموقوفة", value: money(pick(mn, "commission_held", "commission_on_hold"), { suffix: false, decimals: 2 }), icon: "shield", tone: "gray" }),
-          kpiCard({ label: "نسبة العمولة", value: rate(pick(mn, "commission_rate")), icon: "chart", tone: "" })) }),
+          kpiCard({ label: "المتبقية", value: money(pick(mn, "commission_outstanding", "commission_remaining"), { suffix: false, decimals: 2 }), icon: "clock", tone: "blue" }),
+          kpiCard({ label: "المعفاة", value: money(pick(mn, "commission_waived", "commission_held"), { suffix: false, decimals: 2 }), icon: "shield", tone: "gray" }),
+          kpiCard({ label: "نسبة العمولة", value: rate(pick(mn, "commission_rate_now", "commission_rate")), icon: "chart", tone: "" })) }),
         h("div", { class: "grid grid--2" },
-          topList("أعلى الأقسام طلبًا", rq.top_categories, ["name_ar", "name", "category"]),
-          topList("أعلى الأماكن طلبًا", rq.top_places || rq.top_villages, ["name_ar", "name", "village", "place"])),
+          topList("أعلى الأقسام طلبًا", rq.by_category || rq.top_categories, ["category", "name_ar", "name"]),
+          topList("أعلى الأماكن طلبًا", rq.by_place || rq.top_places, ["place", "name_ar", "name", "village"])),
         topList("الطلبات حسب الحالة", statusRows, ["name", "status"]),
         topList("المزوّدون النشطون حسب المنطقة", d.providers_by_area, ["name_ar", "area", "name", "village"]));
     }

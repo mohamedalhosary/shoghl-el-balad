@@ -1,95 +1,84 @@
-/* سياسة الاحتفاظ: قراءة السياسة + معاينة الأعداد فقط. التنفيذ الفعلي معطّل. */
+/* سياسة الاحتفاظ: قراءة السياسة (جدول svc_retention_policy) + معاينة الأعداد فقط. التنفيذ الفعلي معطّل. */
 import { RPCS } from "../config.js";
-import { rpc } from "../lib/api.js";
+import { rpc, select } from "../lib/api.js";
 import { h, toast, errorState, emptyState, pill } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { num } from "../lib/format.js";
 import { can } from "../lib/me.js";
 
-const LABELS = {
-  retention_enabled: "تفعيل الاحتفاظ",
-  retention_days: "مدة الاحتفاظ (يوم)",
-  notifications: "الإشعارات", audit: "سجل التدقيق", chat: "رسائل المحادثة",
-  messages: "الرسائل", logs: "السجلات", sessions: "الجلسات", reports: "البلاغات",
-  orders: "الطلبات", docs: "المستندات", receipts: "الإيصالات",
+const ACTIONS = {
+  delete_rows: { label: "مسح الصفوف", tone: "red" },
+  delete_files: { label: "مسح الملفات", tone: "red" },
+  anonymize: { label: "إخفاء الهوية", tone: "amber" },
+  keep: { label: "احتفاظ دائم", tone: "green" },
 };
-const lab = (k) => LABELS[k] || String(k).replace(/_/g, " ");
-
-function kvRows(obj) {
-  const rows = [];
-  const walk = (o, prefix) => {
-    for (const [k, v] of Object.entries(o || {})) {
-      const name = prefix ? `${prefix} · ${lab(k)}` : lab(k);
-      if (v && typeof v === "object" && !Array.isArray(v)) walk(v, name);
-      else rows.push([name, v]);
-    }
-  };
-  walk(obj, "");
-  return rows;
-}
-
-function show(v) {
-  if (v === true) return "نعم";
-  if (v === false) return "لأ";
-  if (v === null || v === undefined || v === "") return "—";
-  if (typeof v === "number") return num(v);
-  if (Array.isArray(v)) return v.join("، ");
-  return String(v);
-}
-
-function table(rows, head) {
-  if (!rows.length) return h("div", { class: "card__body" }, emptyState({ title: "مفيش بيانات" }));
-  return h("div", { class: "tableWrap" }, h("table", { class: "table" },
-    h("thead", {}, h("tr", {}, h("th", {}, head[0]), h("th", {}, head[1]))),
-    h("tbody", {}, ...rows.map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", { class: "num" }, show(v)))))));
-}
+const actionPill = (a) => pill(a, { [a]: ACTIONS[a] || { label: a || "—", tone: "gray" } });
+const months = (m) => (Number(m) > 0 ? `${num(m)} شهر` : "دائم");
 
 export default {
   title: "سياسة الاحتفاظ",
-  subtitle: "مدد الاحتفاظ بالبيانات ومعاينة اللي هيتأثر (أعداد بس)",
+  subtitle: "مدد الاحتفاظ بالبيانات ومعاينة اللي هيتأثر (أعداد بس، من غير تنفيذ)",
   async render() {
-    let policy = null, preview = null;
+    let rows = [], preview = null;
     try {
-      [policy, preview] = await Promise.all([
-        rpc(RPCS.retentionPolicy, {}),
-        rpc(RPCS.retentionPreview, {}).catch((e) => ({ __error: e.message })),
+      const res = await Promise.all([
+        select("svc_retention_policy", { order: "code.asc" }),
+        rpc(RPCS.retentionPreview, {}),
       ]);
+      rows = Array.isArray(res[0]) ? res[0] : (res[0]?.data || res[0]?.rows || []);
+      preview = res[1];
     } catch (e) { return errorState(e, () => location.reload()); }
 
     const canWrite = can("settings.write");
-    const enabled = !!(policy?.retention_enabled ?? policy?.enabled);
-    const previewBox = h("div", {});
-    const drawPreview = (data) => {
-      previewBox.replaceChildren(data?.__error
-        ? h("div", { class: "note" }, data.__error)
-        : table(kvRows(data), ["البند", "العدد"]));
+    const box = h("div", {});
+    const kpiBox = h("div", { class: "kpis" });
+    let data = preview;
+
+    const affected = () => {
+      const m = {};
+      for (const it of (data?.items || [])) m[it.code] = it.would_affect;
+      return m;
     };
-    drawPreview(preview);
+
+    function draw() {
+      const aff = affected();
+      const enabled = !!data?.retention_enabled;
+      kpiBox.replaceChildren(
+        kpiCard({ label: "سويتش التنفيذ", value: enabled ? "مفتوح" : "مقفول", icon: "shield", tone: enabled ? "green" : "amber", foot: "retention_enabled" }),
+        kpiCard({ label: "هيتأثر لو اتنفّذ", value: num(data?.total_would_affect ?? 0), icon: "chart", tone: "blue", foot: data?.dry_run === false ? "" : "معاينة فقط" }),
+        kpiCard({ label: "صلاحية المعاينة", value: canWrite ? "متاحة" : "غير متاحة", icon: "check", tone: canWrite ? "green" : "gray", foot: "settings.write" }));
+      if (!rows.length) { box.replaceChildren(emptyState({ title: "مفيش قواعد احتفاظ" })); return; }
+      box.replaceChildren(h("div", { class: "tableWrap" }, h("table", { class: "table" },
+        h("thead", {}, h("tr", {}, ...["نوع البيانات", "الجدول/المخزن", "الإجراء", "المدة", "مفعّلة", "هيتأثر", "ملاحظات"].map((t) => h("th", {}, t)))),
+        h("tbody", {}, ...rows.map((r) => h("tr", {},
+          h("td", {}, h("b", {}, r.data_class || r.code)),
+          h("td", { dir: "ltr", class: "small muted" }, r.target || "—"),
+          h("td", {}, actionPill(r.action)),
+          h("td", {}, months(r.months)),
+          h("td", {}, r.enabled ? "نعم" : "لأ"),
+          h("td", { class: "num" }, aff[r.code] === undefined ? "—" : num(aff[r.code])),
+          h("td", { class: "small muted" }, r.notes || "")))))));
+    }
+    draw();
 
     const dryBtn = h("button", { class: "btn btn--primary btn--sm", onclick: async () => {
       dryBtn.setAttribute("disabled", "disabled"); dryBtn.textContent = "بيحسب…";
       try {
-        const r = await rpc(RPCS.retentionRun, { p_dry: true });
-        drawPreview(r);
+        data = await rpc(RPCS.retentionRun, { p_dry_run: true });
+        draw();
         toast("المعاينة تمت — مفيش حاجة اتمسحت", "ok");
       } catch (e) { toast(e.message, "error", 7000); }
       dryBtn.removeAttribute("disabled"); dryBtn.textContent = "معاينة";
     } }, "معاينة");
     if (!canWrite) dryBtn.setAttribute("disabled", "disabled");
+    const runBtn = h("button", { class: "btn btn--danger btn--sm", disabled: "disabled", title: "السويتش retention_enabled مقفول" }, "تنفيذ فعلي");
 
-    const runBtn = h("button", { class: "btn btn--danger btn--sm", disabled: "disabled", title: enabled ? "التنفيذ الفعلي متاح من الباك اند بس" : "السويتش retention_enabled مقفول" }, "تنفيذ فعلي");
-
-    return h("div", { class: "stack" },
-      h("div", { class: "kpis" },
-        kpiCard({ label: "سويتش الاحتفاظ", value: enabled ? "مفتوح" : "مقفول", icon: "shield", tone: enabled ? "green" : "amber", foot: "retention_enabled" }),
-        kpiCard({ label: "صلاحية التنفيذ", value: canWrite ? "متاحة" : "غير متاحة", icon: "check", tone: canWrite ? "green" : "gray", foot: "settings.write" })),
-      sectionCard({ title: "السياسة الحالية", subtitle: "للقراءة فقط", body: table(kvRows(policy), ["الإعداد", "القيمة"]) }),
+    return h("div", { class: "stack" }, kpiBox,
       sectionCard({
-        title: "المعاينة",
-        subtitle: "أعداد السجلات اللي ينطبق عليها الاحتفاظ. الزرار ده مش بيمسح حاجة.",
+        title: "القواعد",
+        subtitle: "«معاينة» بتحسب الأعداد بس ومش بتمسح حاجة. التنفيذ الفعلي معطّل لحد ما الباك اند يفتح السويتش.",
         actions: [dryBtn, runBtn],
-        body: h("div", {}, previewBox,
-          !enabled ? h("div", { class: "note", style: { margin: "12px" } }, "التنفيذ الفعلي معطّل لأن سويتش الاحتفاظ مقفول. فتحه قرار من الباك اند.") : null),
+        body: box,
       }));
   },
 };
