@@ -76,9 +76,17 @@ abstract class Api {
     num? estimate,
     List<String> targets,
     String mode,
+    DateTime? scheduledAt,
+    List<String> photos,
   });
   Future<List<Map<String, dynamic>>> myOrders({String role});
   Future<Map<String, dynamic>> orderDetail(String orderId);
+  Future<List<Map<String, dynamic>>> catalogFull();
+  Future<List<Map<String, dynamic>>> orderMedia(String orderId);
+  Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes});
+  Future<List<Map<String, dynamic>>> localFeed({String? kind});
+  Future<Map<String, dynamic>> jobDetail(String jobId);
+  Future<List<Map<String, dynamic>>> myPayouts();
   Future<void> submitQuote(String orderId, num price, {String? note, int? eta});
   Future<void> counterOffer(String quoteId, num price, {String? body});
   Future<void> respondCounter(String quoteId, String action, {num? price});
@@ -241,6 +249,8 @@ class MockApi implements Api {
     num? estimate,
     List<String> targets = const [],
     String mode = 'quotes',
+    DateTime? scheduledAt,
+    List<String> photos = const [],
   }) async {
     if (estimate != null && estimate < 150) throw ApiException('أقل مبلغ للطلب 150 ج.');
     final svc = services.firstWhere((s) => s['id'] == serviceId, orElse: () => services.first);
@@ -405,6 +415,24 @@ class MockApi implements Api {
 
   @override
   Future<void> adminCategorySave(String categoryId, String status) async {}
+
+  @override
+  Future<List<Map<String, dynamic>>> catalogFull() async => categories;
+
+  @override
+  Future<List<Map<String, dynamic>>> orderMedia(String orderId) async => const [];
+
+  @override
+  Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes}) async {}
+
+  @override
+  Future<List<Map<String, dynamic>>> localFeed({String? kind}) async => const [];
+
+  @override
+  Future<Map<String, dynamic>> jobDetail(String jobId) async => const {};
+
+  @override
+  Future<List<Map<String, dynamic>>> myPayouts() async => const [];
 }
 
 class SupabaseApi implements Api {
@@ -532,11 +560,14 @@ class SupabaseApi implements Api {
     num? estimate,
     List<String> targets = const [],
     String mode = 'quotes',
+    DateTime? scheduledAt,
+    List<String> photos = const [],
   }) async =>
       _json(await _c.rpc('svc_create_order', params: {
         'p_service': serviceId, 'p_description': description, 'p_village': villageId,
         'p_address': address, 'p_estimate': estimate, 'p_targets': targets,
-        'p_mode': mode, 'p_photos': <String>[],
+        'p_mode': mode, 'p_photos': photos,
+        'p_scheduled': scheduledAt?.toUtc().toIso8601String(),
       }));
 
   @override
@@ -626,6 +657,49 @@ class SupabaseApi implements Api {
   @override
   Future<void> adminCategorySave(String categoryId, String status) async {
     await _c.rpc('svc_admin_category_save', params: {'p_id': categoryId, 'p': {'status': status}});
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> catalogFull() async {
+    final raw = await _c.rpc('svc_catalog_full', params: {'p_include_inactive': false});
+    if (raw is List) return _list(raw);
+    if (raw is Map && raw['categories'] is List) return _list(raw['categories']);
+    return const [];
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> orderMedia(String orderId) async {
+    final raw = await _c.rpc('svc_order_media_list', params: {'p_order': orderId});
+    if (raw is List) return _list(raw);
+    if (raw is Map && raw['media'] is List) return _list(raw['media']);
+    return const [];
+  }
+
+  @override
+  Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes}) async {
+    await _c.rpc('svc_order_media_add', params: {
+      'p_order': orderId, 'p_path': path, 'p_mime': mime, 'p_bytes': bytes,
+    });
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> localFeed({String? kind}) async {
+    final raw = await _c.rpc('svc_local_feed', params: {'p_kind': kind, 'p_limit': 20, 'p_offset': 0});
+    if (raw is List) return _list(raw);
+    if (raw is Map && raw['posts'] is List) return _list(raw['posts']);
+    return const [];
+  }
+
+  @override
+  Future<Map<String, dynamic>> jobDetail(String jobId) async =>
+      _json(await _c.rpc('svc_job_detail', params: {'p_job': jobId}));
+
+  @override
+  Future<List<Map<String, dynamic>>> myPayouts() async {
+    final raw = await _c.rpc('svc_my_payouts', params: {'p_limit': 50});
+    if (raw is List) return _list(raw);
+    if (raw is Map && raw['payouts'] is List) return _list(raw['payouts']);
+    return const [];
   }
 }
 
