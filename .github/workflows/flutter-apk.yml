@@ -43,6 +43,13 @@ jobs:
             printf '\nandroid {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n' >> android/app/build.gradle
             tail -8 android/app/build.gradle
           fi
+      - name: Read version from pubspec
+        id: ver
+        run: |
+          V=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+          echo "VERSION=${V%%+*}" >> "$GITHUB_ENV"
+          echo "BUILD_NO=${V##*+}" >> "$GITHUB_ENV"
+
       - name: Pub get
         working-directory: app
         run: flutter pub get
@@ -64,11 +71,11 @@ jobs:
           grep -o 'android:label="[^"]*"' android/app/src/main/AndroidManifest.xml
           OUT=build/app/outputs/flutter-apk
           # 1) نسخة بدون سيرفر (تجربة سريعة)
-          flutter build apk --release --build-name=0.14.0 --build-number=15
+          flutter build apk --release --build-name=$(VERSION) --build-number=$(BUILD_NO)
           cp $OUT/app-release.apk $OUT/app-mock.apk
           # 2) نسخة متصلة بالسيرفر الحقيقي
           if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
-            flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=0.14.0-live --build-number=15
+            flutter build apk --release --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY --build-name=$(VERSION)-live --build-number=$(BUILD_NO)
             cp $OUT/app-release.apk $OUT/app-live.apk
           else
             echo "Supabase vars not set — skipping live build"

@@ -526,14 +526,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String get _statusAr {
     switch (_order['status']) {
-      case 'sent': return 'مستني عروض';
-      case 'quoted': return 'وصل عروض';
-      case 'agreed': return 'اتفقنا على السعر';
-      case 'on_way': return 'المزوّد في الطريق';
-      case 'started': return 'الشغل بدأ';
-      case 'provider_done': return 'المزوّد خلّص';
-      case 'completed': return 'تم الإتمام';
+      case 'sent': return 'منشور — مستني عروض';
+      case 'quoted': return 'وصلت عروض';
+      case 'agreed': return 'تم قبول العرض';
+      case 'on_way': return 'قيد التنفيذ — المزوّد في الطريق';
+      case 'started': return 'قيد التنفيذ';
+      case 'provider_done': return 'مستني تأكيدك للإتمام';
+      case 'completed': return 'مكتمل';
       case 'cancelled': return 'ملغي';
+      case 'disputed': return 'عليه نزاع';
       default: return '${_order['status']}';
     }
   }
