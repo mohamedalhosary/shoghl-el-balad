@@ -143,9 +143,8 @@ class _AssistantSheetState extends State<AssistantSheet> {
       } else {
         // لو الطلب فشل مش بنخصمه من الحد
         if (_used > 0) _used--;
+        // التفاصيل التقنية بتروح للّوج بس (debugPrint فوق) — المستخدم يشوف رسالة عربية.
         _add(_explain(e), false);
-        // نص الخطأ الحقيقي ظاهر دايمًا تحت الرسالة بخط صغير لحد ما نثبّت المساعد
-        _add('تفاصيل فنية: ${e.runtimeType}: $e', false, tech: true);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

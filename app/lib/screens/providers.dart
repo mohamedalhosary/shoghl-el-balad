@@ -288,10 +288,13 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
           ),
         ],
       ),
-      bottomSheet: Container(
-        color: AppColors.paper,
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-        child: Row(
+      // SafeArea عشان شريط تنقل النظام ما يغطّيش الزرار السفلي.
+      bottomSheet: SafeArea(
+        top: false,
+        child: Container(
+          color: AppColors.paper,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+          child: Row(
           children: [
             if (minPrice != null)
               Column(
@@ -320,6 +323,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
