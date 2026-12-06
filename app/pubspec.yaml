@@ -11,7 +11,6 @@ dependencies:
     sdk: flutter
   google_fonts: ^6.2.1
   supabase_flutter: ^2.8.0
-  intl: ^0.19.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
