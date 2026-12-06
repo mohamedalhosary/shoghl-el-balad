@@ -5,8 +5,15 @@ import '../theme.dart';
 class CreateOrderScreen extends StatefulWidget {
   final String providerId;
   final String providerName;
+  final String serviceId;
   final String serviceName;
-  const CreateOrderScreen({super.key, required this.providerId, required this.providerName, required this.serviceName});
+  const CreateOrderScreen({
+    super.key,
+    required this.providerId,
+    required this.providerName,
+    required this.serviceId,
+    required this.serviceName,
+  });
   @override
   State<CreateOrderScreen> createState() => _CreateOrderScreenState();
 }
@@ -22,7 +29,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     setState(() { _busy = true; _error = null; });
     try {
       final o = await api.createOrder(
-        serviceId: 's1',
+        serviceId: widget.serviceId,
         description: _desc.text,
         address: _addr.text,
         estimate: num.tryParse(_est.text),

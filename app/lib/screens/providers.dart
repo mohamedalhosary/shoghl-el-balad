@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
+import '../ui/states.dart';
 import 'orders.dart';
 
 class ProvidersScreen extends StatefulWidget {
@@ -15,13 +16,24 @@ class ProvidersScreen extends StatefulWidget {
 class _ProvidersScreenState extends State<ProvidersScreen> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    api.searchProviders(categorySlug: widget.categorySlug, q: widget.query).then((v) {
-      if (mounted) setState(() { _items = v; _loading = false; });
-    });
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final v = await api.searchProviders(categorySlug: widget.categorySlug, q: widget.query);
+      if (!mounted) return;
+      setState(() { _items = v; _loading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _error = friendlyError(e); _loading = false; });
+    }
   }
 
   @override
@@ -29,8 +41,18 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title ?? (widget.query != null ? 'نتائج: ${widget.query}' : 'كل المزوّدين'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView.separated(
+          ? const SkeletonList()
+          : _error != null
+              ? ErrorView(message: _error!, onRetry: _load)
+              : _items.isEmpty
+                  ? EmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'مفيش نتايج قريبة منك',
+                      subtitle: 'جرّب تدوّر باسم تاني أو توسّع النطاق.',
+                      actionLabel: 'جرّب تاني',
+                      onAction: _load,
+                    )
+                  : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: _items.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -234,14 +256,17 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
             const SizedBox(width: 16),
             Expanded(
               child: FilledButton(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => CreateOrderScreen(
-                    providerId: widget.providerId,
-                    providerName: p['name'] as String,
-                    serviceName: p['service'] as String? ?? '',
-                  ),
-                )),
-                child: const Text('اطلب دلوقتي'),
+                onPressed: services.isEmpty
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => CreateOrderScreen(
+                            providerId: widget.providerId,
+                            providerName: p['name'] as String,
+                            serviceId: services.first['id'] as String,
+                            serviceName: services.first['name'] as String? ?? (p['service'] as String? ?? ''),
+                          ),
+                        )),
+                child: Text(services.isEmpty ? 'مفيش خدمة محددة' : 'اطلب دلوقتي'),
               ),
             ),
           ],

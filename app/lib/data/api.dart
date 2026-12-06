@@ -411,6 +411,28 @@ class SupabaseApi implements Api {
   final _c = sb.Supabase.instance.client;
 
   Map<String, dynamic> _json(dynamic v) => (v as Map).cast<String, dynamic>();
+
+  /// توحيد شكل بيانات المزوّد الجاية من قاعدة البيانات مع الشكل اللي الشاشات فاهماه
+  Map<String, dynamic> _normProvider(Map<String, dynamic> r) {
+    final badge = (r['badge'] ?? '').toString();
+    return {
+      ...r,
+      'id': r['id'],
+      'name': r['display_name'] ?? r['name'] ?? 'مزوّد',
+      'service': r['category_name'] ?? r['service'] ?? '',
+      'village': r['village_name'] ?? r['village'] ?? r['area_name'] ?? '',
+      'rating': (r['rating_avg'] as num?)?.toDouble() ?? 0,
+      'reviews': r['rating_count'] ?? 0,
+      'years': r['years_experience'] ?? 0,
+      'available': r['is_available'] ?? false,
+      'verified': badge == 'verified' || badge == 'committed' || badge == 'trusted',
+      'badge': badge.isEmpty ? 'جديد' : (badge == 'verified' ? 'موثّق' : (badge == 'committed' ? 'ملتزم' : badge)),
+      'from': r['price_min'] ?? 0,
+      'completed': r['completed_orders'] ?? 0,
+      'accept': r['accept_rate'] ?? 100,
+      'reply_min': r['reply_minutes'] ?? 30,
+    };
+  }
   List<Map<String, dynamic>> _list(dynamic v) =>
       (v as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
 
@@ -465,14 +487,41 @@ class SupabaseApi implements Api {
       'p_category': null, 'p_service': null, 'p_village': null,
       'p_q': q, 'p_sort': 'best', 'p_limit': 30, 'p_offset': 0,
     });
-    final list = _list(res);
-    if (categorySlug == null) return list;
-    return list.where((p) => p['category_slug'] == categorySlug).toList();
+    var list = _list(res).map(_normProvider).toList();
+    if (categorySlug != null) {
+      list = list.where((p) => p['category_slug'] == categorySlug).toList();
+    }
+    return list;
   }
 
   @override
-  Future<Map<String, dynamic>> providerDetail(String providerId) async =>
-      _json(await _c.rpc('svc_provider_detail', params: {'p_provider': providerId}));
+  Future<Map<String, dynamic>> providerDetail(String providerId) async {
+    final raw = _json(await _c.rpc('svc_provider_detail', params: {'p_provider': providerId}));
+    final base = (raw['provider'] as Map?)?.cast<String, dynamic>() ?? raw;
+    final out = _normProvider(base);
+    final svcs = ((raw['services'] as List?) ?? const [])
+        .map((e) => (e as Map).cast<String, dynamic>())
+        .map((s) => {
+              ...s,
+              'price': s['price_min'] == null ? 'حسب الشغل' : 'من ${s['price_min']} ج',
+              'note': s['price_max'] == null ? '' : 'لحد ${s['price_max']} ج',
+            })
+        .toList();
+    final revs = ((raw['reviews'] as List?) ?? const [])
+        .map((e) => (e as Map).cast<String, dynamic>())
+        .map((r) => {
+              'name': r['author_name'] ?? 'عميل',
+              'when': r['created_at'] ?? '',
+              'stars': r['stars'] ?? 5,
+              'text': r['comment'] ?? '',
+            })
+        .toList();
+    out['services'] = svcs;
+    out['reviews_list'] = revs;
+    out['hours'] = raw['hours'] ?? const [];
+    out['offers'] = raw['offers'] ?? const [];
+    return out;
+  }
 
   @override
   Future<Map<String, dynamic>> createOrder({
