@@ -192,6 +192,12 @@ export const STATUS = {
     waived: { label: "معفاة", tone: "gray" },
     cancelled: { label: "ملغية", tone: "gray" },
   },
+  commissionSettlement: {
+    recorded: { label: "مُسجَّلة", tone: "blue" },
+    confirmed: { label: "مؤكَّدة", tone: "green" },
+    reversed: { label: "معكوسة", tone: "red" },
+    cancelled: { label: "ملغية", tone: "gray" },
+  },
   collection: {
     pending: { label: "بانتظار المراجعة", tone: "amber" },
     reversed: { label: "معكوس", tone: "red" },

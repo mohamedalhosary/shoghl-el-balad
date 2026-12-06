@@ -7,6 +7,8 @@ import { asArray } from "../lib/data.js";
 import { money, date, num, pct } from "../lib/format.js";
 import { canSettleManually, can } from "../lib/me.js";
 
+const methodLabel = (m) => (m === "manual" ? "تحصيل يدوي" : m === "gateway" ? "بوابة دفع" : (m || "—"));
+
 const TABS = [
   { key: "summary", label: "ملخص" },
   { key: "commissions", label: "العمولات" },
@@ -470,22 +472,24 @@ export default {
         listBox.append(h("div", { class: "small muted" }, "بنجيب التسويات…"));
         let items = [];
         try {
-          const payload = await rpc(RPCS.commissionSettlements, { p_provider: pid, p_status: "all", p_limit: 100 });
+          const payload = await rpc(RPCS.commissionSettlements, { p_provider: pid, p_status: null, p_limit: 100 });
           items = Array.isArray(payload) ? payload : asArray(payload, ["items", "settlements"]);
         } catch { items = []; }
         clear(listBox);
         if (!items.length) { listBox.append(h("div", { class: "note" }, "مفيش تسويات سابقة.")); return; }
         const rows = items.map((st) => h("tr", {},
-          h("td", {}, h("b", {}, st.reference || st.id.slice(0, 8))),
+          h("td", {}, h("b", {}, st.settlement_no || st.reference || String(st.id).slice(0, 8)),
+            st.reference && st.settlement_no ? h("div", { class: "small muted" }, st.reference) : null),
           h("td", { class: "num" }, money(st.amount ?? st.total, { decimals: 2 })),
-          h("td", {}, st.method || "—"),
-          h("td", {}, pill(st.status, { [st.status]: statusOf(STATUS.payout, st.status) })),
-          h("td", { class: "small muted" }, date(st.created_at, { withTime: true })),
+          h("td", { class: "num" }, num(st.items ?? 0)),
+          h("td", {}, methodLabel(st.method)),
+          h("td", {}, pill(st.status, { [st.status]: statusOf(STATUS.commissionSettlement, st.status) })),
+          h("td", { class: "small muted" }, date(st.recorded_at || st.created_at || st.confirmed_at, { withTime: true })),
           h("td", {}, st.status !== "reversed"
             ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => reverseSettlement(st, pid) }, "عكس")
             : h("span", { class: "small muted" }, "—"))));
         listBox.append(h("div", { class: "tableWrap" }, h("table", { class: "table" },
-          h("thead", {}, h("tr", {}, h("th", {}, "المرجع"), h("th", {}, "المبلغ"), h("th", {}, "الطريقة"), h("th", {}, "الحالة"), h("th", {}, "التاريخ"), h("th", {}, ""))),
+          h("thead", {}, h("tr", {}, h("th", {}, "التسوية"), h("th", {}, "المبلغ"), h("th", {}, "العمولات"), h("th", {}, "الطريقة"), h("th", {}, "الحالة"), h("th", {}, "التاريخ"), h("th", {}, ""))),
           h("tbody", {}, ...rows))));
       }
 
@@ -532,7 +536,7 @@ export default {
           title: "عكس تسوية",
           body: h("div", {},
             h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
-              h("div", { class: "kv" }, h("span", {}, "المرجع"), h("b", {}, st.reference || st.id.slice(0, 8))),
+              h("div", { class: "kv" }, h("span", {}, "المرجع"), h("b", {}, st.settlement_no || st.reference || String(st.id).slice(0, 8))),
               h("div", { class: "kv" }, h("span", {}, "المبلغ"), h("b", {}, money(st.amount ?? st.total, { decimals: 2 })))),
             field("السبب", reason)),
           footer: [h("button", {
