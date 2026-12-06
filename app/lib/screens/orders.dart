@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
 import 'chat.dart';
 import '../theme.dart';
+import '../ui/states.dart';
 
 class CreateOrderScreen extends StatefulWidget {
   final String providerId;
@@ -350,7 +351,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   List<Map<String, dynamic>> get _quotes =>
       ((_d?['quotes'] as List?) ?? []).map((e) => (e as Map).cast<String, dynamic>()).toList();
 
-  Map<String, dynamic>? get _receipt => (_order['receipt'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic>? get _receipt => (_d?['receipt'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic>? get _review => (_d?['review'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic>? get _dispute => (_d?['dispute'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic>? get _provider => (_d?['provider'] as Map?)?.cast<String, dynamic>();
+  String get _serviceName => '${_d?['service'] ?? ''}';
+  String get _categoryName => '${_d?['category'] ?? ''}';
+
+  /// العقد بيظهر بعد ما السعر يتثبت، وبيقفل بعد الإلغاء.
+  bool get _showContract =>
+      _provider != null &&
+      _order['agreed_price'] != null &&
+      const ['agreed', 'on_way', 'arrived', 'started', 'provider_done', 'completed']
+          .contains(_order['status']);
 
   List<Map<String, dynamic>> get _events =>
       ((_d?['events'] as List?) ?? []).map((e) => (e as Map).cast<String, dynamic>()).toList();
@@ -465,17 +478,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return '${dt.day}/${dt.month}/${dt.year} — $h:${dt.minute.toString().padLeft(2, '0')} $ampm';
   }
 
-  String _eventLabel(String? status) {
-    switch (status) {
-      case 'sent': return 'الطلب اتبعت';
-      case 'quoted': return 'وصل عرض سعر';
-      case 'agreed': return 'اتفقنا على السعر';
-      case 'on_way': return 'المزوّد في الطريق';
-      case 'started': return 'الشغل بدأ';
-      case 'provider_done': return 'المزوّد خلّص';
-      case 'completed': return 'تم الإتمام';
-      case 'cancelled': return 'اتلغى';
-      default: return status ?? '';
+  /// مراحل الطلب بتيجي من svc_quote_events: kind + actor + price + body.
+  String _eventLabel(Map<String, dynamic> ev) {
+    final kind = ev['kind']?.toString();
+    final actor = ev['actor']?.toString();
+    switch (kind) {
+      case 'offer':
+        return actor == 'provider' ? 'عرض سعر من المزوّد' : 'الطلب اتبعت';
+      case 'counter':
+        return actor == 'provider' ? 'عرض معدّل من المزوّد' : 'عرض سعر منك';
+      case 'accept':
+        return 'اتفقنا وتثبت السعر';
+      case 'reject':
+        return 'العرض اترفض';
+      case 'cancel':
+        return 'الطلب اتلغى';
+      default:
+        return 'تحديث على الطلب';
     }
   }
 
@@ -526,12 +545,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_statusAr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
                 const SizedBox(height: 6),
-                Text('${o['service'] ?? ''} · ${o['description'] ?? ''}',
+                Text([_categoryName, _serviceName].where((v) => v.isNotEmpty).join(' · '),
                     style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                if (o['agreed'] != null || o['agreed_price'] != null)
+                if ('${o['description'] ?? ''}'.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('${o['description']}',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  ),
+                if (o['agreed_price'] != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text('السعر المتفق عليه: ${o['agreed'] ?? o['agreed_price']} ج',
+                    child: Text('السعر المتفق عليه: ${o['agreed_price']} ج',
                         style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800)),
                   ),
               ]),
@@ -546,6 +571,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       style: const TextStyle(color: AppColors.gray, fontSize: 12, fontWeight: FontWeight.w700)),
                 ]),
               ),
+            if (_showContract) ...[
+              const SizedBox(height: 14),
+              _contractCard(),
+            ],
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
@@ -586,10 +615,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_eventLabel(ev['status'] as String?),
+                          Text(_eventLabel(ev),
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                          if (ev['note'] != null)
-                            Text('${ev['note']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                          if (ev['price'] != null)
+                            Text('${ev['price']} ج',
+                                style: const TextStyle(
+                                    color: AppColors.orange, fontWeight: FontWeight.w700, fontSize: 12)),
+                          if ('${ev['body'] ?? ''}'.isNotEmpty)
+                            Text('${ev['body']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                           Text(_fmtDate(ev['created_at']),
                               style: const TextStyle(color: AppColors.gray, fontSize: 11)),
                         ]),
@@ -653,12 +686,65 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   onPressed: _busy ? null : _disputeDialog,
                   child: const Text('شكوى'),
                 ),
-              if (status == 'completed' && _order['review'] == null)
+              if (status == 'completed' && _review == null)
                 FilledButton(
                   onPressed: _busy ? null : _reviewDialog,
                   child: const Text('قيّم المزوّد'),
                 ),
             ]),
+            if (_review != null) ...[
+              const SizedBox(height: 18),
+              const Text('تقييمك', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    for (var i = 1; i <= 5; i++)
+                      Icon(
+                          i <= ((_review!['stars'] as num?)?.toInt() ?? 0) ? Icons.star : Icons.star_border,
+                          size: 18,
+                          color: AppColors.orange),
+                    const SizedBox(width: 8),
+                    Text('${_review!['stars'] ?? ''}/5',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  ]),
+                  if ('${_review!['comment'] ?? ''}'.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('${_review!['comment']}', style: const TextStyle(height: 1.7)),
+                    ),
+                  if ('${_review!['reply'] ?? ''}'.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('رد المزوّد: ${_review!['reply']}',
+                          style: const TextStyle(color: AppColors.gray, fontSize: 12, height: 1.7)),
+                    ),
+                ]),
+              ),
+            ],
+            if (_dispute != null) ...[
+              const SizedBox(height: 18),
+              const Text('الشكوى', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_disputeStatus(_dispute!['status']?.toString()),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  const SizedBox(height: 6),
+                  Text('${_dispute!['reason'] ?? ''}', style: const TextStyle(height: 1.7)),
+                  if ('${_dispute!['decision'] ?? ''}'.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('قرار الإدارة: ${_dispute!['decision']}',
+                          style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                    ),
+                ]),
+              ),
+            ],
             if (_receipt != null) ...[
               const SizedBox(height: 18),
               const Text('الإيصال', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -670,9 +756,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Text('رقم الإيصال: ${_receipt!['receipt_no']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
                   Text('المبلغ: ${_receipt!['amount']} ج'),
-                  Text('العمولة: ${((_receipt!['commission_rate'] as num) * 100).toStringAsFixed(0)}% = ${_receipt!['commission_amount'] ?? _receipt!['commission']} ج',
+                  Text(
+                      'عمولة التطبيق على المزوّد: ${(((_receipt!['commission_rate'] as num?) ?? 0) * 100).toStringAsFixed(0)}% = ${_receipt!['commission_amount'] ?? 0} ج (مش عليك)',
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                  const Text('الدفع تم مباشرة للمزوّد', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                  const Text('الدفع تم كاش مباشرة للمزوّد', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                 ]),
               ),
             ],
@@ -682,6 +769,82 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
   }
+
+  String _disputeStatus(String? s) {
+    switch (s) {
+      case 'open': return 'شكوى مفتوحة — بانتظار مراجعة الإدارة';
+      case 'resolved': return 'الشكوى اتحلت';
+      case 'rejected': return 'الشكوى اترفضت';
+      default: return 'شكوى';
+    }
+  }
+
+  /// عقد الشغل: كل اللي اتفق عليه الطرفين في مكان واحد جوه الطلب.
+  Widget _contractCard() {
+    final pr = _provider!;
+    final price = _order['agreed_price'];
+    final phone = '${pr['phone'] ?? ''}';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFDDE3D2)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.handshake_outlined, color: AppColors.navy, size: 20),
+          const SizedBox(width: 8),
+          const Text('عقد الشغل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: AppColors.paper, borderRadius: BorderRadius.circular(20)),
+            child: const Text('موثق في التطبيق',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.navy)),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        _contractRow('رقم الطلب', '${_order['code'] ?? ''}'),
+        _contractRow('المزوّد', '${pr['name'] ?? ''}${phone.isEmpty ? '' : ' · $phone'}'),
+        _contractRow('الخدمة', [_categoryName, _serviceName].where((v) => v.isNotEmpty).join(' · ')),
+        _contractRow('السعر المتفق عليه', '$price ج'),
+        if (_order['scheduled_at'] != null) _contractRow('الميعاد', _fmtDate(_order['scheduled_at'])),
+        const Divider(height: 20),
+        const Text('شروط الاتفاق', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+        const SizedBox(height: 6),
+        _term('الدفع كاش للمزوّد بعد ما الشغل يخلص — التطبيق مابيمسكش فلوس.'),
+        _term('عمولة التطبيق على المزوّد بس، وبتتخصم من مستحقاته، مش منك.'),
+        _term('الإلغاء مجاني قبل بدء الشغل. بعد بدء الشغل، الإلغاء بيتحول لشكوى للإدارة.'),
+        _term('أكد الإتمام بعد ما تشوف الشغل بعينك — التأكيد معناه إن الشغل خلص زي ما اتفقتوا.'),
+        _term('أي مشكلة: افتح شكوى من نفس الصفحة، والإدارة بتراجعها.'),
+      ]),
+    );
+  }
+
+  Widget _contractRow(String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 110,
+            child: Text(label, style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          ),
+          Expanded(
+            child: Text(value.isEmpty ? '—' : value,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          ),
+        ]),
+      );
+
+  Widget _term(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('•  ', style: TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800)),
+          Expanded(
+            child: Text(text, style: const TextStyle(color: AppColors.gray, fontSize: 11.5, height: 1.7)),
+          ),
+        ]),
+      );
 
   Future<void> _counterDialog(String quoteId, num current) async {
     final c = TextEditingController(text: current.toString());
@@ -710,13 +873,51 @@ class MyOrdersScreen extends StatefulWidget {
 class _MyOrdersScreenState extends State<MyOrdersScreen> {
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    api.myOrders().then((v) {
-      if (mounted) setState(() { _items = v; _loading = false; });
-    });
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final v = await api.myOrders();
+      if (!mounted) return;
+      setState(() { _items = v; _loading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _error = friendlyError(e); _loading = false; });
+    }
+  }
+
+  String _statusAr(String? s) {
+    switch (s) {
+      case 'sent': return 'مستني عروض';
+      case 'quoted': return 'وصل عروض';
+      case 'agreed': return 'اتفقنا';
+      case 'on_way': return 'في الطريق';
+      case 'started': return 'الشغل بدأ';
+      case 'provider_done': return 'مستني تأكيدك';
+      case 'completed': return 'خلص';
+      case 'cancelled': return 'ملغي';
+      default: return s ?? '';
+    }
+  }
+
+  Color _statusColor(String? s) {
+    if (s == 'completed') return const Color(0xFF2E7D32);
+    if (s == 'cancelled') return AppColors.gray;
+    if (s == 'sent' || s == 'quoted') return AppColors.navy;
+    return AppColors.orange;
+  }
+
+  String _date(dynamic v) {
+    final dt = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
+    if (dt == null) return '';
+    return '${dt.day}/${dt.month}/${dt.year}';
   }
 
   @override
@@ -724,37 +925,86 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('طلباتي')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-              ? const Center(child: Text('لسه مفيش طلبات', style: TextStyle(color: AppColors.gray)))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (_, i) {
-                    final o = _items[i];
-                    return InkWell(
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => OrderDetailScreen(orderId: o['id'] as String, orderCode: o['code'] as String?),
-                      )),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                        child: Row(children: [
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${o['code'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                              Text('${o['service'] ?? ''} · ${o['description'] ?? ''}',
-                                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                            ]),
-                          ),
-                          Chip(label: Text('${o['status']}', style: const TextStyle(fontSize: 11)), backgroundColor: AppColors.paper),
-                        ]),
-                      ),
-                    );
-                  },
+          ? const SkeletonList(count: 5)
+          : _error != null
+              ? ErrorView(message: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: _items.isEmpty
+                      ? ListView(
+                          padding: const EdgeInsets.all(24),
+                          children: const [
+                            SizedBox(height: 60),
+                            Icon(Icons.receipt_long_outlined, size: 44, color: AppColors.gray),
+                            SizedBox(height: 12),
+                            Text('لسه مفيش طلبات. اختار خدمة من الرئيسية وابعت طلبك، والمزوّدين هيبعتوا لك سعرهم.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: AppColors.gray, height: 1.7)),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _items.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (_, i) {
+                            final o = _items[i];
+                            final status = o['status'] as String?;
+                            final price = o['final_price'] ?? o['agreed_price'];
+                            return InkWell(
+                              onTap: () async {
+                                await Navigator.of(context).push(MaterialPageRoute(
+                                  builder: (_) => OrderDetailScreen(
+                                      orderId: o['id'] as String, orderCode: o['code'] as String?),
+                                ));
+                                _load();
+                              },
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration:
+                                    BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Row(children: [
+                                    Text('${o['code'] ?? ''}',
+                                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                                    const Spacer(),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                          color: AppColors.paper, borderRadius: BorderRadius.circular(20)),
+                                      child: Text(_statusAr(status),
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              color: _statusColor(status))),
+                                    ),
+                                  ]),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                      [
+                                        '${o['category_name'] ?? ''}',
+                                        '${o['service_name'] ?? ''}',
+                                      ].where((v) => v.isNotEmpty).join(' · '),
+                                      style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                                  if ('${o['description'] ?? ''}'.isNotEmpty)
+                                    Text('${o['description']}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                                  const SizedBox(height: 8),
+                                  Row(children: [
+                                    if (price != null)
+                                      Text('$price ج',
+                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                    const Spacer(),
+                                    Text(_date(o['created_at']),
+                                        style: const TextStyle(color: AppColors.gray, fontSize: 11)),
+                                  ]),
+                                ]),
+                              ),
+                            );
+                          },
+                        ),
                 ),
     );
   }

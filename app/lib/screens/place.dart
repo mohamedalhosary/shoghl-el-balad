@@ -17,7 +17,31 @@ class _PlaceScreenState extends State<PlaceScreen> {
   @override
   void initState() {
     super.initState();
-    api.places().then((v) => setState(() => _govs = v));
+    _load();
+  }
+
+  /// بنحمّل شجرة الأماكن وبنعلّم على المكان المحفوظ، عشان الشاشة تفتح على اختيارك الحالي.
+  Future<void> _load() async {
+    try {
+      final v = await api.places();
+      String? gov;
+      String? area;
+      String? village;
+      try {
+        final me = await api.me();
+        final p = (me['profile'] as Map?)?.cast<String, dynamic>() ?? me;
+        gov = p['governorate_id']?.toString();
+        area = p['area_id']?.toString();
+        village = p['village_id']?.toString();
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _govs = v;
+        _govId = gov ?? (v.isEmpty ? null : v.first['id'] as String);
+        _areaId = area;
+        _villageId = village;
+      });
+    } catch (_) {}
   }
 
   @override
@@ -62,7 +86,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     if (!context.mounted) return;
                     Navigator.of(context).pop();
                   },
-            child: const Text('تم'),
+            child: const Text('احفظ مكاني'),
           ),
         ],
       ),

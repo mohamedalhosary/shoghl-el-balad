@@ -7,6 +7,7 @@ import 'orders.dart';
 import 'profile.dart';
 import 'place.dart';
 import 'local.dart';
+import 'notifications.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Map<String, dynamic>> _cats = [];
   List<Map<String, dynamic>> _top = [];
   bool _loading = true;
+  int _unread = 0;
   final _search = TextEditingController();
 
   @override
@@ -31,8 +33,13 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final cats = await api.catalog();
       final top = await api.searchProviders();
+      var unread = _unread;
+      try {
+        final me = await api.me();
+        unread = ((me['unread_notifications'] as num?) ?? 0).toInt();
+      } catch (_) {}
       if (!mounted) return;
-      setState(() { _cats = cats; _top = top; _loading = false; });
+      setState(() { _cats = cats; _top = top; _unread = unread; _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -40,11 +47,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // الترتيب: الرئيسية ← الخدمات ← طلباتي ← البلد ← حسابي
     final pages = [
       _home(context),
       ProvidersScreen(categorySlug: null),
-      const LocalFeedScreen(),
       const MyOrdersScreen(),
+      const LocalFeedScreen(),
       const ProfileScreen(),
     ];
     return Scaffold(
@@ -57,8 +65,8 @@ class _HomeScreenState extends State<HomeScreen> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
           NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'الخدمات'),
-          NavigationDestination(icon: Icon(Icons.campaign_outlined), selectedIcon: Icon(Icons.campaign), label: 'البلد'),
           NavigationDestination(icon: Icon(Icons.list_alt_outlined), selectedIcon: Icon(Icons.list_alt), label: 'طلباتي'),
+          NavigationDestination(icon: Icon(Icons.campaign_outlined), selectedIcon: Icon(Icons.campaign), label: 'البلد'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
         ],
       ),
@@ -91,6 +99,29 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text('خدمات فاقوس والقرى', style: TextStyle(color: AppColors.gray, fontSize: 12)),
                     ],
                   ),
+                ),
+                IconButton(
+                  onPressed: () async {
+                    await Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+                    _load();
+                  },
+                  icon: Stack(clipBehavior: Clip.none, children: [
+                    const Icon(Icons.notifications_none),
+                    if (_unread > 0)
+                      Positioned(
+                        right: -4,
+                        top: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                              color: AppColors.orange, borderRadius: BorderRadius.circular(20)),
+                          child: Text('$_unread',
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                  ]),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceScreen())),

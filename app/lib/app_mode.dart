@@ -8,5 +8,5 @@ class AppMode {
   static String get title => isProvider ? 'شغل البلد — مزوّد' : 'شغل البلد';
 
   /// نص الإصدار اللي يظهر في شاشة الحساب.
-  static const String version = '0.12.0';
+  static const String version = '0.13.0';
 }

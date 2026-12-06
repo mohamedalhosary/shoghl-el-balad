@@ -4,6 +4,8 @@ import '../app_mode.dart';
 import '../theme.dart';
 import 'auth.dart';
 import 'complaints.dart';
+import 'notifications.dart';
+import 'place.dart';
 
 /// شاشة حسابي: بياناتي، الإيصالات، الإشعارات، الشكاوى، الخروج.
 class ProfileScreen extends StatefulWidget {
@@ -15,6 +17,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic> _me = {};
+  String _placeName = '';
   bool _loading = true;
 
   @override
@@ -26,14 +29,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _load() async {
     try {
       final d = await api.me();
+      final prof = (d['profile'] as Map?)?.cast<String, dynamic>() ?? d;
+      final place = await _resolvePlace(prof);
       if (!mounted) return;
       setState(() {
-        _me = (d['profile'] as Map?)?.cast<String, dynamic>() ?? d;
+        _me = prof;
+        _placeName = place;
         _loading = false;
       });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// بنحوّل معرّف المكان المحفوظ لاسم مقروء (قرية — مركز، أو مركز).
+  Future<String> _resolvePlace(Map<String, dynamic> prof) async {
+    final id = prof['village_id'] ?? prof['area_id'] ?? prof['governorate_id'];
+    if (id == null) return '';
+    try {
+      final govs = await api.places();
+      for (final g in govs) {
+        final areas = ((g['areas'] as List?) ?? const []);
+        for (final a in areas) {
+          final am = (a as Map).cast<String, dynamic>();
+          final villages = ((am['villages'] as List?) ?? const []);
+          for (final v in villages) {
+            final vm = (v as Map).cast<String, dynamic>();
+            if (vm['id'] == id) return '${vm['name']} — ${am['name']}';
+          }
+          if (am['id'] == id) return '${am['name']} — ${g['name']}';
+        }
+        if (g['id'] == id) return '${g['name']}';
+      }
+    } catch (_) {}
+    return '';
   }
 
   Future<void> _editProfile() async {
@@ -89,39 +118,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _notifications() async {
-    final items = await api.notifications();
-    if (!mounted) return;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (items.isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () async {
-                  await api.markNotificationsRead();
-                  if (context.mounted) Navigator.pop(context);
-                },
-                child: const Text('علّم الكل كمقروء'),
-              ),
-            ),
-          if (items.isEmpty)
-            const Padding(padding: EdgeInsets.all(20), child: Text('مفيش إشعارات', style: TextStyle(color: AppColors.gray)))
-          else
-            ...items.map((n) => ListTile(
-                  leading: Icon(
-                      (n['read_at'] == null) ? Icons.circle : Icons.circle_outlined,
-                      size: 12,
-                      color: (n['read_at'] == null) ? AppColors.orange : AppColors.gray),
-                  title: Text('${n['title'] ?? ''}'),
-                  subtitle: Text('${n['body'] ?? ''}'),
-                )),
-        ],
-      ),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    _load();
   }
 
   Future<void> _prefs() async {
@@ -218,6 +217,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]),
             ),
             const SizedBox(height: 16),
+            _tile(Icons.place_outlined, 'مكاني',
+                sub: _placeName.isEmpty ? 'اختار محافظتك ومركزك وقرية' : _placeName,
+                onTap: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceScreen()));
+                  _load();
+                }),
             _tile(Icons.receipt_long, 'إيصالاتي', sub: 'كل الشغلانات اللي تمت', onTap: _receipts),
             _tile(Icons.notifications_none, 'إشعاراتي', onTap: _notifications),
             _tile(Icons.tune, 'إعدادات الإشعارات', onTap: _prefs),
@@ -236,7 +241,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               label: const Text('تسجيل خروج'),
             ),
             const SizedBox(height: 12),
-            Text('نسخة ${AppMode.version} — بيانات تجريبية',
+            Text(AppConfig.hasBackend ? 'نسخة ${AppMode.version}' : 'نسخة ${AppMode.version} — بدون سيرفر',
                 textAlign: TextAlign.center, style: const TextStyle(color: AppColors.gray, fontSize: 11)),
           ],
         ),

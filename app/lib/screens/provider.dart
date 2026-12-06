@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
 import 'chat.dart';
+import 'notifications.dart';
 import 'auth.dart';
 import '../app_mode.dart';
 import '../theme.dart';
@@ -30,6 +31,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
   bool _available = true;
   num _travelFee = 0;
   String _headline = '';
+  int _unread = 0;
 
   @override
   void initState() {
@@ -60,8 +62,14 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
         api.myCommissions(),
         api.myPayouts(),
       ]);
+      var unread = _unread;
+      try {
+        final me = await api.me();
+        unread = ((me['unread_notifications'] as num?) ?? 0).toInt();
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
+        _unread = unread;
         _providerId = pid;
         _profilePending = pending;
         _orders = results[0];
@@ -110,6 +118,32 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
     return Scaffold(
       appBar: AppBar(
         title: Text(AppMode.title),
+        actions: [
+          IconButton(
+            tooltip: 'الإشعارات',
+            onPressed: () async {
+              await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NotificationsScreen(openOrders: false)));
+              _load();
+            },
+            icon: Stack(clipBehavior: Clip.none, children: [
+              const Icon(Icons.notifications_none),
+              if (_unread > 0)
+                Positioned(
+                  right: -4,
+                  top: -4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration:
+                        BoxDecoration(color: AppColors.orange, borderRadius: BorderRadius.circular(20)),
+                    child: Text('$_unread',
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+            ]),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
@@ -249,6 +283,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
               if (finalPrice != null)
                 Text('القيمة: $finalPrice ج',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              if (finalPrice != null) _commissionLine(j, finalPrice),
               const SizedBox(height: 10),
               Wrap(spacing: 8, children: [
                 OutlinedButton(
@@ -609,7 +644,15 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
           padding: const EdgeInsets.all(16),
           child: ListView(shrinkWrap: true, children: [
             Text('${j['code'] ?? 'شغلانة'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            Text('${j['service_name'] ?? ''}${(j['resident_name'] ?? '') == '' ? '' : ' · ${j['resident_name']}'}',
+                style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+            const SizedBox(height: 10),
+            if ((j['final_price'] ?? j['agreed_price']) != null)
+              _commissionLine(j, (j['final_price'] ?? j['agreed_price']) as num, big: true),
+            const SizedBox(height: 10),
+            const Text('مراحل الشغلانة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+            const SizedBox(height: 4),
             ...((d['events'] as List?) ?? const []).map((e) {
               final ev = (e as Map).cast<String, dynamic>();
               return ListTile(
@@ -724,6 +767,28 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
           Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
         ],
       );
+
+  /// سطر العمولة اللي بيظهر تحت قيمة الشغلانة: النسبة والمبلغ والصافي.
+  Widget _commissionLine(Map<String, dynamic> j, num price, {bool big = false}) {
+    final comm = (j['commission_amount'] as num?) ?? 0;
+    final net = price - comm;
+    final pct = price > 0 ? (comm / price * 100) : 0;
+    final collected = (j['commission_status'] ?? '') == 'collected';
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        'عمولة التطبيق ${pct.toStringAsFixed(0)}% = ${comm.toStringAsFixed(2)} ج'
+        ' — هتستلم ${net.toStringAsFixed(2)} ج'
+        '${collected ? ' (العمولة اتحصّلت)' : ''}',
+        style: TextStyle(
+          color: AppColors.gray,
+          fontSize: big ? 12.5 : 11.5,
+          height: 1.6,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
 
   Widget _statusChip(String? s) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
