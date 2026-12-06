@@ -1,4 +1,4 @@
-/* سجل التدقيق: مين عمل إيه وامتى */
+/* سجل التدقيق: مين عمل إيه وامتى — من svc_admin_audit_list بقبل/بعد */
 import { RPCS } from "../config.js";
 import { rpc } from "../lib/api.js";
 import { h, emptyState, modal, selectEl, input, toast } from "../lib/ui.js";
@@ -6,33 +6,62 @@ import { kpiCard, sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num, actionLabel, entityLabel } from "../lib/format.js";
 
+const PAGE = 100;
+
+/* أسماء الكيانات في السجل مختلطة: صفوف الجداول بتتسجل بـ svc_* والإجراءات الجديدة بالاسم القصير.
+   عشان كده الفلتر بيطابق الاتنين. */
 const ENTITIES = [
   { value: "", label: "كل الكيانات" },
-  { value: "svc_commissions", label: "العمولات" },
-  { value: "svc_collections", label: "التحصيل" },
-  { value: "svc_receipts", label: "الإيصالات" },
-  { value: "svc_payouts", label: "التسويات" },
-  { value: "svc_refunds", label: "الاستردادات" },
-  { value: "svc_profiles", label: "المستخدمون" },
-  { value: "svc_providers", label: "المزوّدون" },
-  { value: "svc_orders", label: "الطلبات" },
-  { value: "svc_jobs", label: "الشغلانات" },
-  { value: "svc_disputes", label: "النزاعات" },
-  { value: "svc_settings", label: "الإعدادات" },
+  { value: "commission", label: "العمولات", also: ["svc_commissions"] },
+  { value: "collection", label: "التحصيل", also: ["svc_collections"] },
+  { value: "receipt", label: "الإيصالات", also: ["svc_receipts"] },
+  { value: "payout", label: "التسويات", also: ["svc_payouts"] },
+  { value: "refund", label: "الاستردادات", also: ["svc_refunds"] },
+  { value: "user", label: "المستخدمون", also: ["svc_profiles", "svc_users"] },
+  { value: "provider", label: "المزوّدون", also: ["svc_providers"] },
+  { value: "order", label: "الطلبات", also: ["svc_orders"] },
+  { value: "job", label: "الشغلانات", also: ["svc_jobs"] },
+  { value: "dispute", label: "النزاعات", also: ["svc_disputes"] },
+  { value: "category", label: "الأقسام", also: ["svc_categories", "category_field"] },
+  { value: "service", label: "الخدمات", also: ["svc_services", "service_requirement", "service_area"] },
+  { value: "setting", label: "الإعدادات", also: ["svc_settings"] },
 ];
 
 const META_AR = {
-  reason: "السبب", note: "ملاحظة", status: "الحالة", amount: "المبلغ", p_points: "النقاط",
+  reason: "السبب", note: "ملاحظة", status: "الحالة", amount: "المبلغ", points: "النقاط",
   village_id: "القرية", service_id: "الخدمة", category_id: "القسم", provider_id: "المزوّد",
   order_id: "الطلب", job_id: "الشغلانة", doc_kind: "نوع المستند", is_required: "إلزامي",
   needs_review: "محتاج مراجعة", is_active: "مفعّل", is_hidden: "مخفي", code: "الكود",
   kind: "النوع", name: "الاسم", title: "العنوان", key: "المفتاح", enabled: "مفعّل",
   settlement_id: "التسوية", collection_id: "التحصيل", commission_id: "العمولة",
+  action: "الإجراء",
 };
-const skipMeta = new Set(["at", "before", "after", "old", "new"]);
+const skipMeta = new Set(["at", "before", "after", "old", "new", "reason"]);
 
 function actionParts(a = "") {
   return { op: actionLabel(a), entity: entityLabel(String(a).split(":")[1] || "") };
+}
+
+/* عرض قيمة واحدة بشكل مقروء */
+function val(v) {
+  if (v === null || v === undefined) return "—";
+  if (typeof v === "object") return JSON.stringify(v);
+  if (typeof v === "boolean") return v ? "أيوه" : "لأ";
+  return String(v);
+}
+
+/* مقارنة قبل/بعد: بنعرض الحقول اللي اتغيّرت بس */
+function diffRows(before, after) {
+  const b = before && typeof before === "object" ? before : {};
+  const a = after && typeof after === "object" ? after : {};
+  const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])]
+    .filter((k) => JSON.stringify(b[k]) !== JSON.stringify(a[k]));
+  return keys.map((k) => ({ k, before: b[k], after: a[k] }));
+}
+
+function jsonBlock(v) {
+  return h("pre", { class: "small", style: { direction: "ltr", whiteSpace: "pre-wrap", maxHeight: "220px", overflow: "auto", margin: 0 } },
+    JSON.stringify(v ?? null, null, 1));
 }
 
 export default {
@@ -52,24 +81,62 @@ export default {
       { value: "custom", label: "إجراءات مخصّصة" },
     ]);
     const searchEl = input({ placeholder: "ابحث في التفاصيل أو اسم الموظف…" });
+    const fromEl = h("input", { type: "date", class: "input", style: { maxWidth: "160px" } });
+    const toEl = h("input", { type: "date", class: "input", style: { maxWidth: "160px" } });
     const rowsBox = h("div", { class: "stack" });
     const kpiBox = h("div", { class: "kpis" });
-    let rows = [];
+    const pagerBox = h("div", { class: "row", style: { justifyContent: "space-between", alignItems: "center", marginTop: "12px" } });
 
-    function render() {
+    let rows = [];
+    let total = 0;
+    let offset = 0;
+
+    function matchesEntity(r) {
+      const pick = ENTITIES.find((o) => o.value === entitySel.value);
+      if (!pick) return true;
+      const e = String(r.entity || "").toLowerCase();
+      return e === pick.value || (pick.also || []).some((a) => e === a);
+    }
+
+    function filteredRows() {
       const q = searchEl.value.trim().toLowerCase();
       const t = typeSel.value;
-      let filtered = q ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q)) : rows;
+      let out = rows.filter(matchesEntity);
+      if (q) out = out.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
       if (t) {
-        filtered = filtered.filter((r) => {
+        out = out.filter((r) => {
           const a = String(r.action || "").toLowerCase();
           if (t === "custom") return !a.startsWith("insert") && !a.startsWith("update") && !a.startsWith("delete");
           return a.startsWith(t);
         });
       }
+      return out;
+    }
+
+    function drawPager() {
+      const shown = filteredRows().length;
+      const from = total ? offset + 1 : 0;
+      const to = Math.min(offset + shown, total);
+      pagerBox.replaceChildren(
+        h("span", { class: "small muted" }, total ? `بيظهر ${num(from)}–${num(to)} من ${num(total)}` : "مفيش عمليات"),
+        h("div", { class: "row", style: { gap: "8px" } },
+          h("button", {
+            class: "btn btn--ghost btn--sm",
+            disabled: offset === 0 ? "disabled" : null,
+            onclick: () => load(Math.max(0, offset - PAGE)),
+          }, "السابق"),
+          h("button", {
+            class: "btn btn--ghost btn--sm",
+            disabled: offset + PAGE >= total ? "disabled" : null,
+            onclick: () => load(offset + PAGE),
+          }, "التالي")));
+    }
+
+    function render() {
+      const filtered = filteredRows();
 
       kpiBox.replaceChildren(
-        kpiCard({ label: "عمليات في القائمة", value: num(filtered.length), icon: "shield", tone: "blue" }),
+        kpiCard({ label: "عمليات في الصفحة", value: num(filtered.length), icon: "shield", tone: "blue" }),
         kpiCard({ label: "تعديلات", value: num(filtered.filter((r) => String(r.action).startsWith("update")).length), icon: "edit", tone: "amber" }),
         kpiCard({ label: "إضافات", value: num(filtered.filter((r) => String(r.action).startsWith("insert")).length), icon: "plus", tone: "green" }),
         kpiCard({ label: "حذف", value: num(filtered.filter((r) => String(r.action).startsWith("delete")).length), icon: "close", tone: "red" }),
@@ -81,39 +148,45 @@ export default {
           title: "السجل",
           body: h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش عمليات مطابقة", text: "غيّر الفلتر أو الفترة." })),
         }));
+        drawPager();
         return;
       }
 
       const trs = filtered.map((r) => {
         const { op } = actionParts(r.action);
+        const changed = diffRows(r.before, r.after).length;
         return h("tr", {},
           h("td", { class: "small muted" }, date(r.created_at || r.meta?.at, { withTime: true })),
           h("td", {}, r.actor_name || (r.actor ? String(r.actor).slice(0, 8) : "النظام")),
           h("td", {}, h("b", {}, op)),
           h("td", { class: "small muted" }, entityLabel(r.entity)),
           h("td", { class: "small muted", dir: "ltr" }, r.entity_id ? String(r.entity_id).slice(0, 8) : "—"),
+          h("td", { class: "small muted" }, changed ? `${num(changed)} حقل` : "—"),
           h("td", {}, h("button", { class: "btn btn--ghost btn--sm", onclick: () => showDetail(r) }, "تفاصيل")));
       });
 
       const head = h("tr", {},
         h("th", {}, "التاريخ"), h("th", {}, "الموظف"), h("th", {}, "الإجراء"),
-        h("th", {}, "الكيان"), h("th", {}, "رقم السجل"), h("th", {}, ""));
+        h("th", {}, "الكيان"), h("th", {}, "رقم السجل"), h("th", {}, "التغيير"), h("th", {}, ""));
 
       const table = h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, ...trs));
 
       rowsBox.append(sectionCard({
         title: "السجل",
-        subtitle: `${num(filtered.length)} عملية`,
+        subtitle: total ? `إجمالي ${num(total)} عملية — الصفحة الحالية ${num(filtered.length)}` : `${num(filtered.length)} عملية`,
         body: h("div", { class: "tableWrap" }, table),
       }));
+      drawPager();
     }
 
     function showDetail(r) {
       const meta = r.meta || {};
-      const before = meta.before ?? meta.old ?? null;
-      const after = meta.after ?? meta.new ?? null;
-      const reason = meta.reason ?? meta.note ?? null;
+      const before = r.before ?? meta.before ?? meta.old ?? null;
+      const after = r.after ?? meta.after ?? meta.new ?? null;
+      const reason = r.reason ?? meta.reason ?? meta.note ?? null;
+      const diffs = diffRows(before, after);
       const metaKv = Object.entries(meta).filter(([k, v]) => !skipMeta.has(k) && v !== null && v !== "" && typeof v !== "object");
+
       modal({
         title: "تفاصيل العملية",
         body: h("div", { class: "stack" },
@@ -124,38 +197,73 @@ export default {
             h("div", { class: "kv" }, h("span", {}, "الكيان"), h("b", {}, entityLabel(r.entity))),
             h("div", { class: "kv" }, h("span", {}, "رقم السجل"), h("b", { dir: "ltr" }, r.entity_id || "—")),
             reason ? h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, reason)) : null),
-          before || after
+
+          diffs.length
+            ? sectionCard({
+                title: "اللي اتغيّر",
+                subtitle: "القيم قبل وبعد جنب بعض",
+                body: h("div", { class: "tableWrap" }, h("table", { class: "table" },
+                  h("thead", {}, h("tr", {}, h("th", {}, "الحقل"), h("th", {}, "قبل"), h("th", {}, "بعد"))),
+                  h("tbody", {}, ...diffs.map((d) => h("tr", {},
+                    h("td", {}, h("b", {}, META_AR[d.k] || d.k)),
+                    h("td", { class: "small", style: { color: "#B42318" } }, val(d.before)),
+                    h("td", { class: "small", style: { color: "#067647" } }, val(d.after)))))))
+              })
+            : null,
+
+          (before || after) && !diffs.length
             ? h("div", { class: "grid grid--2" },
-                h("div", { class: "card card--pad" }, h("h4", { style: { fontSize: "13px", marginBottom: "8px" } }, "قبل"),
-                  h("pre", { class: "small", style: { direction: "ltr", whiteSpace: "pre-wrap", maxHeight: "240px", overflow: "auto" } }, JSON.stringify(before, null, 1))),
-                h("div", { class: "card card--pad" }, h("h4", { style: { fontSize: "13px", marginBottom: "8px" } }, "بعد"),
-                  h("pre", { class: "small", style: { direction: "ltr", whiteSpace: "pre-wrap", maxHeight: "240px", overflow: "auto" } }, JSON.stringify(after, null, 1))))
-            : h("div", { class: "note" }, "السجل ده مش مسجّل فيه القيم قبل وبعد ولا سبب — الباك اند لسه بيضيفهم."),
+                h("div", { class: "card card--pad" }, h("h4", { style: { fontSize: "13px", marginBottom: "8px" } }, "قبل"), jsonBlock(before)),
+                h("div", { class: "card card--pad" }, h("h4", { style: { fontSize: "13px", marginBottom: "8px" } }, "بعد"), jsonBlock(after)))
+            : null,
+
+          !before && !after
+            ? h("div", { class: "note" }, "العملية دي مش مسجّل فيها قيم قبل وبعد — بيتسجّلوا في العمليات اللي بتغيّر بيانات.")
+            : null,
+
           metaKv.length
             ? h("div", { class: "card card--pad" }, h("h4", { style: { fontSize: "13px", marginBottom: "8px" } }, "تفاصيل العملية"),
                 ...metaKv.map(([k, v]) => h("div", { class: "kv" },
                   h("span", {}, META_AR[k] || k),
                   h("b", { dir: "auto" }, String(v)))))
             : null,
+
           h("details", {},
             h("summary", { class: "small muted" }, "البيانات الخام"),
-            h("pre", { class: "small", style: { direction: "ltr", whiteSpace: "pre-wrap", marginTop: "8px" } }, JSON.stringify(meta, null, 1)))),
+            h("pre", { class: "small", style: { direction: "ltr", whiteSpace: "pre-wrap", marginTop: "8px" } }, JSON.stringify({ before, after, meta }, null, 1)))),
       });
     }
 
-    async function load() {
+    function isoDay(v, endOfDay = false) {
+      if (!v) return null;
+      return new Date(`${v}T${endOfDay ? "23:59:59" : "00:00:00"}`).toISOString();
+    }
+
+    async function load(nextOffset = 0) {
+      offset = nextOffset;
       rowsBox.replaceChildren(h("div", { class: "skel skel--row", style: { height: "120px" } }));
       try {
-        const payload = await rpc(RPCS.audit, { p_entity: entitySel.value || null, p_limit: 300 });
-        rows = asArray(payload, ["audit", "rows"]);
+        const payload = await rpc(RPCS.auditList, {
+          p_entity: null,
+          p_entity_id: null,
+          p_from: isoDay(fromEl.value),
+          p_to: isoDay(toEl.value, true),
+          p_limit: PAGE,
+          p_offset: offset,
+        });
+        rows = asArray(payload, ["rows", "audit"]);
+        total = Number(payload?.total ?? rows.length) || 0;
       } catch (e) {
         rows = [];
+        total = 0;
         toast(e.message, "error", 6000);
       }
       render();
     }
 
-    entitySel.addEventListener("change", load);
+    entitySel.addEventListener("change", render);
+    fromEl.addEventListener("change", () => load(0));
+    toEl.addEventListener("change", () => load(0));
     typeSel.addEventListener("change", render);
     searchEl.addEventListener("input", render);
 
@@ -167,11 +275,15 @@ export default {
           h("div", { class: "grid grid--3" },
             h("div", {}, h("div", { class: "field__label" }, "الكيان"), entitySel),
             h("div", {}, h("div", { class: "field__label" }, "نوع الإجراء"), typeSel),
-            h("div", {}, h("div", { class: "field__label" }, "بحث"), searchEl))),
+            h("div", {}, h("div", { class: "field__label" }, "بحث"), searchEl)),
+          h("div", { class: "row", style: { gap: "8px", alignItems: "center", marginTop: "10px", flexWrap: "wrap" } },
+            h("span", { class: "small muted" }, "من"), fromEl,
+            h("span", { class: "small muted" }, "إلى"), toEl)),
       }),
-      rowsBox);
+      rowsBox,
+      pagerBox);
 
-    await load();
+    await load(0);
     return wrap;
   },
 };

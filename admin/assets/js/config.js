@@ -63,8 +63,10 @@ export const RPCS = {
   userSet: "svc_admin_user_set",
   userUpdate: "svc_admin_user_update",
   userRolesSet: "svc_admin_user_roles_set",
+  userSetTest: "svc_admin_user_set_test",
   rolesList: "svc_admin_roles_list",
   audit: "svc_admin_audit",
+  auditList: "svc_admin_audit_list",
 
   // مزوّدون
   providers: "svc_admin_providers",
@@ -77,6 +79,8 @@ export const RPCS = {
   // طلبات وشغلانات
   orders: "svc_admin_orders",
   orderDetail: "svc_order_detail",
+  orderIntervene: "svc_admin_order_intervene",
+  jobIntervene: "svc_admin_job_intervene",
   jobs: "svc_admin_jobs",
   jobDetail: "svc_job_detail",
 

@@ -108,6 +108,9 @@ const ACTION_AR = {
   BANNER_SAVE: "حفظ بانر", FAQ_SAVE: "حفظ سؤال شائع", FEATURE_FLAG_SET: "تغيير مفتاح ميزة",
   SETTINGS_PATCH: "تعديل إعدادات", SETTINGS_SET: "حفظ إعدادات",
   RETENTION_RUN: "تشغيل سياسة الاحتفاظ",
+  TEST_ROW_DELETE: "مسح صف اختبار", ORDER_INTERVENE: "تدخّل في طلب", JOB_INTERVENE: "تدخّل في شغلانة",
+  ADMIN_ORDER_INTERVENE: "تدخّل في طلب", ADMIN_JOB_INTERVENE: "تدخّل في شغلانة",
+  USER_SET_TEST: "تعليم حساب كاختباري",
 };
 
 const ENTITY_AR = {
@@ -123,6 +126,8 @@ const ENTITY_AR = {
   svc_notifications: "الإشعارات", svc_notification_templates: "قوالب الإشعارات",
   svc_cms_pages: "صفحات المحتوى", svc_banners: "البانرات", svc_faqs: "الأسئلة الشائعة",
   svc_feature_flags: "مفاتيح الميزات", svc_users: "المستخدمون",
+  category_field: "أسئلة الأقسام", service_requirement: "مستندات الخدمات",
+  service_area: "تغطية الخدمات", category_media: "صور الأقسام", service_media: "صور الخدمات",
   commission_settlement: "تسويات العمولات", commission_settlements: "تسويات العمولات",
   collection: "التحصيل", collections: "التحصيل", commission: "العمولات", commissions: "العمولات",
   report: "البلاغات", reports: "البلاغات", review: "التقييمات", reviews: "التقييمات",

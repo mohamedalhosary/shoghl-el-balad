@@ -5,7 +5,7 @@ import { h, emptyState, toast, modal, field, input, selectEl, clear, icon, error
 import { num } from "../lib/format.js";
 import { kpiCard } from "../lib/parts.js";
 
-const KIND_LABEL = { markaz: "مركز", city: "مدينة", village: "قرية", ezba: "عزبة" };
+const KIND_LABEL = { markaz: "مركز", city: "مدينة", neighborhood: "حي", village: "قرية", ezba: "عزبة" };
 
 export default {
   title: "الأماكن",
@@ -142,7 +142,8 @@ export default {
       const lat = input({ value: row?.lat ?? "", placeholder: "30.5", dir: "ltr" });
       const lng = input({ value: row?.lng ?? "", placeholder: "31.7", dir: "ltr" });
       const kindSel = selectEl([
-        { value: "markaz", label: "مركز" }, { value: "city", label: "مدينة" }, { value: "ezba", label: "عزبة" },
+        { value: "markaz", label: "مركز" }, { value: "city", label: "مدينة" },
+        { value: "neighborhood", label: "حي" }, { value: "ezba", label: "عزبة" },
       ].map((o) => ({ ...o, selected: o.value === (row?.kind || "markaz") })));
 
       const parent = level === "village" ? ui.area : level === "area" ? ui.gov : null;

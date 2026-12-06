@@ -1,11 +1,12 @@
 /* الطلبات والعروض والشغلانات */
 import { RPCS, STATUS, statusOf } from "../config.js";
 import { rpc } from "../lib/api.js";
-import { h, pill, emptyState, toast, icon, modal, selectEl } from "../lib/ui.js";
+import { h, pill, emptyState, toast, icon, modal, selectEl, textarea, field } from "../lib/ui.js";
 import { sectionCard, listController, kvList } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { loadCatalog, loadPlaces, serviceName, villageName, allVillages } from "../lib/refs.js";
 import { money, date, relTime, num, pct } from "../lib/format.js";
+import { can } from "../lib/me.js";
 
 const TABS = [
   { key: "all", label: "الكل" },
@@ -97,6 +98,38 @@ function messagesBlock(messages) {
   });
 }
 
+/* التدخّل الإداري على الطلب: إلغاء أو إنهاء — بسبب إلزامي بيتسجل في التدقيق */
+function interveneDialog(o, action, parentModal) {
+  const label = action === "cancel" ? "إلغاء الطلب" : "إنهاء الطلب (expire)";
+  const reason = textarea({ rows: 3, placeholder: "سبب الإجراء (إلزامي)…" });
+  const m = modal({
+    title: label,
+    body: h("div", {},
+      h("p", { class: "small muted" },
+        `الطلب: ${o.code || "—"} · ${orderTitle(o)}. الإجراء بيتسجل في سجل التدقيق باسمك ووقته، والقيم قبل وبعد بتتحفظ.`),
+      field("السبب", reason)),
+    footer: [
+      h("button", { class: "btn btn--ghost", onclick: () => m.close() }, "رجوع"),
+      h("button", {
+        class: "btn btn--danger",
+        onclick: async () => {
+          const note = reason.value.trim();
+          if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
+          try {
+            await rpc(RPCS.orderIntervene, { p_order: o.id, p_action: action, p_reason: note });
+            toast("تم تنفيذ الإجراء", "ok");
+            m.close();
+            parentModal?.close?.();
+            window.dispatchEvent(new HashChangeEvent("hashchange"));
+          } catch (e) { toast(e.message, "error", 7000); }
+        },
+      }, "تأكيد"),
+    ],
+  });
+}
+
+const INTERVENE_BLOCKED = ["completed", "cancelled", "expired"];
+
 export async function openOrderDetail(o) {
   let detail = null;
   try { detail = await rpc(RPCS.orderDetail, { p_order: o.id }); } catch { detail = null; }
@@ -173,9 +206,12 @@ export async function openOrderDetail(o) {
     }) : null
   );
 
+  const canIntervene = can("orders.intervene") && !INTERVENE_BLOCKED.includes(String(merged.status || ""));
   const m = modal({ title: "تفاصيل الطلب", body, footer: [
+    canIntervene ? h("button", { class: "btn btn--danger", onclick: () => interveneDialog(merged, "cancel", m) }, "إلغاء الطلب") : null,
+    canIntervene ? h("button", { class: "btn btn--soft", onclick: () => interveneDialog(merged, "expire", m) }, "إنهاء الطلب") : null,
     h("button", { class: "btn btn--ghost", onclick: () => m.close() }, "إغلاق"),
-  ]});
+  ].filter(Boolean) });
 }
 
 export default {

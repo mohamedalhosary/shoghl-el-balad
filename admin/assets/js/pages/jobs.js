@@ -1,10 +1,40 @@
 /* الشغلانات والعمولات */
 import { RPCS, STATUS, statusOf } from "../config.js";
 import { rpc } from "../lib/api.js";
-import { h, pill, emptyState, toast, modal, errorState } from "../lib/ui.js";
+import { h, pill, emptyState, toast, modal, errorState, textarea, field } from "../lib/ui.js";
 import { kpiCard, sectionCard, listController } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { money, date, num, pct } from "../lib/format.js";
+import { can } from "../lib/me.js";
+
+/* التدخّل الإداري على الشغلانة: إلغاء بسبب إلزامي بيتسجل في التدقيق */
+function jobInterveneDialog(j, parentModal) {
+  const reason = textarea({ rows: 3, placeholder: "سبب إلغاء الشغلانة (إلزامي)…" });
+  const m = modal({
+    title: "إلغاء الشغلانة",
+    body: h("div", {},
+      h("p", { class: "small muted" },
+        `الشغلانة: ${j.code || "—"}. الإجراء بيتسجل في سجل التدقيق باسمك ووقته، والقيم قبل وبعد بتتحفظ.`),
+      field("السبب", reason)),
+    footer: [
+      h("button", { class: "btn btn--ghost", onclick: () => m.close() }, "رجوع"),
+      h("button", {
+        class: "btn btn--danger",
+        onclick: async () => {
+          const note = reason.value.trim();
+          if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
+          try {
+            await rpc(RPCS.jobIntervene, { p_job: j.id, p_action: "cancel", p_reason: note });
+            toast("تم إلغاء الشغلانة", "ok");
+            m.close();
+            parentModal?.close?.();
+            window.dispatchEvent(new HashChangeEvent("hashchange"));
+          } catch (e) { toast(e.message, "error", 7000); }
+        },
+      }, "تأكيد الإلغاء"),
+    ],
+  });
+}
 
 const TABS = [
   { key: "all", label: "الكل" },
@@ -69,8 +99,13 @@ export default {
       onRowClick: async (j) => {
         let detail = null;
         try { detail = await rpc(RPCS.jobDetail, { p_job: j.id }); } catch { detail = null; }
-        modal({
+        const canCancel = can("jobs.intervene") && !["completed", "cancelled"].includes(String(j.status || ""));
+        const m = modal({
           title: "تفاصيل الشغلانة",
+          footer: [
+            canCancel ? h("button", { class: "btn btn--danger", onclick: () => jobInterveneDialog(j, m) }, "إلغاء الشغلانة") : null,
+            h("button", { class: "btn btn--ghost", onclick: () => m.close() }, "إغلاق"),
+          ].filter(Boolean),
           body: h("div", { class: "stack" },
             h("div", { style: { fontSize: "16px", fontWeight: 800 } }, j.description || "شغلانة"),
             h("div", { class: "card card--pad" },

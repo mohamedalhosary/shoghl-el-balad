@@ -74,6 +74,36 @@ function blockDialog(u, parentModal) {
   });
 }
 
+/* تعليم حساب كاختباري أو رفعه — بسبب إلزامي بيتسجل في التدقيق */
+function testToggleDialog(u, parentModal) {
+  const makingTest = !u.is_test;
+  const reason = textarea({ rows: 3, placeholder: "سبب الإجراء (إلزامي)…" });
+  const m = modal({
+    title: makingTest ? "تعليم الحساب كاختباري" : "رفع صفة الاختبار",
+    body: h("div", {},
+      h("p", { class: "small muted" },
+        `الحساب: ${u.full_name || "—"} · ${phone(u.phone) || "—"}. الحسابات الاختبارية بتتستثنى من التحليلات والتقارير.`),
+      field("السبب", reason)),
+    footer: [
+      h("button", { class: "btn btn--ghost", onclick: () => m.close() }, "رجوع"),
+      h("button", {
+        class: "btn btn--primary",
+        onclick: async () => {
+          const note = reason.value.trim();
+          if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
+          try {
+            await rpc(RPCS.userSetTest, { p_user: u.user_id, p_is_test: makingTest, p_reason: note });
+            toast(makingTest ? "الحساب بقى اختباري" : "اترفعت صفة الاختبار", "ok");
+            m.close();
+            parentModal?.close?.();
+            window.dispatchEvent(new HashChangeEvent("hashchange"));
+          } catch (e) { toast(e.message, "error", 7000); }
+        },
+      }, "تأكيد"),
+    ],
+  });
+}
+
 export default {
   title: "المستخدمون",
   subtitle: "الحسابات والتوثيق والحظر والصلاحيات",
@@ -173,9 +203,13 @@ export default {
             },
           }, "حفظ"),
           h("button", {
+            class: "btn btn--soft",
+            onclick: () => testToggleDialog(u, m),
+          }, u.is_test ? "رفع صفة الاختبار" : "تعليم كاختباري"),
+          h("button", {
             class: `btn ${u.is_blocked ? "btn--ghost" : "btn--danger"}`,
             onclick: () => blockDialog(u, m),
-          }, u.is_blocked ? "فك الحظر" : "حظر الحساب"),
+          }, u.is_blocked ? "فك الحظر" : "تعطيل الحساب"),
         ],
       });
     }
