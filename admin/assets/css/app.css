@@ -113,9 +113,12 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,[type=checkbox]:
 .sidebar__brand strong{font-size:17px;font-weight:800}
 .sidebar__brand span{font-size:12px;color:#93A0C0}
 .sidebar__close{display:none;margin-inline-start:auto}
-.nav{padding:8px 12px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1}
+.nav{padding:8px 12px 16px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1 1 auto;min-height:0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+.nav::-webkit-scrollbar{width:6px}
+.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:99px}
+.sidebar__head,.sidebar__foot{flex:none}
 .nav__item{
-  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;
+  flex:none;display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;
   color:#B9C3DC;font-size:14.5px;font-weight:500;transition:background .16s,color .16s,transform .16s;
 }
 .nav__item i{display:grid;place-items:center;width:20px;height:20px;flex:none;opacity:.85}
@@ -189,6 +192,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,[type=checkbox]:
 
 /* ---------- KPI ---------- */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+@media (min-width:1100px){.kpis--4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{padding:16px 18px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
 .kpi__top{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .kpi__label{font-size:13px;color:var(--muted);font-weight:600}
@@ -215,6 +219,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,[type=checkbox]:
 .section{margin-top:20px}
 .section__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .section__head h2{font-size:17px}
+.section__head .row{flex-wrap:wrap}
 
 /* ---------- Table ---------- */
 .tableWrap{overflow:auto;border-radius:var(--radius);border:1px solid var(--line);background:#fff}
@@ -227,6 +232,14 @@ table.table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;
 .table tbody tr:last-child td{border-bottom:none}
 .table tbody tr:hover{background:#FBFCFE}
 .table .num{font-variant-numeric:tabular-nums}
+
+/* منع لف النصوص القصيرة جوه الجداول، ومنع ظل/قصّ الأزرار المتداخلة */
+.table td.nowrap, .table th.nowrap{white-space:nowrap}
+.table--wide.table{min-width:1020px}
+.table .row{flex-wrap:wrap}
+.table .btn{flex:none;white-space:nowrap;box-shadow:none}
+.btn{white-space:nowrap}
+.row > .btn{flex:0 0 auto}
 .table__empty{padding:44px 20px;text-align:center;color:var(--muted)}
 .cellMain{display:flex;align-items:center;gap:10px;min-width:0}
 .cellMain__text{min-width:0}
@@ -379,3 +392,69 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .timeline__dot{width:10px;height:10px;border-radius:50%;background:var(--orange);margin-top:7px;box-shadow:0 0 0 4px rgba(226,96,58,.14)}
 .timeline__body{border-inline-start:2px solid var(--line);padding-inline-start:12px;padding-bottom:2px}
 .timeline__row:last-child .timeline__body{border-inline-start-color:transparent}
+
+/* =========================================================
+   التجاوب + عزل الاتجاه (RTL/LTR) — 320 / 360 / 768 / 1024
+   ========================================================= */
+/* عزل النصوص الأجنبية والأرقام/المعرّفات جوه سياق عربي */
+[dir="ltr"], .ltr { unicode-bidi: isolate; direction: ltr; text-align: start; }
+.table td, .table th, .kv b, .dl dd, .cellMain__text b { overflow-wrap: anywhere; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: start; }
+.kv b { min-width: 0; }
+.modal__foot { flex-wrap: wrap; }
+.card__foot { flex-wrap: wrap; }
+
+/* شاشة الأماكن: ٣ أعمدة بقت class بدل inline */
+.grid--places { display: grid; grid-template-columns: 230px 250px minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1180px) { .grid--places { grid-template-columns: 220px minmax(0, 1fr); } }
+@media (max-width: 900px) { .grid--places { grid-template-columns: 1fr; } }
+
+@media (max-width: 1024px) {
+  .view { padding: 18px 16px 64px; }
+  .topbar { padding: 14px 18px; }
+}
+
+@media (max-width: 768px) {
+  .grid--2, .grid--3, .grid--main { grid-template-columns: 1fr; }
+  .row, .row--between { flex-wrap: wrap; }
+  .card__head { flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
+  .card__body, .card--pad { padding: 14px 16px; }
+  .seg { display: flex; flex-wrap: wrap; width: 100%; }
+  .seg button { flex: 1 1 auto; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .topbar__title h1 { font-size: 18px; }
+  .topbar__title p { font-size: 12px; }
+  .btn { font-size: 13.5px; padding: 9px 12px; }
+  .table.table { min-width: 560px; }
+  .modal { width: 100%; }
+  .modal--center { width: calc(100% - 20px); }
+  .modal__head, .modal__body, .modal__foot { padding-inline: 14px; }
+  .kpi__value { font-size: 22px; }
+}
+
+@media (max-width: 420px) {
+  .view { padding: 12px 10px 76px; }
+  .topbar { padding: 12px 12px; gap: 8px; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi { padding: 12px; }
+  .kpi__value { font-size: 18px; }
+  .btn { padding: 9px 10px; }
+  .btn--sm { padding: 7px 9px; font-size: 12.5px; }
+  .table.table { min-width: 0; }
+  .table thead th, .table tbody td { padding: 9px 7px; font-size: 12.5px; }
+  .field__label { font-size: 12.5px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=search], input[type=datetime-local], select, textarea { font-size: 14px; }
+}
+
+/* ٣٢٠px ووضع تكبير الخط ١٣٠٪ (بيوازي ~٢٨٠px عرض فعلي) */
+@media (max-width: 340px) {
+  .kpis { grid-template-columns: 1fr; }
+  .topbar__title p { display: none; }
+  .live { display: none; }
+  .table.table { min-width: 420px; }
+  .seg button { padding: 6px 9px; font-size: 12.5px; }
+}
+bdi{unicode-bidi:isolate}
+.table .num, .num, .mono{unicode-bidi:isolate;direction:ltr;text-align:start}
+.grid--catalog{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.grid--catalog{grid-template-columns:1fr}}

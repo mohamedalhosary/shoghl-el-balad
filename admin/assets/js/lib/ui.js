@@ -2,6 +2,23 @@
 import { num, money, pct } from "./format.js";
 
 /* ---------------- DOM ---------------- */
+/* نص تقني (إنجليزي/معرّف/إيميل/رقم) بيتعزل اتجاهه جوه السياق العربي */
+const AR_CHARS = /[\u0600-\u06FF]/;
+const TECH_TOKEN = /^[\x21-\x7E\u00A0-\u02FF]{2,48}$/;
+function dirFix(c) {
+  if (typeof c !== "string") return c;
+  const t = c.trim();
+  if (!t || t.length > 48) return c;
+  if (AR_CHARS.test(t)) return c;
+  if (/\s/.test(t)) return c;
+  if (!TECH_TOKEN.test(t)) return c;
+  if (!/[A-Za-z0-9]/.test(t)) return c;
+  const bdi = document.createElement("bdi");
+  bdi.setAttribute("dir", "ltr");
+  bdi.textContent = c;
+  return bdi;
+}
+
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -15,7 +32,9 @@ export function h(tag, attrs = {}, ...children) {
   }
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    el.append(c.nodeType ? c : document.createTextNode(String(c)));
+    if (c.nodeType) { el.append(c); continue; }
+    const fixed = dirFix(c);
+    el.append(fixed && fixed.nodeType ? fixed : document.createTextNode(String(c)));
   }
   return el;
 }
@@ -195,31 +214,56 @@ export function pager({ total, page, pageSize, onPage }) {
 }
 
 /* ---------------- Charts ---------------- */
-export function areaChart(points, { height = 220, color = "#E2603A", labels = [], valueFmt = (v) => num(v) } = {}) {
-  const w = 720, pad = { t: 16, r: 8, b: 26, l: 8 };
-  if (points.length === 1) { points = [points[0], points[0]]; labels = [labels[0] || "", ""]; }
-  const vals = points.map((p) => Number(p) || 0);
-  const max = Math.max(1, ...vals);
+export function areaChart(points, { height = 240, color = "#E2603A", labels = [], valueFmt = (v) => num(v) } = {}) {
+  const w = 720, pad = { t: 18, r: 16, b: 30, l: 78 };
+  let vals = (points || []).map((p) => Number(p) || 0);
+  let labs = (labels || []).slice();
+  if (!vals.length) vals = [0];
+  if (vals.length === 1) { vals = [vals[0], vals[0]]; labs = [labs[0] || "", ""]; }
+
+  /* مقياس من البيانات نفسها: أعلى رقم مستدير فوق أعلى قيمة، والأرضية صفر */
+  const dataMax = Math.max(0, ...vals);
+  const niceMax = (v) => {
+    if (v <= 0) return 1;
+    const mag = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / mag;
+    const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return step * mag;
+  };
+  const max = niceMax(dataMax * 1.15);
+  const axisFmt = (v) => num(Math.round(v));
+
   const innerW = w - pad.l - pad.r;
   const innerH = height - pad.t - pad.b;
-  const step = vals.length > 1 ? innerW / (vals.length - 1) : innerW;
-  const xy = vals.map((v, i) => [pad.l + i * step, pad.t + innerH - (v / max) * innerH]);
+  const px = (i) => pad.l + (vals.length > 1 ? (i * innerW) / (vals.length - 1) : innerW / 2);
+  const py = (v) => pad.t + innerH - (Math.min(Math.max(v, 0), max) / max) * innerH;
+  const xy = vals.map((v, i) => [px(i), py(v)]);
   const line = xy.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
-  const area = `${line} L${pad.l + innerW},${pad.t + innerH} L${pad.l},${pad.t + innerH} Z`;
+  const area = `${line} L${(pad.l + innerW).toFixed(1)},${pad.t + innerH} L${pad.l},${pad.t + innerH} Z`;
+
   const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
     const y = pad.t + innerH - f * innerH;
-    return `<line x1="${pad.l}" y1="${y}" x2="${w - pad.r}" y2="${y}" stroke="#EEF1F7" stroke-width="1"/>`;
+    return `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${w - pad.r}" y2="${y.toFixed(1)}" stroke="#EEF1F7" stroke-width="1"/>`
+      + `<text x="8" y="${(y + 3.5).toFixed(1)}" font-size="10.5" fill="#6C7893" text-anchor="start" style="direction:ltr;unicode-bidi:isolate" font-family="Cairo,sans-serif">${axisFmt(max * f)}</text>`;
   }).join("");
-  const dots = xy.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#fff" stroke="${color}" stroke-width="2"><title>${labels[i] ? labels[i] + ": " : ""}${valueFmt(vals[i])}</title></circle>`).join("");
-  const xlabels = labels.map((l, i) => {
-    if (labels.length > 8 && i % 2) return "";
-    const p = xy[i];
-    return `<text x="${p[0].toFixed(1)}" y="${height - 6}" font-size="11" fill="#6C7893" text-anchor="middle" font-family="Cairo,sans-serif">${l}</text>`;
+
+  const seen = new Set();
+  const dots = xy.map((p, i) => {
+    const key = `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+    if (seen.has(key)) return "";
+    seen.add(key);
+    return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#fff" stroke="${color}" stroke-width="2"><title>${labs[i] ? labs[i] + ": " : ""}${valueFmt(vals[i])}</title></circle>`;
   }).join("");
-  const svg = `<svg class="chart chart--area" viewBox="0 0 ${w} ${height}" preserveAspectRatio="none" role="img" aria-label="رسم بياني">
+
+  const xlabels = labs.map((l, i) => {
+    if (!l || (labs.length > 8 && i % 2)) return "";
+    return `<text x="${px(i).toFixed(1)}" y="${height - 8}" font-size="11" fill="#6C7893" text-anchor="middle" font-family="Cairo,sans-serif">${l}</text>`;
+  }).join("");
+
+  const svg = `<svg class="chart chart--area" viewBox="0 0 ${w} ${height}" style="width:100%;height:auto;display:block" role="img" aria-label="رسم بياني">
     <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${color}" stop-opacity=".26"/>
-      <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+      <stop offset="0%" stop-color="${color}" stop-opacity=".24"/>
+      <stop offset="100%" stop-color="${color}" stop-opacity=".02"/>
     </linearGradient></defs>
     ${grid}
     <path d="${area}" fill="url(#ag)"/>
@@ -263,7 +307,11 @@ export function donut(segments, { size = 148, thickness = 18 } = {}) {
   return h("div", { class: "donut" },
     h("div", { html: svg }),
     h("div", { class: "legend", style: { flexDirection: "column", gap: "8px", alignItems: "flex-start" } },
-      ...segments.map((s) => h("span", {}, h("i", { style: { background: s.color } }), `${s.label} — ${num(s.value)}`)))
+      ...segments.map((s) => {
+        const share = ((Number(s.value) || 0) / total) * 100;
+        return h("span", {}, h("i", { style: { background: s.color } }),
+          `${s.label} — ${num(share, { decimals: 1 })}٪ (${num(s.value)})`);
+      }))
   );
 }
 

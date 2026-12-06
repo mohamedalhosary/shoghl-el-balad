@@ -160,7 +160,7 @@ export default {
 
     wrap.append(sectionCard({
       title: "بلاغات المحتوى",
-      subtitle: "بلاغات على منشورات أو تقييمات أو مستخدمين",
+      subtitle: `${num(reports.length)} بلاغ · ${num(openReports)} مفتوح — نفس الاستعلام اللي بيغذّي الكارت`,
       body: reports.length
         ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
             h("thead", {}, h("tr", {}, h("th", {}, "البلاغ"), h("th", { class: "nowrap" }, "على مين"), h("th", { class: "nowrap" }, "المُبلّغ"), h("th", { class: "nowrap" }, "الحالة"), h("th", { class: "nowrap" }, "التاريخ"), h("th", {}, ""))),

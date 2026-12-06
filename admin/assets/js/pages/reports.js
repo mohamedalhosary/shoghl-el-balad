@@ -101,7 +101,8 @@ export default {
       kpiCard({ label: "قيمة الأعمال", value: money(pick("gmv", "total_gmv"), { suffix: false }), icon: "trend", tone: "blue", foot: "إجمالي المتفق عليه" }),
       kpiCard({ label: "العمولات المستحقة", value: money(pick("commission_pending", "commission_due", "due"), { suffix: false }), icon: "wallet", tone: "amber", foot: "لسه متحصّلتش" }),
       kpiCard({ label: "المحصّل", value: money(pick("commission_collected", "collected"), { suffix: false }), icon: "check", tone: "green", foot: "عمولات اتخصّلت" }),
-      kpiCard({ label: "مدفوع للمزوّدين", value: money(pick("payouts_paid", "payouts_due", "provider_payable"), { suffix: false }), icon: "users", tone: "purple", foot: "تسويات اتحوّلت" }),
+      kpiCard({ label: "مستحقات المزوّدين", value: money(pick("payouts_pending_amount", "payouts_due", "provider_payable"), { suffix: false }), icon: "users", tone: "purple", foot: pick("payouts_pending_amount") === undefined ? "مستنية حقل payouts_pending_amount من الباك اند" : "لسه متحوّلتش" }),
+      kpiCard({ label: "مدفوع للمزوّدين", value: money(pick("payouts_paid_amount", "payouts_paid"), { suffix: false }), icon: "check", tone: "green", foot: "تسويات اتحوّلت" }),
     ));
 
     /* ---------- جداول التقارير ---------- */
