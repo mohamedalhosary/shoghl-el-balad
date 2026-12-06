@@ -7,5 +7,8 @@ class AppMode {
   /// شعار التطبيق — مكان واحد بس، بيتغيّر من هنا.
   static const String tagline = 'هنا تلاقي شغل... أو تلاقي اللي يعمله';
 
-  static const String version = '0.20.0';
+  /// نسخة التطبيق اللي بتظهر في شاشة الدخول والحساب.
+  /// بتتغيّر مع pubspec.yaml، أو من الـbuild بـ--dart-define=APP_VERSION=...
+  static const String version =
+      String.fromEnvironment('APP_VERSION', defaultValue: '0.29.0');
 }
