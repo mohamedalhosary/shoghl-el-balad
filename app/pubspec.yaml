@@ -1,7 +1,7 @@
 name: shoghl_el_balad
 description: شغل البلد — خدمات فاقوس والقرى
 publish_to: 'none'
-version: 0.24.0+24
+version: 0.25.0+25
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
@@ -13,6 +13,7 @@ dependencies:
   supabase_flutter: ^2.8.0
   firebase_core: ^3.6.0
   firebase_messaging: ^15.1.0
+  firebase_ai: ^2.3.0
   image_picker: ^1.1.2
 dev_dependencies:
   flutter_test:

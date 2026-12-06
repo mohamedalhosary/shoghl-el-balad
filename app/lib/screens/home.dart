@@ -6,6 +6,7 @@ import 'providers.dart';
 import 'services.dart';
 import 'orders.dart';
 import 'profile.dart';
+import 'assistant.dart';
 import 'place.dart';
 import 'local.dart';
 import 'notifications.dart';
@@ -64,6 +65,14 @@ class _HomeScreenState extends State<HomeScreen> {
       const ProfileScreen(),
     ];
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AssistantScreen())),
+        backgroundColor: AppColors.navy,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.auto_awesome),
+        label: const Text('اسأل المساعد'),
+      ),
       body: _tab == 0 ? (_loading && _cats.isEmpty ? const SkeletonList(count: 5) : _home(context)) : pages[_tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
