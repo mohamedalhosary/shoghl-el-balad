@@ -46,6 +46,8 @@
 | 21 | `054_report_attachments.sql` | مرفقات البلاغات (bucket + جدول + 3 دوال) |
 | 22 | `055_chat_media_validation.sql` | فحص ميديا المحادثات في bucket خاص |
 | 23 | `056_admin_save_is_test.sql` | `is_test` يتسجّل في حفظ القسم والخدمة |
+| 24 | `057_storage_baseline_buckets.sql` | 5 buckets + 3 سياسات تخزين كانت على الـlive ومش في الملفات |
+| 25 | `058_seed_feature_flags.sql` | 5 سويتشات كانت على الـlive ومش في الملفات |
 
 ### متطلبات قبل التشغيل من الصفر
 1. مشروع Supabase فيه سكيما `storage` (بيوفرها Supabase تلقائيًا).
