@@ -464,6 +464,18 @@ class SupabaseApi implements Api {
 
   Map<String, dynamic> _json(dynamic v) => (v as Map).cast<String, dynamic>();
 
+  /// توحيد شكل صف الطلب
+  Map<String, dynamic> _normOrder(Map<String, dynamic> r) => {
+        ...r,
+        'service': r['service_name'] ?? r['service'] ?? '',
+        'provider': r['provider_name'] ?? r['provider'] ?? '',
+        'resident': r['resident_name'] ?? r['resident'] ?? '',
+        'agreed': r['agreed_price'] ?? r['agreed'],
+        'final': r['final_price'] ?? r['final'],
+        'photos': r['photos'] ?? const [],
+        'answers': r['answers'] ?? const {},
+      };
+
   /// توحيد شكل بيانات المزوّد الجاية من قاعدة البيانات مع الشكل اللي الشاشات فاهماه
   Map<String, dynamic> _normProvider(Map<String, dynamic> r) {
     final badge = (r['badge'] ?? '').toString();
@@ -596,11 +608,18 @@ class SupabaseApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> myOrders({String role = 'resident'}) async =>
-      _list(await _c.rpc('svc_my_orders', params: {'p_role': role, 'p_limit': 50}));
+      _list(await _c.rpc('svc_my_orders', params: {'p_role': role, 'p_limit': 50}))
+          .map(_normOrder)
+          .toList();
 
   @override
-  Future<Map<String, dynamic>> orderDetail(String orderId) async =>
-      _json(await _c.rpc('svc_order_detail', params: {'p_order': orderId}));
+  Future<Map<String, dynamic>> orderDetail(String orderId) async {
+    final d = _json(await _c.rpc('svc_order_detail', params: {'p_order': orderId}));
+    if (d['order'] is Map) {
+      d['order'] = _normOrder((d['order'] as Map).cast<String, dynamic>());
+    }
+    return d;
+  }
 
   @override
   Future<void> submitQuote(String orderId, num price, {String? note, int? eta}) async {
@@ -639,7 +658,9 @@ class SupabaseApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> providerOrders() async =>
-      _list(await _c.rpc('svc_my_orders', params: {'p_role': 'provider', 'p_limit': 50}));
+      _list(await _c.rpc('svc_my_orders', params: {'p_role': 'provider', 'p_limit': 50}))
+          .map(_normOrder)
+          .toList();
 
   @override
   Future<List<Map<String, dynamic>>> providerEarnings() async {

@@ -351,6 +351,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Map<String, dynamic>? get _receipt => (_order['receipt'] as Map?)?.cast<String, dynamic>();
 
+  List<Map<String, dynamic>> get _events =>
+      ((_d?['events'] as List?) ?? []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+
+  String _fmtDate(dynamic v) {
+    final s = v?.toString();
+    if (s == null || s.isEmpty) return '';
+    final dt = DateTime.tryParse(s)?.toLocal();
+    if (dt == null) return s;
+    final h = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
+    final ampm = dt.hour >= 12 ? 'م' : 'ص';
+    return '${dt.day}/${dt.month}/${dt.year} — $h:${dt.minute.toString().padLeft(2, '0')} $ampm';
+  }
+
+  String _eventLabel(String? status) {
+    switch (status) {
+      case 'sent': return 'الطلب اتبعت';
+      case 'quoted': return 'وصل عرض سعر';
+      case 'agreed': return 'اتفقنا على السعر';
+      case 'on_way': return 'المزوّد في الطريق';
+      case 'started': return 'الشغل بدأ';
+      case 'provider_done': return 'المزوّد خلّص';
+      case 'completed': return 'تم الإتمام';
+      case 'cancelled': return 'اتلغى';
+      default: return status ?? '';
+    }
+  }
+
   Future<void> _run(Future<void> Function() fn) async {
     setState(() => _busy = true);
     try {
@@ -408,6 +435,54 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
               ]),
             ),
+            if (o['scheduled_at'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(children: [
+                  const Icon(Icons.event_outlined, size: 16, color: AppColors.gray),
+                  const SizedBox(width: 6),
+                  Text('الميعاد: ${_fmtDate(o['scheduled_at'])}',
+                      style: const TextStyle(color: AppColors.gray, fontSize: 12, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            if (_events.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const Text('مراحل الشغل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 10),
+              ..._events.asMap().entries.map((e) {
+                final ev = e.value;
+                final last = e.key == _events.length - 1;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Column(children: [
+                      Container(
+                        width: 12, height: 12,
+                        decoration: BoxDecoration(
+                          color: last ? AppColors.orange : AppColors.navy,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      if (!last) Container(width: 2, height: 34, color: const Color(0xFFDDE3D2)),
+                    ]),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_eventLabel(ev['status'] as String?),
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          if (ev['note'] != null)
+                            Text('${ev['note']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                          Text(_fmtDate(ev['created_at']),
+                              style: const TextStyle(color: AppColors.gray, fontSize: 11)),
+                        ]),
+                      ),
+                    ),
+                  ],
+                );
+              }),
+            ],
             const SizedBox(height: 16),
             const Text('العروض', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 8),
