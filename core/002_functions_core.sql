@@ -317,7 +317,7 @@ declare uid uuid := auth.uid(); s public.svc_settings; cat uuid; o public.svc_or
 begin
   if uid is null then raise exception 'لازم تسجل دخول' using errcode = 'P0001'; end if;
   s := public.svc_setting();
-  select s.category_id into cat from public.svc_services s where s.id = p_service and s.is_active;
+  select sv.category_id into cat from public.svc_services sv where sv.id = p_service and sv.is_active;
   if cat is null then raise exception 'الخدمة مش موجودة' using errcode = 'P0001'; end if;
   if (select status from public.svc_categories where id = cat) <> 'active' then
     raise exception 'القسم ده لسه قريبًا ومش متاح للطلب دلوقتي' using errcode = 'P0001';
