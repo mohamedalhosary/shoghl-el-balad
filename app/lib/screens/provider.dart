@@ -16,8 +16,8 @@ class ProviderHomeScreen extends StatefulWidget {
   State<ProviderHomeScreen> createState() => _ProviderHomeScreenState();
 }
 
-class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 4, vsync: this);
+class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
+  int _tab = 0;
   bool _loading = true;
   String? _error;
   String? _providerId;
@@ -117,9 +117,17 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
     }
     if (_providerId == null) return ProviderRegisterScreen(onDone: _load);
 
+    final tabs = <Widget>[
+      _dashTab(),
+      _ordersTab(),
+      _jobsTab(),
+      _earningsTab(),
+      _profileTab(),
+    ];
+    const titles = ['الرئيسية', 'الطلبات المتاحة', 'شغلاناتي', 'أرباحي', 'حسابي'];
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppMode.title),
+        title: Text(_tab == 0 ? AppMode.title : titles[_tab]),
         actions: [
           IconButton(
             tooltip: 'الإشعارات',
@@ -146,30 +154,152 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
             ]),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabs,
-          isScrollable: true,
-          labelColor: AppColors.navy,
-          indicatorColor: AppColors.orange,
-          tabs: const [
-            Tab(text: 'الطلبات'),
-            Tab(text: 'شغلاناتي'),
-            Tab(text: 'أرباحي'),
-            Tab(text: 'ملفي'),
-          ],
-        ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: [
-          _ordersTab(),
-          _jobsTab(),
-          _earningsTab(),
-          _profileTab(),
+      body: tabs[_tab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        backgroundColor: Colors.white,
+        indicatorColor: AppColors.paper,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.inbox_outlined), selectedIcon: Icon(Icons.inbox), label: 'الطلبات المتاحة'),
+          NavigationDestination(icon: Icon(Icons.work_outline), selectedIcon: Icon(Icons.work), label: 'شغلاناتي'),
+          NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments), label: 'أرباحي'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
         ],
       ),
     );
   }
+
+  // ---------------- الرئيسية ----------------
+  Widget _dashTab() {
+    final open = _orders.where((o) => !['completed', 'cancelled'].contains(o['status'])).toList();
+    final active = _jobs.where((j) => !['completed', 'cancelled'].contains(j['status'])).toList();
+    final total = _commissions.fold<num>(0, (s, c) => s + ((c['amount'] as num?) ?? 0));
+    final commission = _commissions.fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
+    final collected = _commissions
+        .where((c) => (c['status'] ?? '') == 'collected')
+        .fold<num>(0, (s, c) => s + ((c['commission_amount'] as num?) ?? 0));
+    final net = total - commission;
+    final pending = commission - collected;
+    final name = (api.userName ?? '').trim();
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name.isEmpty ? 'أهلاً بيك' : 'أهلاً $name',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
+              const SizedBox(height: 4),
+              Text(_available ? 'متاح لاستلام طلبات جديدة' : 'مش متاح دلوقتي — الطلبات مش هتوصلك',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              const SizedBox(height: 8),
+              Row(children: [
+                Switch(
+                  value: _available,
+                  activeThumbColor: AppColors.orange,
+                  onChanged: (v) async {
+                    setState(() => _available = v);
+                    await _run(() => api.providerSetAvailability(available: v));
+                  },
+                ),
+                const SizedBox(width: 4),
+                Text(_available ? 'متاح' : 'مشغول',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+              ]),
+            ]),
+          ),
+          if (_profilePending) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(14)),
+              child: const Text(
+                  'ملفك اتسجل وباقي موافقة الإدارة. أول ما يتوافق عليه هيظهر للناس في البحث وتقدر تستقبل طلبات.',
+                  style: TextStyle(fontSize: 12.5, height: 1.7)),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: _statCard('طلبات متاحة', '${open.length}', Icons.inbox_outlined, () => setState(() => _tab = 1))),
+            const SizedBox(width: 10),
+            Expanded(child: _statCard('شغلانات جارية', '${active.length}', Icons.work_outline, () => setState(() => _tab = 2))),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+                child: _statCard('صافي مستحقاتك', '${net.toStringAsFixed(0)} ج', Icons.payments_outlined,
+                    () => setState(() => _tab = 3))),
+            const SizedBox(width: 10),
+            Expanded(
+                child: _statCard('متبقي عمولة', '${pending.toStringAsFixed(0)} ج', Icons.percent,
+                    () => setState(() => _tab = 3))),
+          ]),
+          const SizedBox(height: 18),
+          Row(children: [
+            const Text('أحدث الطلبات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const Spacer(),
+            if (open.isNotEmpty)
+              TextButton(onPressed: () => setState(() => _tab = 1), child: const Text('الكل')),
+          ]),
+          if (open.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text('مفيش طلبات جديدة دلوقتي — أول ما حد يطلب في نطاقك هتلاقيه هنا.',
+                  style: TextStyle(color: AppColors.gray, fontSize: 13, height: 1.7)),
+            )
+          else
+            ...open.take(3).map((o) => InkWell(
+                  onTap: () => setState(() => _tab = 1),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Text('${o['code']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        const Spacer(),
+                        _statusChip(o['status'] as String?),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text('${o['service']} · ${o['description'] ?? ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                      if (o['scheduled_at'] != null)
+                        Text('الميعاد: ${_date(o['scheduled_at'])}',
+                            style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                    ]),
+                  ),
+                )),
+        ],
+      ),
+    );
+  }
+
+  Widget _statCard(String label, String value, IconData icon, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 18, color: AppColors.orange),
+            const SizedBox(height: 8),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            Text(label, style: const TextStyle(color: AppColors.gray, fontSize: 11.5)),
+          ]),
+        ),
+      );
 
   // ---------------- الطلبات ----------------
   Widget _ordersTab() {
