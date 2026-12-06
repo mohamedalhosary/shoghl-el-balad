@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// إعدادات المشروع — بتتقرأ من --dart-define وقت البناء
 class AppConfig {
@@ -70,6 +71,12 @@ bool isBusinessMessage(String text) =>
 /// نفس شكل دوال قاعدة البيانات — الشاشات بتكلم الواجهة دي بس
 abstract class Api {
   Future<void> signIn(String phone, String password);
+
+  /// الدخول بحساب جوجل — بيرجّع false لو المستخدم قفل النافذة
+  Future<bool> signInWithGoogle();
+
+  /// حفظ توكن الإشعارات للجهاز عشان نقدر نبعتله
+  Future<void> registerPushToken(String token, String platform);
   Future<void> signUp(String name, String phone, String password);
   Future<void> signOut();
   bool get isSignedIn;
@@ -243,6 +250,14 @@ class MockApi implements Api {
     _phone = null;
     _name = null;
   }
+
+  @override
+  Future<bool> signInWithGoogle() async {
+    throw ApiException('الدخول بجوجل محتاج اتصال بالسيرفر.');
+  }
+
+  @override
+  Future<void> registerPushToken(String token, String platform) async {}
 
   @override
   Future<List<Map<String, dynamic>>> places() async => [
@@ -693,6 +708,29 @@ class SupabaseApi implements Api {
 
   @override
   Future<void> signOut() => _c.auth.signOut();
+
+  @override
+  Future<void> registerPushToken(String token, String platform) async {
+    final uid = _c.auth.currentUser?.id;
+    if (uid == null || token.isEmpty) return;
+    try {
+      await _c.from('svc_device_tokens').upsert(
+        {'user_id': uid, 'token': token, 'platform': platform},
+        onConflict: 'token',
+      );
+    } catch (_) {
+      // لو الجدول رفض الكتابة، الإشعارات المحلية تفضل شغالة
+    }
+  }
+
+  @override
+  Future<bool> signInWithGoogle() async {
+    return _c.auth.signInWithOAuth(
+      sb.OAuthProvider.google,
+      redirectTo: kIsWeb ? null : 'com.shoghlelbalad.app://login-callback',
+      authScreenLaunchMode: sb.LaunchMode.externalApplication,
+    );
+  }
 
   @override
   Future<List<Map<String, dynamic>>> places() async {

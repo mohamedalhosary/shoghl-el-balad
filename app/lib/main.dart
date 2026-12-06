@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'data/api.dart';
 import 'theme.dart';
 import 'screens/auth.dart';
@@ -8,6 +11,7 @@ import 'screens/home.dart';
 import 'screens/provider.dart';
 import 'screens/role_select.dart';
 import 'screens/pages.dart';
+import 'screens/phone_gate.dart';
 import 'role.dart';
 import 'app_mode.dart';
 
@@ -19,7 +23,28 @@ void main() async {
   } else {
     api = MockApi();
   }
+  await _initPush();
   runApp(const ShoghlApp());
+}
+
+/// تهيئة الإشعارات (FCM). لو Firebase مش مضبوط على المنصة، التطبيق يشتغل عادي.
+Future<void> _initPush() async {
+  if (kIsWeb) return;
+  try {
+    await Firebase.initializeApp();
+    final messaging = FirebaseMessaging.instance;
+    await messaging.requestPermission(alert: true, badge: true, sound: true);
+    await messaging.subscribeToTopic('all');
+    final token = await messaging.getToken();
+    if (token != null && api.isSignedIn) {
+      await api.registerPushToken(token, 'android');
+    }
+    messaging.onTokenRefresh.listen((t) async {
+      if (api.isSignedIn) await api.registerPushToken(t, 'android');
+    });
+  } catch (_) {
+    // مفيش Firebase على المنصة دي — مش مشكلة
+  }
 }
 
 class ShoghlApp extends StatelessWidget {
@@ -55,6 +80,7 @@ class _RootGateState extends State<RootGate> {
   bool _loading = true;
   bool _askRole = false;
   bool _onboarded = false;
+  bool _needPhone = false;
 
   @override
   void initState() {
@@ -72,7 +98,11 @@ class _RootGateState extends State<RootGate> {
       RoleState.applyFromMe(me);
       // لو الحساب عنده الدورين، نسأله يبدأ بأنهي تجربة.
       _askRole = RoleState.hasProviderProfile;
-    } catch (_) {}
+      // حساب جوجل جديد: مفيش رقم موبايل — نطلبه مرة واحدة.
+      _needPhone = (me['phone'] ?? '').toString().trim().isEmpty;
+    } catch (_) {
+      _needPhone = true;
+    }
     if (mounted) setState(() => _loading = false);
   }
 
@@ -86,6 +116,9 @@ class _RootGateState extends State<RootGate> {
         return OnboardingScreen(onDone: () => setState(() => _onboarded = true));
       }
       return const AuthScreen();
+    }
+    if (_needPhone) {
+      return PhoneGateScreen(onDone: () => setState(() => _needPhone = false));
     }
     return ValueListenableBuilder<String>(
       valueListenable: RoleState.role,

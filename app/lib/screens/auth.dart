@@ -41,6 +41,21 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  /// الدخول بحساب جوجل (عبر Supabase). بعد الرجوع، RootGate بيطلب الرقم لو مش موجود.
+  Future<void> _google() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      final ok = await api.signInWithGoogle();
+      if (!ok) return;
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RootGate()));
+    } catch (e) {
+      if (mounted) setState(() { _error = friendlyError(e); _offline = isOfflineError(e); });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// لو مفيش نت: نشغّل النسخة التجريبية بنفس الشكل من غير سيرفر
   Future<void> _useMock() async {
     setState(() { _busy = true; _error = null; });
@@ -131,6 +146,17 @@ class _AuthScreenState extends State<AuthScreen> {
               child: _busy
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : Text(_login ? 'دخول' : 'إنشاء الحساب'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _google,
+              icon: const Text('G', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.navy)),
+              label: const Text('الدخول بحساب جوجل',
+                  style: TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700)),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                side: const BorderSide(color: Color(0xFFD5DBE3)),
+              ),
             ),
             const SizedBox(height: 10),
             TextButton(

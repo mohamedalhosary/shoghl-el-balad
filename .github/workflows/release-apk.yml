@@ -75,6 +75,10 @@ jobs:
         working-directory: app
         run: flutter pub get
 
+      - name: Wire Firebase (google-services + deep link)
+        working-directory: app
+        run: python3 ../tools/patch_android_firebase.py
+
       - name: Build release APK (live backend)
         working-directory: app
         env:

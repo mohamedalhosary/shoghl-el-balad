@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "717456493541",
+    "project_id": "data-tangent-455617-d6",
+    "storage_bucket": "data-tangent-455617-d6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:717456493541:android:8d4003f1a6961343e8bd0c",
+        "android_client_info": {
+          "package_name": "com.shoghlelbalad.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "717456493541-5mk7m0dp7e62n9rc67dp52ohpapmcsrn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4ikhO_h9x0GCzDOf78GPHu9zMbnFVof4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "717456493541-5mk7m0dp7e62n9rc67dp52ohpapmcsrn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
