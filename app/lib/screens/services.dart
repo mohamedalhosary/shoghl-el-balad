@@ -130,8 +130,9 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
       appBar: AppBar(title: const Text('كل الخدمات')),
       body: RefreshIndicator(
         onRefresh: _load,
+        // padding سفلي بيسيب مساحة لشريط تنقل النظام عشان مايغطيش آخر الكروت
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 56),
           children: [
             TextField(
               decoration: const InputDecoration(

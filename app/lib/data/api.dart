@@ -2,7 +2,7 @@ import 'dart:math';
 import '../google_auth.dart';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 
 /// إعدادات المشروع — بتتقرأ من --dart-define وقت البناء
 class AppConfig {
@@ -716,14 +716,20 @@ class SupabaseApi implements Api {
   @override
   Future<void> registerPushToken(String token, String platform) async {
     final uid = _c.auth.currentUser?.id;
-    if (uid == null || token.isEmpty) return;
+    if (uid == null || token.isEmpty) {
+      debugPrint('PUSH_TOKEN_SKIP uid=$uid empty=${token.isEmpty}');
+      return;
+    }
     try {
       await _c.from('svc_device_tokens').upsert(
         {'user_id': uid, 'token': token, 'platform': platform},
         onConflict: 'token',
       );
-    } catch (_) {
-      // لو الجدول رفض الكتابة، الإشعارات المحلية تفضل شغالة
+      debugPrint('PUSH_TOKEN_OK uid=$uid');
+    } catch (e) {
+      // بنسجّل الخطأ بدل ما نبلعه. في وضع التطوير بيظهر كمان للمطوّر.
+      debugPrint('PUSH_TOKEN_ERROR $e');
+      if (kDebugMode) rethrow;
     }
   }
 

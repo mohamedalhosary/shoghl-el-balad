@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'data/api.dart';
 import 'theme.dart';
 import 'screens/auth.dart';
@@ -41,6 +41,26 @@ Future<void> ensureFirebase() {
   });
 }
 
+/// بيسجّل توكن الإشعارات الحالي في svc_device_tokens.
+/// بينده بعد أي دخول ناجح وبعد تجديد الجلسة، مش مرة واحدة عند فتح التطبيق بس.
+Future<void> syncPushToken() async {
+  if (kIsWeb || !api.isSignedIn) return;
+  const t = Duration(seconds: 10);
+  try {
+    await ensureFirebase().timeout(t);
+    final messaging = FirebaseMessaging.instance;
+    final token = await messaging.getToken().timeout(t);
+    if (token == null || token.isEmpty) {
+      debugPrint('PUSH_TOKEN_ERROR getToken رجع null');
+      return;
+    }
+    await api.registerPushToken(token, 'android').timeout(t);
+  } catch (e) {
+    debugPrint('PUSH_TOKEN_ERROR $e');
+    if (kDebugMode) rethrow;
+  }
+}
+
 /// تهيئة الإشعارات (FCM). لو Firebase مش مضبوط على المنصة، التطبيق يشتغل عادي.
 Future<void> _initPush() async {
   if (kIsWeb) return;
@@ -57,8 +77,9 @@ Future<void> _initPush() async {
     messaging.onTokenRefresh.listen((tk) async {
       if (api.isSignedIn) await api.registerPushToken(tk, 'android');
     });
-  } catch (_) {
-    // مفيش Firebase أو مفيش نت — التطبيق بيفضل شغال عادي
+  } catch (e) {
+    // مفيش Firebase أو مفيش نت — التطبيق بيفضل شغال عادي، بس بنسجّل الخطأ
+    debugPrint('PUSH_INIT_ERROR $e');
   }
 }
 
@@ -109,6 +130,8 @@ class _RootGateState extends State<RootGate> {
         if (!mounted) return;
         if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.tokenRefreshed) {
           _boot();
+          // بعد أي دخول ناجح (جوجل/إيميل/رقم) بنسجّل توكن الإشعارات من جديد.
+          unawaited(syncPushToken());
         }
       });
     }
@@ -143,6 +166,8 @@ class _RootGateState extends State<RootGate> {
       _needPhone = true;
     }
     if (mounted) setState(() => _loading = false);
+    // الجلسة موجودة من الأول (فتح التطبيق وانت داخل) — نتأكد إن التوكن مسجّل.
+    unawaited(syncPushToken());
   }
 
   @override
