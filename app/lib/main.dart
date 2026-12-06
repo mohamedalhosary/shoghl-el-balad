@@ -155,19 +155,28 @@ class _RootGateState extends State<RootGate> {
       if (mounted) setState(() => _loading = false);
       return;
     }
-    try {
-      final me = await api.me();
-      RoleState.applyFromMe(me);
-      // svc_me بيرجّع {profile: {...}} — الرقم جوه profile مش في الجذر.
-      final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ??
-          const <String, dynamic>{};
-      // لو الحساب عنده الدورين، نسأله يبدأ بأنهي تجربة.
-      _askRole = RoleState.hasProviderProfile;
-      // حساب جوجل جديد: مفيش رقم موبايل — نطلبه مرة واحدة.
-      _needPhone =
-          (prof['phone'] ?? me['phone'] ?? '').toString().trim().isEmpty;
-    } catch (_) {
-      _needPhone = true;
+    // بعد التسجيل الجديد الجلسة بتتفتح قبل ما svc_ensure_profile تخلص، فالقراءة الأولى
+    // بترجع بروفايل من غير رقم. بنحاول تاني شوية بدل ما نفتح شاشة «خطوة واحدة ونخلص» بلا داعي.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final me = await api.me();
+        RoleState.applyFromMe(me);
+        // svc_me بيرجّع {profile: {...}} — الرقم جوه profile مش في الجذر.
+        final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ??
+            const <String, dynamic>{};
+        // لو الحساب عنده الدورين، نسأله يبدأ بأنهي تجربة.
+        _askRole = RoleState.hasProviderProfile;
+        final phone = (prof['phone'] ?? me['phone'] ?? '').toString().trim();
+        _needPhone = phone.isEmpty;
+        if (!_needPhone) break;
+        if (attempt < 2) await Future.delayed(const Duration(milliseconds: 700));
+      } catch (_) {
+        if (attempt == 2) {
+          _needPhone = true;
+        } else {
+          await Future.delayed(const Duration(milliseconds: 700));
+        }
+      }
     }
     if (mounted) setState(() => _loading = false);
     // الجلسة موجودة من الأول (فتح التطبيق وانت داخل) — نتأكد إن التوكن مسجّل.

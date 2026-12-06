@@ -55,7 +55,14 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
         detail = await api.providerDetail(pid);
       } catch (_) {
         // المزوّد الجديد مش موثّق لسه: مفيش تفاصيل عامة، بس باقي الشاشات لازم تشتغل.
+        // بنقرا صف المزوّد من حسابه نفسه عشان رسوم الانتقال والوصف مايظهروش صفر.
         pending = true;
+        try {
+          final me = await api.me();
+          detail = ((me['provider'] as Map?)?.cast<String, dynamic>()) ?? const {};
+        } catch (_) {
+          detail = const {};
+        }
       }
       final results = await Future.wait([
         api.providerOrders(),
@@ -1000,7 +1007,11 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
       setState(() {
         _cats = cats.where((c) => (c['status'] ?? 'active') == 'active').toList();
         _places = places;
-        _categoryId ??= _cats.isNotEmpty ? _cats.first['id'] as String? : null;
+        // نبدأ بقسم فيه خدمات فعلًا — القسم الأب بيظهر فاضي ويلخبط المزوّد.
+        final withServices = _cats.where((c) => (((c['services'] as List?) ?? const [])).isNotEmpty);
+        _categoryId ??= withServices.isNotEmpty
+            ? withServices.first['id'] as String?
+            : (_cats.isNotEmpty ? _cats.first['id'] as String? : null);
         _loading = false;
       });
     } catch (e) {
