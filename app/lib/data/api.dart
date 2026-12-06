@@ -83,9 +83,9 @@ abstract class Api {
   Future<List<Map<String, dynamic>>> catalog();
   Future<List<Map<String, dynamic>>> catalogTree({String? villageId});
   Future<Map<String, dynamic>> categoryDetail(String slug, {String? villageId});
-  Future<List<Map<String, dynamic>>> popularCategories({String? villageId});
+  Future<List<Map<String, dynamic>>> popularCategories({String? villageId, int limit = 8});
   Future<bool> watchService(String serviceId, {String? villageId});
-  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q});
+  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q, String? serviceId});
   Future<Map<String, dynamic>> providerDetail(String providerId);
 
   Future<Map<String, dynamic>> createOrder({
@@ -279,8 +279,8 @@ class MockApi implements Api {
       };
 
   @override
-  Future<List<Map<String, dynamic>>> popularCategories({String? villageId}) async =>
-      categories.where((c) => c['status'] == 'active').toList();
+  Future<List<Map<String, dynamic>>> popularCategories({String? villageId, int limit = 8}) async =>
+      categories.where((c) => c['status'] == 'active').take(limit).toList();
 
   @override
   Future<bool> watchService(String serviceId, {String? villageId}) async => true;
@@ -295,7 +295,7 @@ class MockApi implements Api {
       .toList();
 
   @override
-  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q}) async {
+  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q, String? serviceId}) async {
     var list = providers.toList();
     if (categorySlug != null) list = list.where((p) => p['category'] == categorySlug).toList();
     if (q != null && q.trim().isNotEmpty) {
@@ -712,12 +712,38 @@ class SupabaseApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> catalogTree({String? villageId}) async {
-    // الباك اند بيجهّز svc_catalog_v2 — نستخدمها لو موجودة، وإلا نرجع للنسخة الحالية.
+    // الباك اند بيرجّع شجرة متداخلة (name + subs[].services[]) — بنسطّحها للشكل
+    // اللي الشاشات بتقراه (name_ar / services_count / available_count).
+    List<Map<String, dynamic>> raw;
     try {
-      return _list(await _c.rpc('svc_catalog_v2', params: {'p_village': villageId}));
+      raw = _list(await _c.rpc('svc_catalog_v2', params: {'p_village': villageId}));
     } catch (_) {
-      return _list(await _c.rpc('svc_catalog', params: {'p_village': villageId}));
+      raw = _list(await _c.rpc('svc_catalog', params: {'p_village': villageId}));
     }
+    // أعداد الخدمات المتاحة بتيجي جاهزة من svc_popular_categories — بندمجها بالـ id.
+    final counts = <String, Map<String, dynamic>>{};
+    try {
+      for (final p in await popularCategories(villageId: villageId, limit: 200)) {
+        counts['${p['id']}'] = p;
+      }
+    } catch (_) {}
+    return raw.map((c) {
+      final subs = (c['subs'] as List?) ?? const [];
+      var total = 0;
+      for (final s in subs) {
+        total += (((s as Map)['services'] as List?) ?? const []).length;
+      }
+      final pc = counts['${c['id']}'] ?? const <String, dynamic>{};
+      return <String, dynamic>{
+        ...c,
+        'name_ar': c['name_ar'] ?? c['name'] ?? '',
+        'name': c['name'] ?? c['name_ar'] ?? '',
+        'services_count': pc['services_count'] ?? c['services_count'] ?? total,
+        'available_count': pc['available_count'] ?? c['available_count'] ?? 0,
+        'status': c['status'] ?? pc['status'] ?? 'active',
+        'subs_count': subs.length,
+      };
+    }).toList();
   }
 
   @override
@@ -732,13 +758,13 @@ class SupabaseApi implements Api {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> popularCategories({String? villageId}) async {
+  Future<List<Map<String, dynamic>>> popularCategories({String? villageId, int limit = 8}) async {
     try {
       return _list(await _c.rpc('svc_popular_categories_v2',
-          params: {'p_village': villageId, 'p_limit': 8}));
+          params: {'p_village': villageId, 'p_limit': limit}));
     } catch (_) {
       return _list(await _c.rpc('svc_popular_categories',
-          params: {'p_village': villageId, 'p_limit': 8}));
+          params: {'p_village': villageId, 'p_limit': limit}));
     }
   }
 
@@ -749,9 +775,9 @@ class SupabaseApi implements Api {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q}) async {
+  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q, String? serviceId}) async {
     final res = await _c.rpc('svc_search_providers', params: {
-      'p_category': null, 'p_service': null, 'p_village': null,
+      'p_category': null, 'p_service': serviceId, 'p_village': null,
       'p_q': q, 'p_sort': 'best', 'p_limit': 30, 'p_offset': 0,
     });
     var list = _list(res).map(_normProvider).toList();

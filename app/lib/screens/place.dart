@@ -10,6 +10,8 @@ class PlaceScreen extends StatefulWidget {
 
 class _PlaceScreenState extends State<PlaceScreen> {
   List<Map<String, dynamic>> _govs = [];
+  bool _loading = true;
+  String? _loadError;
   String? _govId;
   String? _areaId;
   String? _villageId;
@@ -22,6 +24,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
 
   /// بنحمّل شجرة الأماكن وبنعلّم على المكان المحفوظ، عشان الشاشة تفتح على اختيارك الحالي.
   Future<void> _load() async {
+    setState(() { _loading = true; _loadError = null; });
     try {
       final v = await api.places();
       String? gov;
@@ -40,8 +43,16 @@ class _PlaceScreenState extends State<PlaceScreen> {
         _govId = gov ?? (v.isEmpty ? null : v.first['id'] as String);
         _areaId = area;
         _villageId = village;
+        _loading = false;
+        if (v.isEmpty) _loadError = 'مفيش مناطق متاحة دلوقتي.';
       });
-    } catch (_) {}
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = friendlyError(e);
+      });
+    }
   }
 
   @override
@@ -51,6 +62,35 @@ class _PlaceScreenState extends State<PlaceScreen> {
     final area = areas.where((a) => a['id'] == _areaId).isEmpty ? null : areas.firstWhere((a) => a['id'] == _areaId);
     final villages = (area?['villages'] as List?)?.cast<Map<String, dynamic>>() ?? [];
 
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('اختار مكانك')),
+        body: const Center(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 14),
+            Text('بنجيب المحافظات والمراكز…', style: TextStyle(color: AppColors.gray)),
+          ]),
+        ),
+      );
+    }
+    if (_loadError != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('اختار مكانك')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.cloud_off, size: 44, color: AppColors.gray),
+              const SizedBox(height: 12),
+              Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.gray, height: 1.7)),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _load, child: const Text('جرّب تاني')),
+            ]),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('اختار مكانك')),
       body: ListView(

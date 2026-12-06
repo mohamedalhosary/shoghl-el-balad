@@ -217,8 +217,8 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
 /// صفحة قسم رئيسي: الأقسام الفرعية والخدمات وحالة كل خدمة.
 class CategoryScreen extends StatefulWidget {
   final String slug;
-  final String title;
-  const CategoryScreen({super.key, required this.slug, required this.title});
+  final String? title;
+  const CategoryScreen({super.key, required this.slug, this.title = ''});
 
   @override
   State<CategoryScreen> createState() => _CategoryScreenState();
@@ -256,6 +256,16 @@ class _CategoryScreenState extends State<CategoryScreen> {
     }
   }
 
+  /// اسم القسم: من البيانات المحمّلة، ولو مش موجود نستخدم اللي جاي مع الشاشة.
+  String get _title {
+    final loaded = (_d?['category'] as Map?)?['name_ar']?.toString();
+    final passed = widget.title?.toString();
+    for (final v in [loaded, passed]) {
+      if (v != null && v.isNotEmpty && v != 'null') return v;
+    }
+    return 'القسم';
+  }
+
   @override
   Widget build(BuildContext context) {
     final cat = (_d?['category'] as Map?)?.cast<String, dynamic>() ?? {};
@@ -263,7 +273,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
     final subs = ((_d?['subcategories'] as List?) ?? []).cast<Map<String, dynamic>>();
     final available = services.where((s) => s['state'] == ServiceState.available).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(_title)),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -327,7 +337,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                       ),
                       trailing: const Icon(Icons.chevron_left, color: AppColors.gray),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => ServiceScreen(service: s, categoryTitle: widget.title))),
+                          builder: (_) => ServiceScreen(service: s, categoryTitle: _title))),
                     ),
                   )),
             ],
@@ -392,7 +402,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
           if (state == ServiceState.available || state == ServiceState.otherAreas)
             FilledButton.icon(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => ProvidersScreen(query: '${s['name_ar']}', title: '${s['name_ar']}'))),
+                  builder: (_) => ProvidersScreen(serviceId: '${s['id']}', title: '${s['name_ar']}'))),
               icon: const Icon(Icons.person_search, size: 18),
               label: const Text('شوف المزوّدين'),
             ),

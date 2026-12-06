@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
+import 'pages.dart';
 import '../main.dart';
 import '../app_mode.dart';
 import 'place.dart';
@@ -137,6 +138,13 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Text(_login ? 'معنديش حساب — سجل جديد' : 'عندي حساب — ادخل',
                   style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700)),
             ),
+            if (_login)
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                child: const Text('نسيت كلمة السر؟',
+                    style: TextStyle(color: AppColors.gray, fontWeight: FontWeight.w700)),
+              ),
             const SizedBox(height: 8),
             Text(AppConfig.hasBackend ? 'مشروع تجريبي — نسخة ${AppMode.version}' : 'نسخة تجريبية بدون سيرفر — ${AppMode.version}',
                 textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 12)),

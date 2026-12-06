@@ -108,6 +108,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   Future<void> _submit() async {
     if (_desc.text.trim().isEmpty) {
       setState(() { _error = 'اكتب تفاصيل الشغل الأول.'; _info = true; });
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('اكتب تفاصيل الشغل الأول.')));
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -155,6 +157,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
     } catch (e) {
       final msg = friendlyError(e);
       setState(() { _error = msg; _info = isBusinessMessage(msg); });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -164,6 +169,29 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('اطلب خدمة')),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE3E7DC))),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: _busy
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text('ابعت الطلب'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text('الدفع بيتم مباشرة للمزوّد — التطبيق بيصدر إيصال رقمي بعد الإتمام',
+                textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 11)),
+          ]),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -268,15 +296,6 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('ابعت الطلب'),
-          ),
-          const SizedBox(height: 10),
-          const Text('الدفع بيتم مباشرة للمزوّد — التطبيق بيصدر إيصال رقمي بعد الإتمام',
-              textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 12)),
         ],
       ),
     );

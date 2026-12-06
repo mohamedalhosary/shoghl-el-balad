@@ -8,7 +8,8 @@ class ProvidersScreen extends StatefulWidget {
   final String? categorySlug;
   final String? query;
   final String? title;
-  const ProvidersScreen({super.key, this.categorySlug, this.query, this.title});
+  final String? serviceId;
+  const ProvidersScreen({super.key, this.categorySlug, this.query, this.title, this.serviceId});
   @override
   State<ProvidersScreen> createState() => _ProvidersScreenState();
 }
@@ -27,7 +28,7 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final v = await api.searchProviders(categorySlug: widget.categorySlug, q: widget.query);
+      final v = await api.searchProviders(categorySlug: widget.categorySlug, q: widget.query, serviceId: widget.serviceId);
       if (!mounted) return;
       setState(() { _items = v; _loading = false; });
     } catch (e) {
@@ -93,8 +94,10 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
-                            Text('${p['from'] ?? '-'} ج', style: const TextStyle(fontWeight: FontWeight.w800)),
+                            if (((p['from'] as num?) ?? 0) > 0) ...[
+                              const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
+                              Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800)),
+                            ],
                           ],
                         ),
                       ],
@@ -144,6 +147,12 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
     final p = _p;
     if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final services = (p['services'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    num? minPrice;
+    for (final s in services) {
+      final m = RegExp(r'\d+').firstMatch('${s['price'] ?? ''}');
+      final v = m == null ? null : num.tryParse(m.group(0)!);
+      if (v != null && v > 0 && (minPrice == null || v < minPrice)) minPrice = v;
+    }
     final reviews = (p['reviews_list'] as List?)?.cast<Map<String, dynamic>>() ?? [];
     return Scaffold(
       body: ListView(
@@ -267,15 +276,16 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
         child: Row(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
-                Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-              ],
-            ),
-            const SizedBox(width: 16),
+            if (minPrice != null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
+                  Text('$minPrice ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                ],
+              ),
+            if (minPrice != null) const SizedBox(width: 16),
             Expanded(
               child: FilledButton(
                 onPressed: services.isEmpty

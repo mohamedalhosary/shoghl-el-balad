@@ -187,9 +187,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     spacing: 8,
                     children: ['سباك', 'كهربائي', 'نقل', 'يومية']
                         .map((t) => ActionChip(
-                              label: Text(t, style: const TextStyle(color: Colors.white, fontSize: 12)),
-                              backgroundColor: Colors.white.withOpacity(0.12),
-                              side: BorderSide(color: Colors.white.withOpacity(0.25)),
+                              label: Text(t,
+                                  style: const TextStyle(
+                                      color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                              backgroundColor: AppColors.navy,
+                              side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => ProvidersScreen(query: t)),
                               ),
@@ -230,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                        width: 132,
+                        width: 168,
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
                         child: Column(
@@ -241,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text('${c['name_ar'] ?? c['name']}',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.3)),
                             Text('${c['available_count'] ?? c['count'] ?? 0} خدمة متاحة',
                                 style: const TextStyle(color: Colors.white70, fontSize: 11)),
                           ],
@@ -322,7 +325,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
-                    Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    if (((p['from'] as num?) ?? 0) > 0)
+                      Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))
+                    else
+                      const Text('حسب الشغل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                   ],
                 ),
               ],
