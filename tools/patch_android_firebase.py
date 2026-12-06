@@ -202,6 +202,9 @@ PROGUARD_RULES = """# شغل البلد — قواعد R8
 -keep class com.google.firebase.crashlytics.** { *; }
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
+# Play Core مش موجود في التطبيق (مفيش deferred components) — فلاتر بيشاور عليه في الكود بس
+-dontwarn com.google.android.play.core.**
+-dontwarn io.flutter.embedding.engine.deferredcomponents.**
 # أخطاء مقروءة في Crashlytics
 -keepattributes SourceFile,LineNumberTable,Signature,*Annotation*,EnclosingMethod,InnerClasses
 -renamesourcefileattribute SourceFile
