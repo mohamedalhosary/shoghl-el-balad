@@ -5,6 +5,7 @@ import { h, pill, emptyState, toast, modal, field, input, textarea, selectEl, er
 import { sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num } from "../lib/format.js";
+import { loadCatalog, loadPlaces, allServices, allVillages } from "../lib/refs.js";
 
 const KINDS = [
   { key: "news", label: "أخبار البلد" },
@@ -23,6 +24,32 @@ const POST_STATUS = {
 };
 
 const isScheduled = (p) => p.publish_at && new Date(p.publish_at) > new Date() && p.status !== "published";
+
+/* مفاتيح فرصة العمل — مطابقة لتوقيع svc_admin_job_listing_save(p jsonb) */
+const JOB_KEYS = {
+  title: "title",
+  employer: "employer_name",
+  contact: "contact",
+  description: "description",
+  wage: "wage",
+  wageUnit: "wage_unit",
+  village: "village_id",
+  workDate: "work_date",
+  seats: "seats",
+  expiresAt: "expires_at",
+  status: "status",
+  isTest: "is_test",
+};
+
+/* حالات فرص العمل في svc_job_listings */
+const LISTING_STATUS = {
+  pending_review: { label: "بانتظار المراجعة", tone: "amber" },
+  published: { label: "منشورة", tone: "green" },
+  rejected: { label: "مرفوضة", tone: "red" },
+  closed: { label: "مقفولة", tone: "gray" },
+  expired: { label: "منتهية", tone: "gray" },
+  draft: { label: "مسودة", tone: "gray" },
+};
 
 /* datetime-local ← ISO */
 function toIso(localValue) {
@@ -161,28 +188,115 @@ export default {
       });
     }
 
+    /* فورم فرصة عمل — مربوط بـsvc_admin_job_listing_save(p jsonb) */
+    async function newListing(row = null) {
+      await Promise.all([loadCatalog().catch(() => {}), loadPlaces().catch(() => {})]);
+      const villages = allVillages();
+      const title = input({ value: row?.title || "", placeholder: "مطلوب عامل مطعم — يوم واحد" });
+      const employer = input({ value: row?.employer_name || row?.employer || "", placeholder: "اسم صاحب الشغل" });
+      const contact = input({ value: row?.contact || row?.phone || "", dir: "ltr", placeholder: "01xxxxxxxxx" });
+      const description = textarea({ rows: 4, placeholder: "تفاصيل الشغل والساعات والمطلوب…" });
+      description.value = row?.description || "";
+      const wage = input({ type: "number", min: "0", value: row?.wage ?? row?.pay ?? "", dir: "ltr", placeholder: "180" });
+      const wageUnit = selectEl([
+        { value: "day", label: "في اليوم" },
+        { value: "hour", label: "في الساعة" },
+        { value: "task", label: "بالمشوار/المهمة" },
+      ].map((o) => ({ ...o, selected: o.value === (row?.wage_unit || "day") })));
+      const village = selectEl([
+        { value: "", label: "بدون قرية محددة" },
+        ...villages.map((v) => ({ value: v.id, label: v.name, selected: v.id === (row?.village_id || row?.village) })),
+      ]);
+      const workDate = h("input", { type: "date", class: "input", value: row?.work_date ? String(row.work_date).slice(0, 10) : "", "aria-label": "تاريخ العمل" });
+      const seats = input({ type: "number", min: "1", value: row?.seats ?? 1, dir: "ltr" });
+      const expiresAt = h("input", { type: "date", class: "input", value: row?.expires_at ? String(row.expires_at).slice(0, 10) : "", "aria-label": "آخر يوم للتقديم" });
+      const isTest = h("input", { type: "checkbox", checked: row ? !!row.is_test : true });
+
+      const payload = (status) => {
+        const raw = {
+          title: title.value.trim(),
+          employer: employer.value.trim() || null,
+          contact: contact.value.trim() || null,
+          description: description.value.trim() || null,
+          wage: wage.value ? Number(wage.value) : null,
+          wageUnit: wageUnit.value,
+          village: village.value || null,
+          workDate: workDate.value || null,
+          seats: seats.value ? Number(seats.value) : 1,
+          expiresAt: expiresAt.value || null,
+          status,
+          isTest: isTest.checked,
+        };
+        const out = {};
+        for (const [k, v] of Object.entries(raw)) out[JOB_KEYS[k]] = v;
+        return out;
+      };
+
+      const save = async (status, okMsg) => {
+        if (!title.value.trim()) { toast("اكتب عنوان الفرصة", "error"); return; }
+        if (contact.value.trim() && contact.value.trim().length < 8) { toast("تليفون التواصل مش مكتمل", "error"); return; }
+        try {
+          await rpc(RPCS.jobListingSave, {
+            p: { ...(row?.id ? { id: row.id } : {}), ...payload(status), reason: row ? "تعديل فرصة عمل من لوحة الإدارة" : "إنشاء فرصة عمل من لوحة الإدارة" },
+          });
+          toast(okMsg, "ok");
+          m.close(); render();
+        } catch (e) {
+          const msg = String(e.message || "");
+          toast(/PGRST202|Could not find the function/i.test(msg)
+            ? "دالة حفظ فرص العمل مش موجودة على الباك اند"
+            : msg, "error", 9000);
+        }
+      };
+
+      const m = modal({
+        title: row ? "تعديل فرصة عمل" : "فرصة عمل جديدة",
+        body: h("div", {},
+          field("عنوان الفرصة", title),
+          h("div", { class: "grid grid--2" }, field("صاحب الشغل", employer), field("تليفون التواصل", contact)),
+          field("الوصف", description),
+          h("div", { class: "grid grid--3" }, field("الأجر (ج.م)", wage), field("وحدة الأجر", wageUnit), field("عدد المطلوب", seats)),
+          h("div", { class: "grid grid--3" }, field("القرية", village), field("تاريخ العمل", workDate), field("آخر يوم للتقديم", expiresAt)),
+          h("label", { class: "row" }, isTest, "فرصة اختبارية (is_test) — ميتحسبش في الأرقام")),
+        footer: [
+          h("button", { class: "btn btn--primary", onclick: () => save("published", "الفرصة اتنشرت") }, row ? "حفظ ونشر" : "نشر الفرصة"),
+          h("button", { class: "btn btn--ghost", onclick: () => save("pending_review", "الفرصة اتبعتت للمراجعة") }, "حفظ ومراجعة"),
+        ],
+      });
+    }
+
     function listingsTable(rows) {
       return sectionCard({
         title: "فرص العمل اليومية",
         subtitle: `${num(rows.length)} فرصة`,
+        actions: h("button", { class: "btn btn--primary btn--sm", onclick: () => newListing(null), "aria-label": "إضافة فرصة عمل" }, "+ فرصة عمل"),
         body: rows.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {}, h("th", {}, "الفرصة"), h("th", {}, "المنطقة"), h("th", {}, "الأجر"), h("th", {}, "الحالة"), h("th", {}, "إجراءات"))),
               h("tbody", {}, ...rows.map((l) => h("tr", {},
                 h("td", {}, h("b", {}, l.title || l.description || "—")),
                 h("td", {}, l.village_name || l.area_name || "—"),
-                h("td", { class: "num" }, l.pay != null ? `${num(l.pay)} ج.م` : "—"),
-                h("td", {}, pill(l.status, { [l.status]: POST_STATUS[l.status] || { label: l.status, tone: "gray" } })),
-                h("td", {}, l.status !== "published"
-                  ? h("button", {
-                      class: "btn btn--primary btn--sm",
-                      onclick: async () => {
-                        try { await rpc(RPCS.jobListingStatus, { p_id: l.id, p_status: "published", p_note: null }); toast("اتنشرت", "ok"); render(); }
-                        catch (e) { toast(e.message, "error", 6000); }
-                      },
-                    }, "نشر") : null)
-              )))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "inbox", title: "مفيش فرص عمل منشورة", text: "الفرص بتتضاف من التطبيق وبتظهر هنا للمراجعة." })),
+                h("td", { class: "num" }, (l.wage ?? l.pay) != null ? `${num(l.wage ?? l.pay)} ج.م` : "—"),
+                h("td", {}, pill(l.status, { [l.status]: LISTING_STATUS[l.status] || { label: l.status, tone: "gray" } })),
+                h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
+                  h("button", { class: "btn btn--ghost btn--sm", onclick: () => newListing(l) }, "تعديل"),
+                  l.status !== "published"
+                    ? h("button", {
+                        class: "btn btn--primary btn--sm",
+                        onclick: async () => {
+                          try { await rpc(RPCS.jobListingStatus, { p_id: l.id, p_status: "published", p_note: null }); toast("اتنشرت", "ok"); render(); }
+                          catch (e) { toast(e.message, "error", 6000); }
+                        },
+                      }, "نشر")
+                    : h("button", {
+                        class: "btn btn--ghost btn--sm",
+                        onclick: async () => {
+                          try { await rpc(RPCS.jobListingStatus, { p_id: l.id, p_status: "archived", p_note: null }); toast("اتأرشفت", "ok"); render(); }
+                          catch (e) { toast(e.message, "error", 6000); }
+                        },
+                      }, "أرشفة"))))
+              ))))
+          : h("div", { class: "card__body" }, emptyState({ icon: "inbox", title: "مفيش فرص عمل", text: "ابدأ بأول فرصة عمل من الزرار فوق." })),
       });
     }
 

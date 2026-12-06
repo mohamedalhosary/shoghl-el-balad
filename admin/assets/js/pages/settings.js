@@ -37,6 +37,9 @@ export default {
       min_order_amount: input({ type: "number", value: s.min_order_amount ?? 150 }),
       max_orders_per_day: input({ type: "number", min: "1", max: "100", value: s.max_orders_per_day ?? 10 }),
       support_phone: input({ value: s.support_phone || "", dir: "ltr" }),
+      contact_whatsapp: input({ value: s.contact_whatsapp || "", dir: "ltr", placeholder: "01xxxxxxxxx" }),
+      contact_email: input({ type: "email", value: s.contact_email || "", dir: "ltr", placeholder: "support@shoghl.example" }),
+      contact_address: input({ value: s.contact_address || "", placeholder: "العنوان الظاهر للناس" }),
       commission_rate: input({ type: "number", step: "0.1", value: rate }),
       commission_rate_after: input({ type: "number", step: "0.1", value: rateAfter }),
     };
@@ -55,6 +58,9 @@ export default {
             min_order_amount: Number(f.min_order_amount.value),
             max_orders_per_day: perDay,
             support_phone: f.support_phone.value.trim() || null,
+            contact_whatsapp: f.contact_whatsapp.value.trim() || null,
+            contact_email: f.contact_email.value.trim() || null,
+            contact_address: f.contact_address.value.trim() || null,
           }});
           await rpc(RPCS.commissionSet, {
             p_rate: Number(f.commission_rate.value) / 100,
@@ -107,8 +113,13 @@ export default {
           h("div", { class: "grid grid--2" },
             field("نسبة العمولة الحالية (٪)", f.commission_rate, "النسبة اللي بتتحسب على كل شغلانة جديدة."),
             field("النسبة البديلة (٪)", f.commission_rate_after, "اختياري — بتتطبق لو حددت لها تاريخ سريان. سيبها زي الحالية لو مش محتاجها.")),
-          h("div", { class: "alert alert--warn", style: { marginTop: "4px" } },
-            "الواتساب والإيميل والعنوان لسه مش متاحين للتعديل من اللوحة: مش موجودين كأعمدة في svc_settings، والباك اند بيرفضهم بصمت. التليفون بس هو اللي بيتحفظ فعليًا."),
+          h("div", { class: "field__label", style: { marginTop: "12px" } }, "بيانات التواصل"),
+          h("div", { class: "grid grid--3" },
+            field("واتساب", f.contact_whatsapp),
+            field("إيميل", f.contact_email),
+            field("العنوان", f.contact_address)),
+          h("div", { class: "field__hint", style: { marginTop: "4px" } },
+            "لو الباك اند رفض أي مفتاح مش معروف، الرسالة بتظهر هنا زي ما هي."),
           h("div", { class: "row", style: { marginTop: "6px" } }, saveBtn, testBtn)),
       }),
 

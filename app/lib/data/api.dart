@@ -1049,7 +1049,9 @@ class SupabaseApi implements Api {
       'p_body': body,
     });
     final m = _json(raw);
-    return m['report_id']?.toString();
+    // 063 بترجّع صف البلاغ كامل (id)، والنسخة القديمة كانت {ok, report_id} — بنقرا الاتنين.
+    final id = m['report_id'] ?? m['id'];
+    return id?.toString();
   }
 
   @override

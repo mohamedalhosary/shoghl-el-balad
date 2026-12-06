@@ -7,15 +7,6 @@ import { kpiCard } from "../lib/parts.js";
 
 const KIND_LABEL = { markaz: "مركز", city: "مدينة", neighborhood: "حي", village: "قرية", ezba: "عزبة" };
 
-/* الباك اند مش بيولّد slug تلقائيًا، وهو إلزامي — فبنولّده هنا من الاسم */
-function slugFor(name) {
-  const base = String(name || "").trim().toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^\p{L}\p{N}-]/gu, "")
-    .slice(0, 40) || "place";
-  return `${base}-${Date.now().toString(36).slice(-4)}`;
-}
-
 export default {
   title: "الأماكن",
   subtitle: "التغطية الجغرافية: محافظات ومراكز ومدن وقرى وعزب",
@@ -168,7 +159,6 @@ export default {
           level: "village",
           id: v.id,
           name_ar: v.name_ar,
-          slug: v.slug || slugFor(v.name_ar),
           area_id: curArea()?.id || v.area_id || null,
           governorate_id: curGov()?.id || null,
           lat: v.lat ?? null,
@@ -211,7 +201,6 @@ export default {
                 level,
                 ...(row?.id ? { id: row.id } : {}),
                 name_ar: name.value.trim(),
-                slug: row?.slug || slugFor(name.value),
                 ...(level === "governorate" ? {} : {}),
                 ...(level === "area" ? { kind: kindSel.value, governorate_id: parent } : {}),
                 ...(level === "village" ? { area_id: parent, governorate_id: curGov()?.id || null, lat: lat.value ? Number(lat.value) : null, lng: lng.value ? Number(lng.value) : null } : {}),
