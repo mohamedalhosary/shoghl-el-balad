@@ -304,7 +304,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           else if (type == 'select' || type == 'choice')
             TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'اكتب الاختيار'))
           else
-            TextField(controller: ctrl, decoration: const InputDecoration(hintText: label)),
+            TextField(controller: ctrl, decoration: InputDecoration(hintText: label)),
           if (f['help_ar'] != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
