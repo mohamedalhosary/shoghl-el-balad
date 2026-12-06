@@ -782,7 +782,6 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
       'cash': 'كاش',
       'instapay': 'إنستاباي',
       'vodafone_cash': 'فودافون كاش',
-      'wallet': 'محفظة',
       'bank': 'تحويل بنكي',
     };
     final res = await showDialog<Map<String, dynamic>>(
@@ -802,7 +801,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                       labelText: 'المبلغ اللي حصّلته فعلًا (ج)',
-                      helperText: 'العمولة بتتحسب على المبلغ ده بس')),
+                      helperText: 'العمولة ١٠٪ من السعر المتفق عليه — والمبلغ ده بنسجّله للمراجعة')),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: method,

@@ -262,7 +262,7 @@ class _HelpScreenState extends State<HelpScreen> {
     ('السعر النهائي اختلف عن المتفق؟', 'المزوّد بيسجّل المبلغ اللي حصّله فعلًا، وانت بتأكد أو بتعترض. لو اعترضت الشكوى بتروح للإدارة بالمبلغ المسجّل.'),
     ('العمولة بتتحسب إزاي؟', 'العمولة بتتحسب على المبلغ المحصّل المؤكد بس، مش على السعر المتفق لو أعلى.'),
     ('إزاي أبقى مزوّد خدمة؟', 'من «حسابي» اختار «أنا مزوّد خدمة»، كمّل بياناتك وخدماتك ومناطقك، وبعد المراجعة تقدر تستقبل طلبات.'),
-    ('نسيت كلمة السر؟', 'من شاشة الدخول اضغط «نسيت كلمة السر» وابعت رقمك، وهيوصلك كود لاستعادة الحساب.'),
+    ('نسيت كلمة السر؟', 'كلّمنا من وسائل التواصل اللي فوق، أو ابعت شكوى من حسابك، وهنساعدك ترجّع حسابك. بنتأكد من رقمك الأول قبل أي تغيير.'),
   ];
 
   @override
@@ -502,57 +502,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 
-/// استعادة الوصول: شرح الخطوات، والإرسال واقف لحد ما يتفعّل مزوّد الرسائل.
-class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key});
-
-  @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
-}
-
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _phone = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('استعادة الوصول')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text('اكتب رقم الموبايل اللي سجلت بيه، وهنبعتلك كود لاستعادة كلمة السر.',
-              style: TextStyle(color: AppColors.gray, height: 1.8)),
-          const SizedBox(height: 18),
-          TextField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(hintText: 'رقم الموبايل'),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: null,
-            child: const Text('ابعت كود الاستعادة'),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF7E6),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFF0DCA8)),
-            ),
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('الإرسال لسه مش مفعّل',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF7A5B12), fontSize: 13)),
-              SizedBox(height: 6),
-              Text(
-                'استعادة كلمة السر محتاجة مزوّد رسائل (SMS) متفعّل. لحد ما يتفعّل، كلّم الدعم على واتساب شغل البلد وبنساعدك نرجّع حسابك.',
-                style: TextStyle(color: Color(0xFF7A5B12), fontSize: 12, height: 1.8),
-              ),
-            ]),
-          ),
-        ],
-      ),
-    );
-  }
-}

@@ -984,24 +984,14 @@ class SupabaseApi implements Api {
 
   @override
   Future<Map<String, dynamic>> categoryDetail(String slug, {String? villageId}) async {
-    dynamic raw;
-    try {
-      raw = await _c.rpc('svc_category_v2', params: {'p_slug': slug, 'p_village': villageId});
-    } catch (_) {
-      raw = await _c.rpc('svc_category', params: {'p_slug': slug, 'p_village': villageId});
-    }
+    final raw = await _c.rpc('svc_category', params: {'p_slug': slug, 'p_village': villageId});
     return (raw as Map).cast<String, dynamic>();
   }
 
   @override
   Future<List<Map<String, dynamic>>> popularCategories({String? villageId, int limit = 8}) async {
-    try {
-      return _list(await _c.rpc('svc_popular_categories_v2',
-          params: {'p_village': villageId, 'p_limit': limit}));
-    } catch (_) {
-      return _list(await _c.rpc('svc_popular_categories',
-          params: {'p_village': villageId, 'p_limit': limit}));
-    }
+    return _list(await _c.rpc('svc_popular_categories',
+        params: {'p_village': villageId, 'p_limit': limit}));
   }
 
   @override

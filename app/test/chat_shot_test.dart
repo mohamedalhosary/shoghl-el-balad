@@ -38,18 +38,42 @@ class ChatDemoApi extends MockApi {
       };
 }
 
-Future<void> _loadArabicFont() async {
-  final f = File('test/fonts/NotoSansArabic-Regular.ttf');
-  if (!f.existsSync()) return;
-  final bytes = await f.readAsBytes();
-  final loader = FontLoader('NotoArabic')
-    ..addFont(Future.value(ByteData.view(bytes.buffer)));
-  await loader.load();
+Future<void> _loadFonts() async {
+  // خط عربي بكل الأوزان اللي الشاشة بتستخدمها (عادي/عريض/نصف عريض)
+  // الخط اللي التطبيق بيستخدمه فعلاً في الثيم هو Almarai (google_fonts)،
+  // وفي الاختبار مفيش نت فبيقع على خط من غير عربي — فبنحمّل نفس ملف العربي
+  // تحت الاسمين.
+  final arabic = FontLoader('NotoArabic');
+  final almarai = FontLoader('Almarai');
+  for (final f in [
+    'test/fonts/NotoSansArabic-Regular.ttf',
+    'test/fonts/NotoSansArabic-SemiBold.ttf',
+    'test/fonts/NotoSansArabic-Bold.ttf',
+  ]) {
+    final file = File(f);
+    if (file.existsSync()) {
+      final bytes = await file.readAsBytes();
+      arabic.addFont(Future.value(ByteData.view(bytes.buffer)));
+      almarai.addFont(Future.value(ByteData.view(bytes.buffer)));
+    }
+  }
+  await arabic.load();
+  await almarai.load();
+
+  // أيقونات Material — من غيرها الأيقونات بتطلع مربعات في الاختبار.
+  final icons = FontLoader('MaterialIcons');
+  final iconFile = File('test/fonts/MaterialIcons-Regular.otf');
+  if (iconFile.existsSync()) {
+    final bytes = await iconFile.readAsBytes();
+    icons.addFont(Future.value(ByteData.view(bytes.buffer)));
+    await icons.load();
+  }
 }
 
 void main() {
   testWidgets('صورة شاشة المحادثة على مقاس موبايل ٣٦٠×٨٠٠', (tester) async {
-    await _loadArabicFont();
+    // تحميل الخط بيحتاج IO حقيقي — لازم بره الـfake async.
+    await tester.runAsync(() => _loadFonts());
 
     tester.view.physicalSize = const Size(360 * 2, 800 * 2);
     tester.view.devicePixelRatio = 2.0;
@@ -62,7 +86,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(fontFamily: 'NotoArabic'),
+        theme: ThemeData(fontFamily: 'Almarai'),
         builder: (context, child) =>
             Directionality(textDirection: TextDirection.rtl, child: child!),
         home: Scaffold(
