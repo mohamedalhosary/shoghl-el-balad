@@ -329,8 +329,10 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 12),
                   Text(
                     AppConfig.hasBackend
-                        ? 'نسخة ${AppMode.version}'
-                        : 'نسخة تجريبية بدون سيرفر — ${AppMode.version}',
+                        ? (AppMode.versionLabel ?? 'شغل البلد')
+                        : (AppMode.versionLabel == null
+                            ? 'نسخة تجريبية بدون سيرفر'
+                            : 'نسخة تجريبية بدون سيرفر — ${AppMode.version}'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.gray, fontSize: 11.5),
                   ),

@@ -474,7 +474,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(children: [
               ListTile(
                 title: const Text('النسخة', style: TextStyle(fontSize: 13)),
-                trailing: Text(AppMode.version, style: const TextStyle(color: AppColors.gray)),
+                trailing: Text(AppMode.versionLabel ?? '—', style: const TextStyle(color: AppColors.gray)),
               ),
               const Divider(height: 1),
               ListTile(

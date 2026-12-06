@@ -104,7 +104,8 @@ jobs:
           flutter build apk --release \
             --dart-define=SUPABASE_URL=$SB_URL \
             --dart-define=SUPABASE_KEY=$SB_KEY \
-            --build-name=$VERSION --build-number=$BUILD
+            --build-name=$VERSION --build-number=$BUILD \
+            --dart-define=APP_VERSION=$VERSION
           OUT=build/app/outputs/flutter-apk
           cp $OUT/app-release.apk "shoghl-el-balad-$VERSION.apk"
           ls -l "shoghl-el-balad-$VERSION.apk"

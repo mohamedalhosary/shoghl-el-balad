@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../data/api.dart';
 import '../theme.dart';
@@ -78,8 +78,11 @@ class ReportSheet extends StatefulWidget {
 
 class _ReportSheetState extends State<ReportSheet> {
   final _body = TextEditingController();
-  final _picker = ImagePicker();
-  final List<XFile> _photos = [];
+  /// صور أو PDF — الحد 10 ميجا للملف الواحد، و5 ملفات للبلاغ.
+  static const maxFiles = 5;
+  static const maxFileBytes = 10 * 1024 * 1024;
+  static const allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+  final List<PlatformFile> _photos = [];
   String? _reason;
   bool _busy = false;
   String? _error;
@@ -91,20 +94,39 @@ class _ReportSheetState extends State<ReportSheet> {
   }
 
   Future<void> _addPhotos() async {
-    if (_photos.length >= 5) {
-      setState(() => _error = 'أقصى عدد صور 5.');
+    if (_photos.length >= maxFiles) {
+      setState(() => _error = 'أقصى عدد ملفات $maxFiles.');
       return;
     }
     try {
-      final picked = await _picker.pickMultiImage(imageQuality: 70, maxWidth: 1600);
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: allowedExt,
+      );
       if (picked.isEmpty) return;
-      setState(() {
-        for (final f in picked) {
-          if (_photos.length >= 5) break;
-          _photos.add(f);
+      final rejected = <String>[];
+      for (final f in picked) {
+        final size = await f.length() ?? 0;
+        if (_photos.length >= maxFiles) {
+          rejected.add('${f.name} (زيادة عن $maxFiles ملفات)');
+          continue;
         }
-        _error = null;
-      });
+        final ext = (f.extension ?? f.name.split('.').last).toLowerCase();
+        if (!allowedExt.contains(ext)) {
+          rejected.add('${f.name} (النوع مش مدعوم)');
+          continue;
+        }
+        if (size > maxFileBytes) {
+          rejected.add('${f.name} (أكبر من 10 ميجا)');
+          continue;
+        }
+        if (!mounted) return;
+        setState(() => _photos.add(f));
+      }
+      if (!mounted) return;
+      setState(() => _error = rejected.isEmpty
+          ? null
+          : 'مقدرناش نضيف: ${rejected.join('، ')}. المسموح صور أو PDF لحد 10 ميجا للملف.');
     } catch (e) {
       setState(() => _error = friendlyError(e));
     }
@@ -134,7 +156,7 @@ class _ReportSheetState extends State<ReportSheet> {
       for (final f in _photos) {
         try {
           final bytes = await f.readAsBytes();
-          final ext = (f.name.split('.').last).toLowerCase();
+          final ext = (f.extension ?? f.name.split('.').last).toLowerCase();
           final mime = ext == 'png'
               ? 'image/png'
               : (ext == 'webp' ? 'image/webp' : (ext == 'pdf' ? 'application/pdf' : 'image/jpeg'));

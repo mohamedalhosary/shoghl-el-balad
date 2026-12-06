@@ -220,7 +220,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               label: const Text('تسجيل خروج'),
             ),
             const SizedBox(height: 12),
-            Text(AppConfig.hasBackend ? 'نسخة ${AppMode.version}' : 'نسخة ${AppMode.version} — بدون سيرفر',
+            Text(AppConfig.hasBackend
+                ? (AppMode.versionLabel ?? 'شغل البلد')
+                : (AppMode.versionLabel == null
+                    ? 'نسخة تجريبية بدون سيرفر'
+                    : 'نسخة ${AppMode.version} — بدون سيرفر'),
                 textAlign: TextAlign.center, style: const TextStyle(color: AppColors.gray, fontSize: 11)),
           ],
         ),
