@@ -5,7 +5,10 @@
 set client_min_messages = warning;
 
 -- ---------- الإعدادات ----------
-update public.svc_settings set support_phone = coalesce(support_phone, '01212556642') where id = 1;
+update public.svc_settings set support_phone = coalesce(support_phone, '01212556642'),
+  min_order_amount = 150, commission_rate = 0.07, commission_rate_after = 0.10,
+  commission_promo_until = coalesce(commission_promo_until, now() + interval '3 months')
+where id = 1;
 
 -- ---------- المكان ----------
 insert into public.svc_governorates (slug, name_ar, sort) values ('sharqia', 'الشرقية', 1)
@@ -30,19 +33,20 @@ where a.slug = 'faqous-markaz'
 on conflict (area_id, slug) do update set name_ar = excluded.name_ar;
 
 -- ---------- الأقسام العشرة ----------
-insert into public.svc_categories (slug, name_ar, icon, sort, release_mode) values
- ('crafts','صنايع','handyman',1,'confirm'),
- ('transport','نقل وتوصيل','truck',2,'confirm'),
- ('daily-labor','عمالة يومية','workers',3,'instant'),
- ('cars','سيارات','car',4,'confirm'),
- ('home','خدمات منزل','home',5,'confirm'),
- ('agri','زراعة ومواشي','agri',6,'confirm'),
- ('tech','تقنية','device',7,'confirm'),
- ('events','مناسبات','event',8,'confirm'),
- ('education','تعليم','book',9,'confirm'),
- ('health','صحة','health',10,'confirm')
+-- أول 3 أقسام متاحة في النسخة الأولى، والباقي «قريبًا» مقفول
+insert into public.svc_categories (slug, name_ar, icon, sort, status) values
+ ('crafts','صنايع','handyman',1,'active'),
+ ('transport','نقل وتوصيل','truck',2,'active'),
+ ('daily-labor','عمالة يومية','workers',3,'active'),
+ ('cars','سيارات','car',4,'coming_soon'),
+ ('home','خدمات منزل','home',5,'coming_soon'),
+ ('agri','زراعة ومواشي','agri',6,'coming_soon'),
+ ('tech','تقنية','device',7,'coming_soon'),
+ ('events','مناسبات','event',8,'coming_soon'),
+ ('education','تعليم','book',9,'coming_soon'),
+ ('health','صحة','health',10,'coming_soon')
 on conflict (slug) do update set name_ar = excluded.name_ar, icon = excluded.icon,
-  sort = excluded.sort, release_mode = excluded.release_mode;
+  sort = excluded.sort, status = excluded.status;
 
 -- ---------- الخدمات ----------
 insert into public.svc_services (category_id, slug, name_ar, sort, needs_license)
@@ -95,11 +99,11 @@ begin
     ('أسطى طارق التكييف','crafts','ac','تكييف وتبريد',9,86,4.4,14,false,'01000000105','umm'),
     ('عم رجب ربع نقل','transport','quarter-truck','نقل وتوصيل داخل المركز',7,80,4.1,26,false,'01000000106','arab'),
     ('عم صابر التوك توك','transport','tuktuk','توصيل سريع داخل القرية',4,68,3.9,12,false,'01000000107','umm'),
-    ('أسطى حسن الميكانيكي','cars','mechanic','ميكانيكا سيارات',14,90,4.5,19,false,'01000000108','arab'),
+    ('أسطى كريم البلاط','crafts','tiles','بلاط ورخام وسيراميك',10,85,4.4,16,false,'01000000108','arab'),
     ('عم مصطفى الحمّال','daily-labor','loading','تحميل وتنزيل وشغل يومية',3,76,4.0,8,false,'01000000109','arab'),
-    ('أسطى إبراهيم البيطري','agri','vet','بيطري مواشي ودواجن',11,83,4.3,11,false,'01000000110','umm'),
-    ('م. أحمد الموبايل','tech','mobile-repair','تصليح موبايلات وشاشات',5,89,4.6,23,false,'01000000111','arab'),
-    ('أ. منى الدروس','education','tutoring','دروس ابتدائي وإعدادي',6,92,4.8,15,true,'01000000112','umm')
+    ('عم إبراهيم نقل الأثاث','transport','furniture-move','نقل أثاث وعفش',9,81,4.2,13,false,'01000000110','umm'),
+    ('عم سامي الحصاد','daily-labor','harvest','حصاد وزرع باليومية',6,78,4.1,9,false,'01000000111','arab'),
+    ('أسطى وليد المساعدين','daily-labor','helpers','مساعدين وشغل يومية',5,84,4.3,11,true,'01000000112','umm')
   ) as t(name, cat, svc, headline, years, points, rating, reviews, featured, phone, vill) loop
     select id into pid from public.svc_providers where phone = d.phone and is_test;
     if pid is null then

@@ -23,6 +23,9 @@ begin
     'orders_open', (select count(*) from public.svc_orders where status in ('sent','quoted','agreed','on_way','arrived','started','provider_done')),
     'orders_completed', (select count(*) from public.svc_orders where status = 'completed'),
     'users_total', (select count(*) from public.svc_profiles),
+    'receipts_issued', (select count(*) from public.svc_receipts),
+    'receipts_total_amount', (select coalesce(sum(amount),0) from public.svc_receipts),
+    'commission_month', (select coalesce(sum(commission_amount),0) from public.svc_receipts where issued_at > date_trunc('month', now())),
     'hide_test_data', (select hide_test_data from public.svc_settings where id = 1)
   ) into res;
   return res;

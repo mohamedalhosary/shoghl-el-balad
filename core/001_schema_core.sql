@@ -66,6 +66,7 @@ create table if not exists public.svc_categories (
   color       text,
   sort        int not null default 0,
   is_active   boolean not null default true,
+  status      text not null default 'active' check (status in ('active','coming_soon')),
   created_at  timestamptz not null default now()
 );
 
@@ -386,11 +387,36 @@ create table if not exists public.svc_settings (
   max_quote_targets       int not null default 3,
   max_counters            int not null default 2,
   auto_review_hours       int not null default 24,
+  min_order_amount        numeric not null default 150,
+  commission_rate         numeric not null default 0.07,
+  commission_rate_after   numeric not null default 0.10,
+  commission_promo_until  timestamptz not null default (now() + interval '3 months'),
   hide_test_data          boolean not null default false,
   support_phone           text,
   updated_at              timestamptz not null default now()
 );
 insert into public.svc_settings (id) values (1) on conflict (id) do nothing;
+
+
+-- ---------- الإيصالات الرقمية (توثيق الدفع المباشر — مش محفظة) ----------
+create table if not exists public.svc_receipts (
+  id                uuid primary key default gen_random_uuid(),
+  receipt_no        text not null unique,
+  order_id          uuid not null references public.svc_orders(id) on delete restrict,
+  resident_id       uuid not null references auth.users(id),
+  provider_id       uuid not null references public.svc_providers(id),
+  amount            numeric not null check (amount >= 0),
+  commission_rate   numeric not null default 0,
+  commission_amount numeric not null default 0,
+  payment_method    text not null default 'direct'
+                    check (payment_method in ('direct','cash','instapay','vodafone_cash','other')),
+  note              text,
+  issued_at         timestamptz not null default now(),
+  created_at        timestamptz not null default now(),
+  unique (order_id)
+);
+create index if not exists svc_receipts_provider_idx on public.svc_receipts(provider_id, issued_at desc);
+create index if not exists svc_receipts_resident_idx on public.svc_receipts(resident_id, issued_at desc);
 
 create table if not exists public.svc_audit (
   id          bigserial primary key,
