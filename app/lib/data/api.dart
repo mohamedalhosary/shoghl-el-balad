@@ -156,6 +156,20 @@ abstract class Api {
   Future<void> markNotificationsRead({String? id});
   Future<Map<String, dynamic>> notificationPrefs();
   Future<List<Map<String, dynamic>>> myDisputes();
+
+  // ---- البلاغات (054) ----
+  /// يفتح بلاغ على محتوى ويرجّع رقمه، أو null لو الطلب فشل.
+  Future<String?> reportContent({
+    required String targetType,
+    required String targetId,
+    required String reasonCode,
+    String? body,
+  });
+  Future<String> uploadReportAttachment(String reportId, String ext, List<int> bytes,
+      {String mime = 'image/jpeg'});
+  Future<void> reportAttach(String reportId, List<String> paths);
+  Future<List<Map<String, dynamic>>> myReports({int limit = 30, int offset = 0});
+
   Future<Map<String, dynamic>> me();
   Future<void> setNotificationPrefs(Map<String, dynamic> prefs);
   Future<void> updateProfile({String? name, String? phone});
@@ -469,6 +483,26 @@ class MockApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> myDisputes() async => const [];
+
+  @override
+  Future<String?> reportContent({
+    required String targetType,
+    required String targetId,
+    required String reasonCode,
+    String? body,
+  }) async =>
+      null;
+
+  @override
+  Future<String> uploadReportAttachment(String reportId, String ext, List<int> bytes,
+          {String mime = 'image/jpeg'}) async =>
+      'mock/$reportId.$ext';
+
+  @override
+  Future<void> reportAttach(String reportId, List<String> paths) async {}
+
+  @override
+  Future<List<Map<String, dynamic>>> myReports({int limit = 30, int offset = 0}) async => const [];
 
   @override
   Future<Map<String, dynamic>> me() async => const {};
@@ -999,6 +1033,49 @@ class SupabaseApi implements Api {
         .order('created_at', ascending: false)
         .limit(50);
     return _list(rows);
+  }
+
+  @override
+  Future<String?> reportContent({
+    required String targetType,
+    required String targetId,
+    required String reasonCode,
+    String? body,
+  }) async {
+    final raw = await _c.rpc('svc_report_content', params: {
+      'p_target_type': targetType,
+      'p_target_id': targetId,
+      'p_reason_code': reasonCode,
+      'p_body': body,
+    });
+    final m = _json(raw);
+    return m['report_id']?.toString();
+  }
+
+  @override
+  Future<String> uploadReportAttachment(String reportId, String ext, List<int> bytes,
+      {String mime = 'image/jpeg'}) async {
+    final uid = _c.auth.currentUser?.id;
+    if (uid == null) throw ApiException('لازم تسجل دخول الأول.');
+    final path = '$uid/reports/$reportId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _c.storage.from('svc-report-attachments').uploadBinary(
+          path,
+          Uint8List.fromList(bytes),
+          fileOptions: sb.FileOptions(contentType: mime),
+        );
+    return path;
+  }
+
+  @override
+  Future<void> reportAttach(String reportId, List<String> paths) async {
+    await _c.rpc('svc_report_attach', params: {'p_report': reportId, 'p_paths': paths});
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myReports({int limit = 30, int offset = 0}) async {
+    final raw = await _c.rpc('svc_my_reports', params: {'p_limit': limit, 'p_offset': offset});
+    if (raw is! Map) return _list(raw);
+    return _list((raw)['reports'] ?? const []);
   }
 
   @override

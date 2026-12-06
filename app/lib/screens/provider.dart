@@ -52,17 +52,11 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
       Map<String, dynamic> detail = const {};
       var pending = false;
       try {
+        // من 061 الدالة بترجّع صف المزوّد لصاحبه مهما كانت حالة التوثيق، فمفيش داعي لـfallback.
         detail = await api.providerDetail(pid);
       } catch (_) {
-        // المزوّد الجديد مش موثّق لسه: مفيش تفاصيل عامة، بس باقي الشاشات لازم تشتغل.
-        // بنقرا صف المزوّد من حسابه نفسه عشان رسوم الانتقال والوصف مايظهروش صفر.
+        // لو الدالة فشلت فعلًا (شبكة/صلاحية) الشاشة بتكمل بالبيانات الأساسية.
         pending = true;
-        try {
-          final me = await api.me();
-          detail = ((me['provider'] as Map?)?.cast<String, dynamic>()) ?? const {};
-        } catch (_) {
-          detail = const {};
-        }
       }
       final results = await Future.wait([
         api.providerOrders(),

@@ -3,6 +3,7 @@ import '../data/api.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 import 'orders.dart';
+import 'reports.dart';
 
 class ProvidersScreen extends StatefulWidget {
   final String? categorySlug;
@@ -186,12 +187,28 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                 Text('${p['service']} · ${p['village']} · ${p['years']} سنة خبرة',
                     style: const TextStyle(color: Colors.white70, fontSize: 12)),
                 const SizedBox(height: 4),
-                TextButton.icon(
-                  onPressed: _toggleFav,
-                  icon: Icon(_fav ? Icons.favorite : Icons.favorite_border,
-                      size: 16, color: _fav ? Colors.redAccent : Colors.white70),
-                  label: Text(_fav ? 'في المفضلة' : 'ضيف للمفضلة',
-                      style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: _toggleFav,
+                      icon: Icon(_fav ? Icons.favorite : Icons.favorite_border,
+                          size: 16, color: _fav ? Colors.redAccent : Colors.white70),
+                      label: Text(_fav ? 'في المفضلة' : 'ضيف للمفضلة',
+                          style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => openReportSheet(
+                        context,
+                        targetType: 'provider',
+                        targetId: widget.providerId,
+                        title: 'المزوّد',
+                      ),
+                      icon: const Icon(Icons.flag_outlined, size: 16, color: Colors.white70),
+                      label: const Text('بلّغ',
+                          style: TextStyle(color: Colors.white70, fontSize: 11)),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [

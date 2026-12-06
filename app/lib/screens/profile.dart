@@ -6,6 +6,7 @@ import 'provider.dart';
 import '../theme.dart';
 import 'auth.dart';
 import 'complaints.dart';
+import 'reports.dart';
 import 'notifications.dart';
 import 'pages.dart';
 import 'place.dart';
@@ -203,6 +204,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             }),
             _tile(Icons.report_problem_outlined, 'شكاوى ونزاعات', onTap: () {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComplaintsScreen()));
+            }),
+            _tile(Icons.flag_outlined, 'بلاغاتي', sub: 'كل بلاغ بعتّه وحالته', onTap: () {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyReportsScreen()));
             }),
             const SizedBox(height: 12),
             OutlinedButton.icon(
