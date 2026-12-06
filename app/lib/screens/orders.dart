@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
+import 'chat.dart';
 import '../theme.dart';
 
 class CreateOrderScreen extends StatefulWidget {
@@ -445,6 +446,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       style: const TextStyle(color: AppColors.gray, fontSize: 12, fontWeight: FontWeight.w700)),
                 ]),
               ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => ChatSheet(
+                      orderId: widget.orderId,
+                      title: 'محادثة الطلب ${widget.orderCode ?? o['code'] ?? ''}'),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                label: const Text('المحادثة والتفاوض'),
+              ),
+            ),
             if (_events.isNotEmpty) ...[
               const SizedBox(height: 18),
               const Text('مراحل الشغل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
+import '../app_mode.dart';
 import '../theme.dart';
 import 'auth.dart';
-import 'provider.dart';
-import 'admin.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -57,12 +56,6 @@ class AccountScreen extends StatelessWidget {
               ),
             );
           }),
-          _tile(context, Icons.storefront_outlined, 'وضع المزوّد', () {
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderHomeScreen()));
-          }),
-          _tile(context, Icons.admin_panel_settings_outlined, 'لوحة الإدارة', () {
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminScreen()));
-          }),
           const SizedBox(height: 20),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.gray),
@@ -75,7 +68,7 @@ class AccountScreen extends StatelessWidget {
             child: const Text('تسجيل خروج'),
           ),
           const SizedBox(height: 16),
-          const Text('نسخة تجريبية 0.1 — البيانات تجريبية',
+          Text('نسخة ${AppMode.version} — بيانات تجريبية',
               textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 12)),
         ],
       ),
