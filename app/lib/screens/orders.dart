@@ -455,6 +455,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         comment: comment.text.trim().isEmpty ? null : comment.text.trim()));
   }
 
+  bool get _isAgreed {
+    final st = _order['status'];
+    return st == 'agreed' || st == 'provider_done' || st == 'completed';
+  }
+
+  String? get _acceptedProvider {
+    for (final q in _quotes) {
+      final st = (q['status'] ?? '').toString();
+      if (st == 'accepted' || st == 'agreed') {
+        return '${q['provider_name'] ?? q['provider'] ?? ''}';
+      }
+    }
+    return null;
+  }
+
+  Widget _agreementRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+              width: 108,
+              child: Text(label, style: const TextStyle(color: AppColors.gray, fontSize: 12))),
+          Expanded(
+              child: Text(value,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, height: 1.6))),
+        ]),
+      );
+
   String _fmtDate(dynamic v) {
     final s = v?.toString();
     if (s == null || s.isEmpty) return '';
@@ -536,6 +563,34 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
               ]),
             ),
+            if (_isAgreed)
+              Container(
+                margin: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.orange.withOpacity(0.35))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Icon(Icons.handshake_outlined, size: 18, color: AppColors.orange),
+                    const SizedBox(width: 6),
+                    const Text('عقد الشغل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    const Spacer(),
+                    Text('موثّق', style: TextStyle(color: AppColors.orange, fontSize: 11, fontWeight: FontWeight.w700)),
+                  ]),
+                  const SizedBox(height: 10),
+                  _agreementRow('المزوّد', '${_order['provider_name'] ?? _acceptedProvider ?? '—'}'),
+                  _agreementRow('الخدمة', '${_order['service'] ?? ''}'),
+                  _agreementRow('السعر المتفق عليه', '${_order['agreed_price'] ?? _order['agreed'] ?? '—'} ج'),
+                  _agreementRow('العمولة', '${((_order['agreed_price'] ?? _order['agreed'] ?? 0) as num) * 0.07 ~/ 1} ج (٧٪ من قيمة الشغلانة)'),
+                  _agreementRow('الدفع', 'مباشر للمزوّد — التطبيق بيوثّق بس'),
+                  if (_order['scheduled_at'] != null) _agreementRow('الميعاد', _fmtDate(_order['scheduled_at'])),
+                  const SizedBox(height: 8),
+                  const Text('أي تغيير في السعر أو الموعد بيتسجل في مراحل الشغل تحت، والطرفين بيشوفوه.',
+                      style: TextStyle(color: AppColors.gray, fontSize: 11, height: 1.6)),
+                ]),
+              ),
             if (o['scheduled_at'] != null)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
