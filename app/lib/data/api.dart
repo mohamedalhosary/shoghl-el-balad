@@ -81,6 +81,10 @@ abstract class Api {
   Future<void> setPlace(String? governorateId, String? areaId, String? villageId);
 
   Future<List<Map<String, dynamic>>> catalog();
+  Future<List<Map<String, dynamic>>> catalogTree({String? villageId});
+  Future<Map<String, dynamic>> categoryDetail(String slug, {String? villageId});
+  Future<List<Map<String, dynamic>>> popularCategories({String? villageId});
+  Future<bool> watchService(String serviceId, {String? villageId});
   Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q});
   Future<Map<String, dynamic>> providerDetail(String providerId);
 
@@ -254,6 +258,32 @@ class MockApi implements Api {
     if (villageId != null) _village = villageId;
   }
 
+
+  @override
+  Future<List<Map<String, dynamic>>> catalogTree({String? villageId}) async => categories
+      .map((c) => {
+            ...c,
+            'available_count': c['count'] ?? 0,
+            'services_count': services.where((s) => s['category'] == c['slug']).length,
+          })
+      .toList();
+
+  @override
+  Future<Map<String, dynamic>> categoryDetail(String slug, {String? villageId}) async => {
+        'category': categories.firstWhere((c) => c['slug'] == slug, orElse: () => categories.first),
+        'subcategories': const [],
+        'services': services
+            .where((s) => s['category'] == slug)
+            .map((s) => {...s, 'state': 'available', 'providers_total': 1, 'providers_area': 1})
+            .toList(),
+      };
+
+  @override
+  Future<List<Map<String, dynamic>>> popularCategories({String? villageId}) async =>
+      categories.where((c) => c['status'] == 'active').toList();
+
+  @override
+  Future<bool> watchService(String serviceId, {String? villageId}) async => true;
   @override
   Future<List<Map<String, dynamic>>> catalog() async => categories
       .map((c) => {
@@ -679,6 +709,44 @@ class SupabaseApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> catalog() async => _list(await _c.rpc('svc_catalog'));
+
+  @override
+  Future<List<Map<String, dynamic>>> catalogTree({String? villageId}) async {
+    // الباك اند بيجهّز svc_catalog_v2 — نستخدمها لو موجودة، وإلا نرجع للنسخة الحالية.
+    try {
+      return _list(await _c.rpc('svc_catalog_v2', params: {'p_village': villageId}));
+    } catch (_) {
+      return _list(await _c.rpc('svc_catalog', params: {'p_village': villageId}));
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> categoryDetail(String slug, {String? villageId}) async {
+    dynamic raw;
+    try {
+      raw = await _c.rpc('svc_category_v2', params: {'p_slug': slug, 'p_village': villageId});
+    } catch (_) {
+      raw = await _c.rpc('svc_category', params: {'p_slug': slug, 'p_village': villageId});
+    }
+    return (raw as Map).cast<String, dynamic>();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> popularCategories({String? villageId}) async {
+    try {
+      return _list(await _c.rpc('svc_popular_categories_v2',
+          params: {'p_village': villageId, 'p_limit': 8}));
+    } catch (_) {
+      return _list(await _c.rpc('svc_popular_categories',
+          params: {'p_village': villageId, 'p_limit': 8}));
+    }
+  }
+
+  @override
+  Future<bool> watchService(String serviceId, {String? villageId}) async {
+    final v = await _c.rpc('svc_watch_service', params: {'p_service': serviceId, 'p_village': villageId});
+    return v == true;
+  }
 
   @override
   Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q}) async {

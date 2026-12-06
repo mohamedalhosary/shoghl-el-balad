@@ -3,6 +3,7 @@ import '../data/api.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 import 'providers.dart';
+import 'services.dart';
 import 'orders.dart';
 import 'profile.dart';
 import 'place.dart';
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   List<Map<String, dynamic>> _cats = [];
+  List<Map<String, dynamic>> _popular = [];
   List<Map<String, dynamic>> _top = [];
   bool _loading = true;
   int _unread = 0;
@@ -31,7 +33,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     try {
-      final cats = await api.catalog();
+      final cats = await api.catalogTree();
+      List<Map<String, dynamic>> popular = [];
+      try {
+        popular = await api.popularCategories();
+      } catch (_) {
+        popular = cats.where((c) => c['status'] == 'active').toList();
+      }
       final top = await api.searchProviders();
       var unread = _unread;
       try {
@@ -39,7 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
         unread = ((me['unread_notifications'] as num?) ?? 0).toInt();
       } catch (_) {}
       if (!mounted) return;
-      setState(() { _cats = cats; _top = top; _unread = unread; _loading = false; });
+      setState(() { _cats = cats; _popular = popular; _top = top; _unread = unread; _loading = false; });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -50,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // الترتيب: الرئيسية ← الخدمات ← طلباتي ← البلد ← حسابي
     final pages = [
       _home(context),
-      ProvidersScreen(categorySlug: null),
+      const AllServicesScreen(),
       const MyOrdersScreen(),
       const LocalFeedScreen(),
       const ProfileScreen(),
@@ -195,10 +203,11 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('الأقسام', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const Text('الأكثر طلبًا في منطقتك', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 TextButton(
-                  onPressed: () => setState(() => _tab = 1),
-                  child: const Text('كل الأقسام', style: TextStyle(color: AppColors.gray)),
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AllServicesScreen())),
+                  child: const Text('كل الخدمات', style: TextStyle(color: AppColors.gray)),
                 ),
               ],
             ),
@@ -209,14 +218,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 132,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: active.length,
+                  itemCount: (_popular.isEmpty ? active : _popular).length,
                   separatorBuilder: (_, __) => const SizedBox(width: 10),
                   itemBuilder: (_, i) {
-                    final c = active[i];
+                    final list = _popular.isEmpty ? active : _popular;
+                    final c = list[i];
                     final color = Color((c['color'] as int?) ?? 0xFF1B2440);
                     return InkWell(
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => ProvidersScreen(categorySlug: c['slug'] as String, title: c['name'] as String)),
+                        MaterialPageRoute(builder: (_) => CategoryScreen(slug: '${c['slug']}', title: '${c['name_ar'] ?? c['name']}')),
                       ),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
@@ -228,10 +238,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Icon(Icons.handyman_outlined, color: Colors.white70),
-                            Text(c['name'] as String,
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-                            Text('${c['count'] ?? 0} متاح',
-                                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                            Text('${c['name_ar'] ?? c['name']}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                            Text('${c['available_count'] ?? c['count'] ?? 0} خدمة متاحة',
+                                style: const TextStyle(color: Colors.white70, fontSize: 11)),
                           ],
                         ),
                       ),
