@@ -77,6 +77,11 @@ jobs:
 
       - name: Wire Firebase (google-services + deep link)
         working-directory: app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: python3 ../tools/patch_android_firebase.py
 
       - name: Build release APK (live backend)

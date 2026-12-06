@@ -79,6 +79,69 @@ def patch_manifest() -> None:
     print("manifest: deep link + notifications permission in place")
 
 
+def patch_signing() -> None:
+    """لو الـCI باعت keystore في الأسرار، نوقّع بيه بدل debug key."""
+    import base64
+    import os
+
+    b64 = os.environ.get("KEYSTORE_BASE64", "").strip()
+    if not b64:
+        print("signing: مفيش KEYSTORE_BASE64 — البناء هيتوقّع بـdebug")
+        return
+    store = ROOT / "android/app/shoghl-release.jks"
+    store.write_bytes(base64.b64decode(b64))
+    store_pass = os.environ["KEYSTORE_PASSWORD"]
+    alias = os.environ.get("KEY_ALIAS", "shoghl")
+    key_pass = os.environ.get("KEY_PASSWORD", store_pass)
+
+    kts = ROOT / "android/app/build.gradle.kts"
+    if kts.exists():
+        s = kts.read_text(encoding="utf-8")
+        if "shoghlRelease" not in s:
+            s = s.replace(
+                "android {",
+                'android {\n    signingConfigs {\n        create("shoghlRelease") {\n'
+                '            storeFile = file("shoghl-release.jks")\n'
+                '            storePassword = System.getenv("KEYSTORE_PASSWORD")\n'
+                '            keyAlias = System.getenv("KEY_ALIAS")\n'
+                '            keyPassword = System.getenv("KEY_PASSWORD")\n'
+                "        }\n    }\n",
+                1,
+            )
+            if "buildTypes" in s:
+                s = s.replace(
+                    "buildTypes {",
+                    'buildTypes {\n        getByName("release") { signingConfig = signingConfigs.getByName("shoghlRelease") }',
+                    1,
+                )
+            else:
+                s += '\nandroid { buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("shoghlRelease") } } }\n'
+            kts.write_text(s, encoding="utf-8")
+        print("signing: kotlin dsl patched")
+        return
+
+    gr = ROOT / "android/app/build.gradle"
+    s = gr.read_text(encoding="utf-8")
+    if "shoghlRelease" not in s:
+        s = s.replace(
+            "android {",
+            'android {\n    signingConfigs {\n        shoghlRelease {\n'
+            '            storeFile file("shoghl-release.jks")\n'
+            "            storePassword System.getenv('KEYSTORE_PASSWORD')\n"
+            "            keyAlias System.getenv('KEY_ALIAS')\n"
+            "            keyPassword System.getenv('KEY_PASSWORD')\n"
+            "        }\n    }\n",
+            1,
+        )
+        s = s.replace(
+            "buildTypes {",
+            "buildTypes {\n        release { signingConfig signingConfigs.shoghlRelease }",
+            1,
+        )
+        gr.write_text(s, encoding="utf-8")
+    print("signing: groovy dsl patched")
+
+
 def main() -> None:
     cfg = ROOT / "android/app/google-services.json"
     if not cfg.exists():
@@ -86,6 +149,7 @@ def main() -> None:
         sys.exit(1)
     patch_gradle()
     patch_manifest()
+    patch_signing()
     print("firebase wiring done")
 
 
