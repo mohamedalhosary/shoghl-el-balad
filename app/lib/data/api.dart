@@ -80,6 +80,19 @@ abstract class Api {
   Future<void> registerPushToken(String token, String platform);
   Future<void> signUp(String name, String phone, String password);
   Future<void> signOut();
+
+  /// الحساب محتاج يغيّر الباسورد (الإدارة عملتله إعادة تعيين)
+  Future<bool> mustChangePassword();
+  Future<void> changePassword(String newPassword);
+
+  /// يبعت رابط استعادة على إيميل حقيقي — لو الحساب مسجّل واحد
+  Future<void> sendPasswordReset(String email);
+
+  /// الإيميل الحقيقي على الحساب، أو null لو الحساب مسجّل برقم موبايل بس
+  String? get userEmail;
+
+  /// يحدّد إيميل حقيقي للحساب (اختياري) — بيتبعتله رابط تأكيد
+  Future<void> setAccountEmail(String email);
   bool get isSignedIn;
   String? get userId;
   String? get userName;
@@ -278,6 +291,27 @@ class MockApi implements Api {
   Future<void> signOut() async {
     _phone = null;
     _name = null;
+  }
+
+  @override
+  Future<bool> mustChangePassword() async => false;
+
+  @override
+  Future<void> changePassword(String newPassword) async {
+    if (newPassword.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    throw ApiException('استعادة كلمة السر بالإيميل محتاجة اتصال بالسيرفر.');
+  }
+
+  @override
+  String? get userEmail => null;
+
+  @override
+  Future<void> setAccountEmail(String email) async {
+    throw ApiException('إضافة الإيميل محتاجة اتصال بالسيرفر.');
   }
 
   @override
@@ -851,6 +885,80 @@ class SupabaseApi implements Api {
   Future<void> signOut() async {
     await googleSignOutQuietly();
     await _c.auth.signOut();
+  }
+
+  /// العلم بييجي من البروفايل في svc_me (عمود must_change_password من 115).
+  @override
+  Future<bool> mustChangePassword() async {
+    try {
+      final me = await this.me();
+      final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ??
+          const <String, dynamic>{};
+      return prof['must_change_password'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> changePassword(String newPassword) async {
+    if (newPassword.length < 6) throw ApiException('كلمة السر لازم ٦ حروف على الأقل');
+    try {
+      await _c.auth.updateUser(sb.UserAttributes(password: newPassword));
+    } on sb.AuthException catch (e) {
+      final c = (e.code ?? '').toLowerCase();
+      if (c.contains('weak') || c.contains('password')) {
+        throw ApiException('كلمة السر ضعيفة. خليها ٦ حروف على الأقل.');
+      }
+      if (c.contains('same')) throw ApiException('كلمة السر الجديدة لازم تختلف عن القديمة.');
+      throw ApiException('مقدرناش نحفظ كلمة السر. جرّب تاني.');
+    } catch (_) {
+      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+    }
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    final clean = email.trim();
+    if (!clean.contains('@')) throw ApiException('اكتب إيميل صحيح');
+    try {
+      await _c.auth.resetPasswordForEmail(clean,
+          redirectTo: 'https://shoghl-preview.surge.sh');
+    } on sb.AuthException catch (e) {
+      if ((e.code ?? '').toLowerCase().contains('rate')) {
+        throw ApiException('طلبت كتير في وقت قصير. استنى شوية وجرّب تاني.');
+      }
+      throw ApiException('مقدرناش نبعت الرابط دلوقتي. جرّب تاني بعد شوية.');
+    } catch (_) {
+      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+    }
+  }
+
+  /// الإيميلات اللي بتنتهي بـ@shoghl-elbalad.com متولّدة من رقم الموبايل —
+  /// مفيش بريد حقيقي وراها، فمش بنعتبرها إيميل المستخدم.
+  @override
+  String? get userEmail {
+    final e = _c.auth.currentUser?.email;
+    if (e == null || e.isEmpty) return null;
+    if (e.toLowerCase().endsWith('@shoghl-elbalad.com')) return null;
+    return e;
+  }
+
+  @override
+  Future<void> setAccountEmail(String email) async {
+    final clean = email.trim();
+    if (!clean.contains('@') || clean.length < 6) throw ApiException('اكتب إيميل صحيح');
+    try {
+      await _c.auth.updateUser(sb.UserAttributes(email: clean));
+    } on sb.AuthException catch (e) {
+      final c = (e.code ?? '').toLowerCase();
+      if (c.contains('registered') || c.contains('exists')) {
+        throw ApiException('الإيميل ده مستخدم على حساب تاني.');
+      }
+      throw ApiException('مقدرناش نحدّد الإيميل. جرّب تاني.');
+    } catch (_) {
+      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+    }
   }
 
   @override
