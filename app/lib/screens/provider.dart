@@ -189,7 +189,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('ApiException: ', ''))),
+        SnackBar(content: Text(friendlyError(e))),
       );
     }
   }

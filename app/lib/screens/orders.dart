@@ -34,7 +34,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o['id'] as String, orderCode: o['code'] as String?)),
       );
     } catch (e) {
-      setState(() => _error = e.toString().replaceFirst('ApiException: ', ''));
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -134,7 +134,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('ApiException: ', ''))),
+          SnackBar(content: Text(friendlyError(e))),
         );
       }
     } finally {
