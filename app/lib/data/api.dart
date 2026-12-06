@@ -1,0 +1,412 @@
+import 'dart:math';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+/// إعدادات المشروع — بتتقرأ من --dart-define وقت البناء
+class AppConfig {
+  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: '');
+  static const supabaseKey = String.fromEnvironment('SUPABASE_KEY', defaultValue: '');
+  static bool get hasBackend => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
+}
+
+class ApiException implements Exception {
+  final String message;
+  ApiException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// نفس شكل دوال قاعدة البيانات — الشاشات بتكلم الواجهة دي بس
+abstract class Api {
+  Future<void> signIn(String phone, String password);
+  Future<void> signUp(String name, String phone, String password);
+  Future<void> signOut();
+  bool get isSignedIn;
+  String? get userName;
+  String? get userPhone;
+
+  Future<List<Map<String, dynamic>>> places();
+  Future<void> setPlace(String? governorateId, String? areaId, String? villageId);
+
+  Future<List<Map<String, dynamic>>> catalog();
+  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q});
+  Future<Map<String, dynamic>> providerDetail(String providerId);
+
+  Future<Map<String, dynamic>> createOrder({
+    required String serviceId,
+    required String description,
+    String? villageId,
+    String? address,
+    num? estimate,
+    List<String> targets,
+    String mode,
+  });
+  Future<List<Map<String, dynamic>>> myOrders({String role});
+  Future<Map<String, dynamic>> orderDetail(String orderId);
+  Future<void> submitQuote(String orderId, num price, {String? note, int? eta});
+  Future<void> counterOffer(String quoteId, num price, {String? body});
+  Future<void> respondCounter(String quoteId, String action, {num? price});
+  Future<void> providerStatus(String orderId, String status, {num? finalPrice});
+  Future<Map<String, dynamic>> confirmCompletion(String orderId);
+  Future<void> submitReview(String orderId, int stars, {List<String> tags, String? comment});
+  Future<List<Map<String, dynamic>>> myReceipts();
+  Future<List<Map<String, dynamic>>> notifications();
+}
+
+class MockApi implements Api {
+  String? _name;
+  String? _phone;
+  String? _village = 'عرب درويش';
+  final _rand = Random(7);
+  final List<Map<String, dynamic>> _orders = [];
+  final List<Map<String, dynamic>> _receipts = [];
+  int _orderSeq = 1048;
+  int _receiptSeq = 1;
+
+  static const categories = [
+    {'id': 'c1', 'slug': 'crafts', 'name': 'صنايع', 'status': 'active', 'count': 52, 'color': 0xFF1B2440},
+    {'id': 'c2', 'slug': 'transport', 'name': 'نقل وتوصيل', 'status': 'active', 'count': 21, 'color': 0xFFE2603A},
+    {'id': 'c3', 'slug': 'daily-labor', 'name': 'عمالة يومية', 'status': 'active', 'count': 34, 'color': 0xFF657280},
+    {'id': 'c4', 'slug': 'cars', 'name': 'سيارات', 'status': 'coming_soon'},
+    {'id': 'c5', 'slug': 'home', 'name': 'خدمات منزل', 'status': 'coming_soon'},
+    {'id': 'c6', 'slug': 'agri', 'name': 'زراعة ومواشي', 'status': 'coming_soon'},
+    {'id': 'c7', 'slug': 'tech', 'name': 'تقنية', 'status': 'coming_soon'},
+    {'id': 'c8', 'slug': 'events', 'name': 'مناسبات', 'status': 'coming_soon'},
+    {'id': 'c9', 'slug': 'education', 'name': 'تعليم', 'status': 'coming_soon'},
+    {'id': 'c10', 'slug': 'health', 'name': 'صحة', 'status': 'coming_soon'},
+  ];
+
+  static const services = [
+    {'id': 's1', 'category': 'crafts', 'name': 'سباكة', 'needs_license': false},
+    {'id': 's2', 'category': 'crafts', 'name': 'كهرباء', 'needs_license': false},
+    {'id': 's3', 'category': 'crafts', 'name': 'نجارة', 'needs_license': false},
+    {'id': 's4', 'category': 'crafts', 'name': 'نقاشة', 'needs_license': false},
+    {'id': 's5', 'category': 'transport', 'name': 'نقل أثاث', 'needs_license': false},
+    {'id': 's6', 'category': 'transport', 'name': 'توك توك', 'needs_license': false},
+    {'id': 's7', 'category': 'daily-labor', 'name': 'تحميل', 'needs_license': false},
+    {'id': 's8', 'category': 'daily-labor', 'name': 'حصاد', 'needs_license': false},
+  ];
+
+  static const providers = [
+    {'id': 'p1', 'name': 'أبو إسلام', 'service': 'سباكة', 'category': 'crafts', 'rating': 4.8, 'reviews': 127, 'badge': 'موثّق', 'village': 'عرب درويش', 'years': 12, 'from': 100, 'completed': 412, 'accept': 96, 'reply_min': 15, 'verified': true, 'available': true, 'points': 31},
+    {'id': 'p2', 'name': 'صلاح الدين', 'service': 'سباكة', 'category': 'crafts', 'rating': 4.9, 'reviews': 203, 'badge': 'مميز', 'village': 'أم عجرم', 'years': 15, 'from': 120, 'completed': 520, 'accept': 98, 'reply_min': 9, 'verified': true, 'available': true, 'points': 44},
+    {'id': 'p3', 'name': 'أسطى محمود', 'service': 'كهرباء', 'category': 'crafts', 'rating': 4.6, 'reviews': 88, 'badge': 'موثّق', 'village': 'عرب درويش', 'years': 8, 'from': 80, 'completed': 260, 'accept': 91, 'reply_min': 22, 'verified': true, 'available': false, 'points': 22},
+    {'id': 'p4', 'name': 'عم رجب', 'service': 'نقل أثاث', 'category': 'transport', 'rating': 4.1, 'reviews': 80, 'badge': 'موثّق', 'village': 'عرب درويش', 'years': 7, 'from': 150, 'completed': 190, 'accept': 88, 'reply_min': 18, 'verified': true, 'available': true, 'points': 26},
+    {'id': 'p5', 'name': 'عم مصطفى', 'service': 'تحميل', 'category': 'daily-labor', 'rating': 4.0, 'reviews': 76, 'badge': 'موثّق', 'village': 'عرب درويش', 'years': 3, 'from': 150, 'completed': 140, 'accept': 85, 'reply_min': 30, 'verified': true, 'available': true, 'points': 8},
+  ];
+
+  @override
+  bool get isSignedIn => _phone != null;
+  @override
+  String? get userName => _name;
+  @override
+  String? get userPhone => _phone;
+  String get villageName => _village ?? 'عرب درويش';
+
+  @override
+  Future<void> signIn(String phone, String password) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (password.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    _phone = phone;
+    _name = 'عميل تجريبي';
+  }
+
+  @override
+  Future<void> signUp(String name, String phone, String password) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    if (name.trim().isEmpty) throw ApiException('اكتب اسمك');
+    if (phone.trim().length < 11) throw ApiException('اكتب رقم موبايل صحيح');
+    if (password.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    _name = name.trim();
+    _phone = phone.trim();
+  }
+
+  @override
+  Future<void> signOut() async {
+    _phone = null;
+    _name = null;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> places() async => [
+        {
+          'id': 'g1', 'name': 'الشرقية',
+          'areas': [
+            {'id': 'a1', 'name': 'مركز فاقوس', 'villages': [{'id': 'v1', 'name': 'عرب درويش'}, {'id': 'v2', 'name': 'أم عجرم'}]},
+            {'id': 'a2', 'name': 'مدينة فاقوس', 'villages': <Map<String, dynamic>>[]},
+          ],
+        },
+      ];
+
+  @override
+  Future<void> setPlace(String? governorateId, String? areaId, String? villageId) async {
+    if (villageId != null) _village = villageId;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> catalog() async => categories
+      .map((c) => {
+            ...c,
+            'services': c['status'] == 'active'
+                ? services.where((s) => s['category'] == c['slug']).toList()
+                : <Map<String, dynamic>>[],
+          })
+      .toList();
+
+  @override
+  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q}) async {
+    var list = providers.toList();
+    if (categorySlug != null) list = list.where((p) => p['category'] == categorySlug).toList();
+    if (q != null && q.trim().isNotEmpty) {
+      final t = q.trim();
+      list = list.where((p) => '${p['name']} ${p['service']}'.contains(t)).toList();
+    }
+    list.sort((a, b) => (b['rating'] as num).compareTo(a['rating'] as num));
+    return list;
+  }
+
+  @override
+  Future<Map<String, dynamic>> providerDetail(String providerId) async {
+    final p = providers.firstWhere((e) => e['id'] == providerId);
+    return {
+      ...p,
+      'services': [
+        {'name': 'كشف وتحديد العطل', 'price': '50 ج', 'note': 'خلال نفس اليوم'},
+        {'name': 'إصلاح تسريب', 'price': '100 – 250 ج', 'note': 'ضمان أسبوع'},
+        {'name': 'تركيب سخان', 'price': '200 ج', 'note': 'ضمان شهر'},
+      ],
+      'reviews_list': [
+        {'name': 'أم يوسف', 'stars': 5, 'when': 'الأسبوع الماضي', 'text': 'شغل نظيف ووجه في ميعاده وسعره عادل.'},
+        {'name': 'محمد س.', 'stars': 5, 'when': 'من أسبوعين', 'text': 'جميل جداً وسريع في الرد.'},
+      ],
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> createOrder({
+    required String serviceId,
+    required String description,
+    String? villageId,
+    String? address,
+    num? estimate,
+    List<String> targets = const [],
+    String mode = 'quotes',
+  }) async {
+    if (estimate != null && estimate < 150) throw ApiException('أقل مبلغ للطلب 150 ج.');
+    final svc = services.firstWhere((s) => s['id'] == serviceId, orElse: () => services.first);
+    final code = 'SHB-${1000 + _orderSeq}';
+    _orderSeq++;
+    final o = <String, dynamic>{
+      'id': code, 'code': '#$code', 'status': 'sent', 'service': svc['name'],
+      'description': description, 'estimate': estimate, 'mode': mode,
+      'targets': targets, 'quotes': <Map<String, dynamic>>[], 'agreed': null, 'final': null,
+      'created_at': DateTime.now().toIso8601String(),
+    };
+    _orders.insert(0, o);
+    return o;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myOrders({String role = 'resident'}) async => _orders;
+
+  @override
+  Future<Map<String, dynamic>> orderDetail(String orderId) async =>
+      _orders.firstWhere((o) => o['id'] == orderId);
+
+  @override
+  Future<void> submitQuote(String orderId, num price, {String? note, int? eta}) async {
+    if (price < 150) throw ApiException('أقل مبلغ للطلب 150 ج.');
+    final o = _orders.firstWhere((e) => e['id'] == orderId);
+    (o['quotes'] as List).add({'id': 'q${_rand.nextInt(9999)}', 'provider': 'أبو إسلام', 'price': price, 'note': note, 'status': 'sent'});
+    o['status'] = 'quoted';
+  }
+
+  @override
+  Future<void> counterOffer(String quoteId, num price, {String? body}) async {
+    for (final o in _orders) {
+      for (final q in (o['quotes'] as List)) {
+        if (q['id'] == quoteId) {
+          q['price'] = price;
+          q['status'] = 'countered';
+        }
+      }
+    }
+  }
+
+  @override
+  Future<void> respondCounter(String quoteId, String action, {num? price}) async {
+    if (action == 'accept') {
+      for (final o in _orders) {
+        for (final q in (o['quotes'] as List)) {
+          if (q['id'] == quoteId) {
+            o['status'] = 'agreed';
+            o['agreed'] = price ?? q['price'];
+            q['status'] = 'accepted';
+          }
+        }
+      }
+    }
+  }
+
+  @override
+  Future<void> providerStatus(String orderId, String status, {num? finalPrice}) async {
+    final o = _orders.firstWhere((e) => e['id'] == orderId);
+    if (status == 'provider_done' && finalPrice == null) throw ApiException('اكتب السعر النهائي');
+    o['status'] = status;
+    if (finalPrice != null) o['final'] = finalPrice;
+  }
+
+  @override
+  Future<Map<String, dynamic>> confirmCompletion(String orderId) async {
+    final o = _orders.firstWhere((e) => e['id'] == orderId);
+    final amount = (o['final'] ?? o['agreed'] ?? 0) as num;
+    o['status'] = 'completed';
+    final receipt = {
+      'receipt_no': 'R261206-${_receiptSeq.toString().padLeft(4, '0')}',
+      'amount': amount,
+      'commission_rate': 0.07,
+      'commission': (amount * 0.07).toStringAsFixed(2),
+      'issued_at': DateTime.now().toIso8601String(),
+      'order_code': o['code'],
+      'provider': 'أبو إسلام',
+      'service': o['service'],
+    };
+    _receiptSeq++;
+    _receipts.insert(0, receipt);
+    o['receipt'] = receipt;
+    return receipt;
+  }
+
+  @override
+  Future<void> submitReview(String orderId, int stars, {List<String> tags = const [], String? comment}) async {
+    final o = _orders.firstWhere((e) => e['id'] == orderId);
+    o['review'] = {'stars': stars, 'tags': tags, 'comment': comment};
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myReceipts() async => _receipts;
+
+  @override
+  Future<List<Map<String, dynamic>>> notifications() async => [
+        {'title': 'وصلك عرض سعر', 'body': 'عرض بـ 180 ج على طلب السباكة', 'created_at': DateTime.now().toIso8601String()},
+      ];
+}
+
+class SupabaseApi implements Api {
+  final _c = sb.Supabase.instance.client;
+
+  Map<String, dynamic> _json(dynamic v) => (v as Map).cast<String, dynamic>();
+  List<Map<String, dynamic>> _list(dynamic v) =>
+      (v as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
+
+  @override
+  bool get isSignedIn => _c.auth.currentSession != null;
+  @override
+  String? get userName => _c.auth.currentUser?.userMetadata?['full_name'] as String?;
+  @override
+  String? get userPhone => _c.auth.currentUser?.phone ?? _c.auth.currentUser?.email;
+
+  @override
+  Future<void> signIn(String phone, String password) async {
+    final email = phone.contains('@') ? phone : '$phone@shoghl.local';
+    await _c.auth.signInWithPassword(email: email, password: password);
+  }
+
+  @override
+  Future<void> signUp(String name, String phone, String password) async {
+    final email = phone.contains('@') ? phone : '$phone@shoghl.local';
+    final res = await _c.auth.signUp(email: email, password: password, data: {'full_name': name});
+    if (res.user != null) {
+      await _c.rpc('svc_ensure_profile', params: {'p_name': name, 'p_phone': phone});
+    }
+  }
+
+  @override
+  Future<void> signOut() => _c.auth.signOut();
+
+  @override
+  Future<List<Map<String, dynamic>>> places() async => _list(await _c.rpc('svc_places'));
+
+  @override
+  Future<void> setPlace(String? governorateId, String? areaId, String? villageId) async {
+    await _c.rpc('svc_set_place', params: {'p_governorate': governorateId, 'p_area': areaId, 'p_village': villageId});
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> catalog() async => _list(await _c.rpc('svc_catalog'));
+
+  @override
+  Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q}) async {
+    final res = await _c.rpc('svc_search_providers', params: {
+      'p_category': null, 'p_service': null, 'p_village': null,
+      'p_q': q, 'p_sort': 'best', 'p_limit': 30, 'p_offset': 0,
+    });
+    final list = _list(res);
+    if (categorySlug == null) return list;
+    return list.where((p) => p['category_slug'] == categorySlug).toList();
+  }
+
+  @override
+  Future<Map<String, dynamic>> providerDetail(String providerId) async =>
+      _json(await _c.rpc('svc_provider_detail', params: {'p_provider': providerId}));
+
+  @override
+  Future<Map<String, dynamic>> createOrder({
+    required String serviceId,
+    required String description,
+    String? villageId,
+    String? address,
+    num? estimate,
+    List<String> targets = const [],
+    String mode = 'quotes',
+  }) async =>
+      _json(await _c.rpc('svc_create_order', params: {
+        'p_service': serviceId, 'p_description': description, 'p_village': villageId,
+        'p_address': address, 'p_estimate': estimate, 'p_targets': targets,
+        'p_mode': mode, 'p_photos': <String>[],
+      }));
+
+  @override
+  Future<List<Map<String, dynamic>>> myOrders({String role = 'resident'}) async =>
+      _list(await _c.rpc('svc_my_orders', params: {'p_role': role, 'p_limit': 50}));
+
+  @override
+  Future<Map<String, dynamic>> orderDetail(String orderId) async =>
+      _json(await _c.rpc('svc_order_detail', params: {'p_order': orderId}));
+
+  @override
+  Future<void> submitQuote(String orderId, num price, {String? note, int? eta}) async {
+    await _c.rpc('svc_submit_quote', params: {'p_order': orderId, 'p_price': price, 'p_note': note, 'p_eta': eta});
+  }
+
+  @override
+  Future<void> counterOffer(String quoteId, num price, {String? body}) async {
+    await _c.rpc('svc_counter_offer', params: {'p_quote': quoteId, 'p_price': price, 'p_body': body});
+  }
+
+  @override
+  Future<void> respondCounter(String quoteId, String action, {num? price}) async {
+    await _c.rpc('svc_respond_counter', params: {'p_quote': quoteId, 'p_action': action, 'p_price': price});
+  }
+
+  @override
+  Future<void> providerStatus(String orderId, String status, {num? finalPrice}) async {
+    await _c.rpc('svc_provider_status', params: {'p_order': orderId, 'p_status': status, 'p_final': finalPrice});
+  }
+
+  @override
+  Future<Map<String, dynamic>> confirmCompletion(String orderId) async =>
+      _json(await _c.rpc('svc_confirm_completion', params: {'p_order': orderId}));
+
+  @override
+  Future<void> submitReview(String orderId, int stars, {List<String> tags = const [], String? comment}) async {
+    await _c.rpc('svc_submit_review', params: {'p_order': orderId, 'p_stars': stars, 'p_tags': tags, 'p_comment': comment});
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myReceipts() async => _list(await _c.rpc('svc_my_receipts'));
+
+  @override
+  Future<List<Map<String, dynamic>>> notifications() async => _list(await _c.rpc('svc_notifications_list'));
+}
+
+late Api api;

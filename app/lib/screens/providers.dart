@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+import '../data/api.dart';
+import '../theme.dart';
+import 'orders.dart';
+
+class ProvidersScreen extends StatefulWidget {
+  final String? categorySlug;
+  final String? query;
+  final String? title;
+  const ProvidersScreen({super.key, this.categorySlug, this.query, this.title});
+  @override
+  State<ProvidersScreen> createState() => _ProvidersScreenState();
+}
+
+class _ProvidersScreenState extends State<ProvidersScreen> {
+  List<Map<String, dynamic>> _items = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    api.searchProviders(categorySlug: widget.categorySlug, q: widget.query).then((v) {
+      if (mounted) setState(() { _items = v; _loading = false; });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title ?? (widget.query != null ? 'نتائج: ${widget.query}' : 'كل المزوّدين'))),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, i) {
+                final p = _items[i];
+                return InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => ProviderProfileScreen(providerId: p['id'] as String)),
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 26, backgroundColor: AppColors.navy,
+                          child: Text((p['name'] as String).characters.first,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(p['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                              Text('${p['service'] ?? ''} · ${p['village'] ?? ''}',
+                                  style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                              const SizedBox(height: 4),
+                              Row(children: [
+                                const Icon(Icons.star, size: 15, color: AppColors.amber),
+                                Text(' ${p['rating']} (${p['reviews']})',
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ]),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
+                            Text('${p['from'] ?? '-'} ج', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+class ProviderProfileScreen extends StatefulWidget {
+  final String providerId;
+  const ProviderProfileScreen({super.key, required this.providerId});
+  @override
+  State<ProviderProfileScreen> createState() => _ProviderProfileScreenState();
+}
+
+class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
+  Map<String, dynamic>? _p;
+
+  @override
+  void initState() {
+    super.initState();
+    api.providerDetail(widget.providerId).then((v) {
+      if (mounted) setState(() => _p = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _p;
+    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final services = (p['services'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    final reviews = (p['reviews_list'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 44, 16, 24),
+            decoration: const BoxDecoration(
+              color: AppColors.navy,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+            ),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 38, backgroundColor: Colors.white,
+                  child: Text((p['name'] as String).characters.first,
+                      style: const TextStyle(color: AppColors.navy, fontSize: 26, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(p['name'] as String,
+                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                    if (p['verified'] == true) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.verified, color: AppColors.orange, size: 18),
+                    ],
+                  ],
+                ),
+                Text('${p['service']} · ${p['village']} · ${p['years']} سنة خبرة',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, children: [
+                  _chip(p['badge'] as String? ?? 'موثّق'),
+                  _chip(p['available'] == true ? 'متاح دلوقتي' : 'مشغول'),
+                ]),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _stat('${p['completed']}', 'خدمة خلصت'),
+                    _stat('${p['accept']}%', 'قبول الطلبات'),
+                    _stat('${p['reply_min']} د', 'وقت الرد'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.star, color: AppColors.amber, size: 18),
+                  Text(' ${p['rating']} · ${p['reviews']} تقييم',
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                ]),
+                const SizedBox(height: 16),
+                const Text('الخدمات والأسعار', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                ...services.map((s) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(s['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                Text(s['note'] as String? ?? '', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                          Text(s['price'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        ],
+                      ),
+                    )),
+                const SizedBox(height: 12),
+                const Text('آخر تقييم', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                ...reviews.map((r) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Text(r['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 8),
+                            Text('· ${r['when']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                            const Spacer(),
+                            Row(children: List.generate((r['stars'] as int?) ?? 5,
+                                (_) => const Icon(Icons.star, size: 14, color: AppColors.amber))),
+                          ]),
+                          const SizedBox(height: 6),
+                          Text(r['text'] as String),
+                        ],
+                      ),
+                    )),
+                const SizedBox(height: 90),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomSheet: Container(
+        color: AppColors.paper,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+        child: Row(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
+                Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              ],
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => CreateOrderScreen(
+                    providerId: widget.providerId,
+                    providerName: p['name'] as String,
+                    serviceName: p['service'] as String? ?? '',
+                  ),
+                )),
+                child: const Text('اطلب دلوقتي'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String text) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(20)),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11)),
+      );
+
+  Widget _stat(String value, String label) => Column(
+        children: [
+          Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        ],
+      );
+}

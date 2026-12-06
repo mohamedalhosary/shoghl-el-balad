@@ -1,0 +1,286 @@
+import 'package:flutter/material.dart';
+import '../data/api.dart';
+import '../theme.dart';
+import 'providers.dart';
+import 'orders.dart';
+import 'account.dart';
+import 'place.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _tab = 0;
+  List<Map<String, dynamic>> _cats = [];
+  List<Map<String, dynamic>> _top = [];
+  bool _loading = true;
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final cats = await api.catalog();
+      final top = await api.searchProviders();
+      if (!mounted) return;
+      setState(() { _cats = cats; _top = top; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      _home(context),
+      ProvidersScreen(categorySlug: null),
+      const MyOrdersScreen(),
+      const AccountScreen(),
+    ];
+    return Scaffold(
+      body: _tab == 0 ? _home(context) : pages[_tab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        backgroundColor: Colors.white,
+        indicatorColor: AppColors.paper,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'الخدمات'),
+          NavigationDestination(icon: Icon(Icons.list_alt_outlined), selectedIcon: Icon(Icons.list_alt), label: 'طلباتي'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
+        ],
+      ),
+    );
+  }
+
+  Widget _home(BuildContext context) {
+    final active = _cats.where((c) => c['status'] == 'active').toList();
+    final soon = _cats.where((c) => c['status'] == 'coming_soon').toList();
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46, height: 46,
+                  decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(14)),
+                  alignment: Alignment.center,
+                  child: const Text('شغ', style: TextStyle(color: AppColors.orange, fontSize: 17, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('شغل البلد', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                      Text('خدمات فاقوس والقرى', style: TextStyle(color: AppColors.gray, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceScreen())),
+                  icon: const Icon(Icons.location_on_outlined),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(22)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('محتاج إيه النهارده؟',
+                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                          child: TextField(
+                            controller: _search,
+                            textInputAction: TextInputAction.search,
+                            decoration: const InputDecoration(
+                              hintText: 'دوّر على صنايعي أو خدمة',
+                              prefixIcon: Icon(Icons.search),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              filled: false,
+                            ),
+                            onSubmitted: (v) => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => ProvidersScreen(query: v)),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(74, 52),
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => ProvidersScreen(query: _search.text)),
+                        ),
+                        child: const Text('دوّر'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    children: ['سباك', 'كهربائي', 'نقل', 'يومية']
+                        .map((t) => ActionChip(
+                              label: Text(t, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                              backgroundColor: Colors.white.withOpacity(0.12),
+                              side: BorderSide(color: Colors.white.withOpacity(0.25)),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => ProvidersScreen(query: t)),
+                              ),
+                            ))
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('الأقسام', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                TextButton(
+                  onPressed: () => setState(() => _tab = 1),
+                  child: const Text('كل الأقسام', style: TextStyle(color: AppColors.gray)),
+                ),
+              ],
+            ),
+            if (_loading)
+              const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+            else
+              SizedBox(
+                height: 132,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: active.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final c = active[i];
+                    final color = Color((c['color'] as int?) ?? 0xFF1B2440);
+                    return InkWell(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => ProvidersScreen(categorySlug: c['slug'] as String, title: c['name'] as String)),
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 132,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Icon(Icons.handyman_outlined, color: Colors.white70),
+                            Text(c['name'] as String,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                            Text('${c['count'] ?? 0} متاح',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 18),
+            const Text('الأعلى تقييماً في فاقوس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            ..._top.take(4).map((p) => _providerCard(context, p)),
+            const SizedBox(height: 10),
+            if (soon.isNotEmpty) ...[
+              const Text('قريباً', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8, runSpacing: 8,
+                children: soon.map((c) => Chip(
+                      label: Text('${c['name']}', style: const TextStyle(fontSize: 12, color: AppColors.gray)),
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFE3E7DC)),
+                    )).toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _providerCard(BuildContext context, Map<String, dynamic> p) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => ProviderProfileScreen(providerId: p['id'] as String)),
+          ),
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: AppColors.navy,
+                  child: Text((p['name'] as String).characters.first,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(p['name'] as String, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          const SizedBox(width: 6),
+                          if (p['verified'] == true) const Icon(Icons.verified, size: 16, color: AppColors.orange),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text('${p['service']} · ${p['badge']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.star, size: 15, color: AppColors.amber),
+                          const SizedBox(width: 3),
+                          Text('${p['rating']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(' (${p['reviews']})', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text('يبدأ من', style: TextStyle(color: AppColors.gray, fontSize: 11)),
+                    Text('${p['from']} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
