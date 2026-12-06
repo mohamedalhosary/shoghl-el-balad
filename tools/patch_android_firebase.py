@@ -119,6 +119,12 @@ def patch_signing() -> None:
                 )
             else:
                 s += '\nandroid { buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("shoghlRelease") } } }\n'
+            # بلوك release الأصلي بيحدد signingConfig = debug، وده بيغلب
+            # أي إعداد قبله في نفس البلوك — فنستبدله هو نفسه.
+            s = s.replace(
+                'signingConfig = signingConfigs.getByName("debug")',
+                'signingConfig = signingConfigs.getByName("shoghlRelease")',
+            )
             kts.write_text(s, encoding="utf-8")
         print("signing: kotlin dsl patched")
         return
