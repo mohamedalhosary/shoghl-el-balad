@@ -12,7 +12,7 @@
   --card:#FFFFFF;
   --text:#141D33;
   --text-2:#3A4560;
-  --muted:#6C7893;
+  --muted:#5B6684;
   --line:#E5E9F2;
   --line-2:#EEF1F7;
   --green:#1B9A66;
@@ -48,6 +48,21 @@ a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
 img{max-width:100%}
 [hidden]{display:none !important}
+
+/* ---------- Accessibility (تباين، تركيز ظاهر، أهداف لمس كبيرة) ---------- */
+.skip{
+  position:absolute;inset-inline-start:14px;top:-70px;z-index:300;
+  background:var(--navy);color:#fff;padding:11px 18px;border-radius:0 0 12px 12px;
+  font-weight:700;font-size:14px;transition:top .15s;
+}
+.skip:focus{top:0}
+:focus-visible{outline:3px solid #2F6BE0;outline-offset:2px;border-radius:8px}
+.btn:focus-visible,.iconbtn:focus-visible,.seg button:focus-visible,.nav__item:focus-visible{outline:3px solid #2F6BE0;outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,[type=checkbox]:focus-visible{outline:3px solid #2F6BE0;outline-offset:1px}
+[type=checkbox]{width:18px;height:18px;accent-color:var(--orange);cursor:pointer}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
+}
 .muted{color:var(--muted)}
 .small{font-size:13px}
 .mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
@@ -134,7 +149,7 @@ img{max-width:100%}
 /* ---------- Buttons ---------- */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;
-  border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;
+  border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;min-height:42px;
   transition:background .16s,border-color .16s,transform .08s,box-shadow .16s;background:#fff;color:var(--text);
   white-space:nowrap;
 }
@@ -150,14 +165,14 @@ img{max-width:100%}
 .btn--soft:hover{background:#FBE0D8}
 .btn--danger{background:var(--red-soft);color:var(--red);border-color:transparent}
 .btn--danger:hover{background:#F9DCDA}
-.btn--sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn--sm{padding:7px 12px;font-size:13px;border-radius:10px;min-height:36px}
 .btn--block{width:100%}
 .btn--icon{padding:8px;width:36px;height:36px}
 .sidebar .btn--ghost{color:#C9D2E8;border-color:rgba(255,255,255,.14)}
 .sidebar .btn--ghost:hover{background:rgba(255,255,255,.08);color:#fff}
 
 .iconbtn{
-  display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+  display:inline-grid;place-items:center;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);
   background:#fff;color:var(--text-2);cursor:pointer;transition:background .15s,border-color .15s;
 }
 .iconbtn:hover{background:#F7F9FD;border-color:#D6DBE8}
@@ -259,7 +274,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .field__pw input{padding-inline-end:44px}
 .field__pw .iconbtn{position:absolute;inset-inline-end:3px;top:3px;border:none;background:transparent;width:36px;height:36px}
 .seg{display:inline-flex;background:#EEF1F7;border-radius:11px;padding:3px;gap:2px}
-.seg button{border:none;background:transparent;padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg button{border:none;background:transparent;padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600;color:var(--text-2);cursor:pointer;white-space:nowrap;min-height:34px}
 .seg button.is-active{background:#fff;color:var(--text);box-shadow:var(--shadow-sm)}
 
 /* ---------- Alerts / toasts ---------- */

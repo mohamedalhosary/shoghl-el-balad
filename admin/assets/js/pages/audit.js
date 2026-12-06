@@ -8,23 +8,23 @@ import { date, num, actionLabel, entityLabel } from "../lib/format.js";
 
 const PAGE = 100;
 
-/* أسماء الكيانات في السجل مختلطة: صفوف الجداول بتتسجل بـ svc_* والإجراءات الجديدة بالاسم القصير.
-   عشان كده الفلتر بيطابق الاتنين. */
+/* أسماء الكيانات بقت موحّدة على اسم الجدول الكامل (062) — الفلتر سيرفر بـp_entity */
 const ENTITIES = [
   { value: "", label: "كل الكيانات" },
-  { value: "commission", label: "العمولات", also: ["svc_commissions"] },
-  { value: "collection", label: "التحصيل", also: ["svc_collections"] },
-  { value: "receipt", label: "الإيصالات", also: ["svc_receipts"] },
-  { value: "payout", label: "التسويات", also: ["svc_payouts"] },
-  { value: "refund", label: "الاستردادات", also: ["svc_refunds"] },
-  { value: "user", label: "المستخدمون", also: ["svc_profiles", "svc_users"] },
-  { value: "provider", label: "المزوّدون", also: ["svc_providers"] },
-  { value: "order", label: "الطلبات", also: ["svc_orders"] },
-  { value: "job", label: "الشغلانات", also: ["svc_jobs"] },
-  { value: "dispute", label: "النزاعات", also: ["svc_disputes"] },
-  { value: "category", label: "الأقسام", also: ["svc_categories", "category_field"] },
-  { value: "service", label: "الخدمات", also: ["svc_services", "service_requirement", "service_area"] },
-  { value: "setting", label: "الإعدادات", also: ["svc_settings"] },
+  { value: "svc_orders", label: "الطلبات" },
+  { value: "svc_jobs", label: "الشغلانات" },
+  { value: "svc_providers", label: "المزوّدون" },
+  { value: "svc_profiles", label: "المستخدمون" },
+  { value: "svc_categories", label: "الأقسام" },
+  { value: "svc_services", label: "الخدمات" },
+  { value: "svc_category_fields", label: "حقول الأقسام" },
+  { value: "svc_service_requirements", label: "متطلبات الخدمة" },
+  { value: "svc_service_areas", label: "نطاق الخدمة" },
+  { value: "svc_specializations", label: "التخصصات" },
+  { value: "svc_provider_docs", label: "مستندات المزوّدين" },
+  { value: "svc_disputes", label: "النزاعات" },
+  { value: "svc_settings", label: "الإعدادات" },
+  { value: "svc_notifications", label: "الإشعارات" },
 ];
 
 const META_AR = {
@@ -91,17 +91,10 @@ export default {
     let total = 0;
     let offset = 0;
 
-    function matchesEntity(r) {
-      const pick = ENTITIES.find((o) => o.value === entitySel.value);
-      if (!pick) return true;
-      const e = String(r.entity || "").toLowerCase();
-      return e === pick.value || (pick.also || []).some((a) => e === a);
-    }
-
     function filteredRows() {
       const q = searchEl.value.trim().toLowerCase();
       const t = typeSel.value;
-      let out = rows.filter(matchesEntity);
+      let out = rows.slice();
       if (q) out = out.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
       if (t) {
         out = out.filter((r) => {
@@ -159,7 +152,10 @@ export default {
           h("td", { class: "small muted" }, date(r.created_at || r.meta?.at, { withTime: true })),
           h("td", {}, r.actor_name || (r.actor ? String(r.actor).slice(0, 8) : "النظام")),
           h("td", {}, h("b", {}, op)),
-          h("td", { class: "small muted" }, entityLabel(r.entity)),
+          h("td", { class: "small muted" }, entityLabel(r.entity),
+            r.entity_raw && r.entity_raw !== r.entity
+              ? h("div", { class: "small muted", dir: "ltr", style: { opacity: ".75" } }, r.entity_raw)
+              : null),
           h("td", { class: "small muted", dir: "ltr" }, r.entity_id ? String(r.entity_id).slice(0, 8) : "—"),
           h("td", { class: "small muted" }, changed ? `${num(changed)} حقل` : "—"),
           h("td", {}, h("button", { class: "btn btn--ghost btn--sm", onclick: () => showDetail(r) }, "تفاصيل")));
@@ -244,7 +240,7 @@ export default {
       rowsBox.replaceChildren(h("div", { class: "skel skel--row", style: { height: "120px" } }));
       try {
         const payload = await rpc(RPCS.auditList, {
-          p_entity: null,
+          p_entity: entitySel.value || null,
           p_entity_id: null,
           p_from: isoDay(fromEl.value),
           p_to: isoDay(toEl.value, true),
@@ -261,7 +257,7 @@ export default {
       render();
     }
 
-    entitySel.addEventListener("change", render);
+    entitySel.addEventListener("change", () => load(0));
     fromEl.addEventListener("change", () => load(0));
     toEl.addEventListener("change", () => load(0));
     typeSel.addEventListener("change", render);

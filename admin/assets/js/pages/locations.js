@@ -1,11 +1,20 @@
 /* الأماكن: محافظات ← مراكز/مدن ← قرى وعزب */
 import { RPCS } from "../config.js";
 import { rpc, select } from "../lib/api.js";
-import { h, emptyState, toast, modal, field, input, selectEl, clear, icon, errorState } from "../lib/ui.js";
+import { h, emptyState, toast, modal, field, input, selectEl, clear, icon, errorState, confirmDialog } from "../lib/ui.js";
 import { num } from "../lib/format.js";
 import { kpiCard } from "../lib/parts.js";
 
 const KIND_LABEL = { markaz: "مركز", city: "مدينة", neighborhood: "حي", village: "قرية", ezba: "عزبة" };
+
+/* الباك اند مش بيولّد slug تلقائيًا، وهو إلزامي — فبنولّده هنا من الاسم */
+function slugFor(name) {
+  const base = String(name || "").trim().toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}-]/gu, "")
+    .slice(0, 40) || "place";
+  return `${base}-${Date.now().toString(36).slice(-4)}`;
+}
 
 export default {
   title: "الأماكن",
@@ -118,12 +127,14 @@ export default {
           h("div", {}, h("h3", {}, area ? area.name_ar : "اختار مركز"),
             h("p", { class: "small muted" }, `${num(list.length)} قرية/عزبة`)),
           h("div", { style: { marginInlineStart: "auto" }, class: "row" },
-            h("button", { class: "btn btn--primary btn--sm", onclick: () => editPlace("village", null) }, "+ قرية"))),
+            h("button", { class: "btn btn--primary btn--sm", onclick: () => editPlace("village", null), "aria-label": "إضافة قرية جديدة" }, "+ قرية"))),
         list.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
-              h("thead", {}, h("tr", {}, h("th", {}, "الاسم"), h("th", {}, "الإحداثيات"), h("th", {}, "المزوّدون"), h("th", {}, "الحالة"), h("th", {}, ""))),
+              h("thead", {}, h("tr", {}, h("th", {}, "الاسم"), h("th", {}, "الإحداثيات"), h("th", {}, "المزوّدون"), h("th", {}, "الحالة"), h("th", {}, "إجراءات"))),
               h("tbody", {}, ...list.map((v) => h("tr", {},
-                h("td", {}, h("b", {}, v.name_ar)),
+                h("td", {}, h("b", {}, v.name_ar),
+                  v.is_test ? h("span", { class: "tag", style: { marginInlineStart: "6px" } }, "اختباري") : null,
+                  v.is_active === false ? h("span", { class: "tag", style: { marginInlineStart: "6px" } }, "معطّل") : null),
                 h("td", { class: "small muted" }, v.lat && v.lng ? `${Number(v.lat).toFixed(3)}, ${Number(v.lng).toFixed(3)}` : "—"),
                 h("td", {}, (() => {
                   const n = data.coverage[v.id]?.size || 0;
@@ -132,13 +143,48 @@ export default {
                     : h("span", { class: "pill pill--amber" }, "مفيش مزوّد");
                 })()),
                 h("td", {}, v.is_open ? h("span", { class: "pill pill--green" }, "متاحة") : h("span", { class: "pill pill--amber" }, "قريبًا")),
-                h("td", {}, h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("village", v) }, "تعديل")))))))
+                h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
+                  h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("village", v) }, "تعديل"),
+                  h("button", {
+                    class: v.is_active === false ? "btn btn--soft btn--sm" : "btn btn--danger btn--sm",
+                    "aria-label": `${v.is_active === false ? "تفعيل" : "تعطيل"} ${v.name_ar}`,
+                    onclick: () => toggleActive(v),
+                  }, v.is_active === false ? "تفعيل" : "تعطيل"))))))))
           : h("div", { class: "card__body" }, emptyState({ icon: "pin", title: "مفيش قرى", text: "ضيف أول قرية في المركز ده." }))));
+    }
+
+    /* تعطيل/تفعيل مكان تجريبي أو حقيقي — بيمشي بنفس دالة الحفظ */
+    async function toggleActive(v) {
+      const next = v.is_active === false;
+      const ok = await confirmDialog({
+        title: next ? "تفعيل المكان" : "تعطيل المكان",
+        message: next ? `«${v.name_ar}» هيرجع يظهر للناس.` : `«${v.name_ar}» هيختفي من التطبيق ومش هيتقبل عليه طلبات.`, 
+        confirmText: next ? "تفعيل" : "تعطيل",
+        danger: !next,
+      });
+      if (!ok) return;
+      try {
+        await rpc(RPCS.placeSave, { p: {
+          level: "village",
+          id: v.id,
+          name_ar: v.name_ar,
+          slug: v.slug || slugFor(v.name_ar),
+          area_id: curArea()?.id || v.area_id || null,
+          governorate_id: curGov()?.id || null,
+          lat: v.lat ?? null,
+          lng: v.lng ?? null,
+          is_open: !!v.is_open,
+          is_active: next,
+        }});
+        toast(next ? "المكان اتفعّل" : "المكان اتعطّل", "ok");
+        reload();
+      } catch (e) { toast(e.message, "error", 6000); }
     }
 
     function editPlace(level, row) {
       const name = input({ value: row?.name_ar || "", placeholder: "اسم المكان" });
       const isOpen = h("input", { type: "checkbox", checked: row ? row.is_open : true });
+      const isTest = h("input", { type: "checkbox", checked: row ? !!row.is_test : false });
       const lat = input({ value: row?.lat ?? "", placeholder: "30.5", dir: "ltr" });
       const lng = input({ value: row?.lng ?? "", placeholder: "31.7", dir: "ltr" });
       const kindSel = selectEl([
@@ -155,7 +201,8 @@ export default {
           level === "area" ? field("النوع", kindSel) : null,
           level === "village" ? field("خط العرض", lat, "اختياري — للخريطة والمسافات.") : null,
           level === "village" ? field("خط الطول", lng) : null,
-          h("label", { class: "row" }, isOpen, "متاحة للناس دلوقتي")),
+          h("label", { class: "row" }, isOpen, "متاحة للناس دلوقتي"),
+          row ? null : h("label", { class: "row", style: { marginTop: "6px" } }, isTest, "مكان اختباري (is_test) — ميتحسبش في الأرقام")),
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
@@ -164,10 +211,13 @@ export default {
                 level,
                 ...(row?.id ? { id: row.id } : {}),
                 name_ar: name.value.trim(),
-                ...(level === "area" ? { kind: kindSel.value, parent_id: parent } : {}),
-                ...(level === "village" ? { parent_id: parent, lat: lat.value ? Number(lat.value) : null, lng: lng.value ? Number(lng.value) : null } : {}),
+                slug: row?.slug || slugFor(name.value),
+                ...(level === "governorate" ? {} : {}),
+                ...(level === "area" ? { kind: kindSel.value, governorate_id: parent } : {}),
+                ...(level === "village" ? { area_id: parent, governorate_id: curGov()?.id || null, lat: lat.value ? Number(lat.value) : null, lng: lng.value ? Number(lng.value) : null } : {}),
                 is_open: isOpen.checked,
-                is_active: true,
+                is_active: row ? row.is_active !== false : true,
+                ...(row ? {} : { is_test: isTest.checked }),
               }});
               toast("تم الحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
@@ -180,12 +230,12 @@ export default {
       h("section", { class: "card card--pad" },
         h("div", { class: "row row--between", style: { marginBottom: "10px" } },
           h("h3", { style: { fontSize: "15px" } }, "المحافظات"),
-          h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("governorate", null) }, "+")),
+          h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("governorate", null), "aria-label": "إضافة محافظة" }, "+")),
         govBox),
       h("section", { class: "card card--pad" },
         h("div", { class: "row row--between", style: { marginBottom: "10px" } },
           h("h3", { style: { fontSize: "15px" } }, "المراكز والمدن"),
-          h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("area", null) }, "+")),
+          h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("area", null), "aria-label": "إضافة مركز أو مدينة" }, "+")),
         areaBox),
       villageBox
     ));

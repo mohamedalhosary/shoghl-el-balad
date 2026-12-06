@@ -161,5 +161,6 @@ export function actionLabel(raw) {
 export function entityLabel(raw) {
   const s = String(raw || "").trim();
   if (!s) return "—";
-  return ENTITY_AR[s] || s;
+  const bare = s.replace(/^svc_/, "");
+  return ENTITY_AR[s] || ENTITY_AR[bare] || ENTITY_AR[`svc_${s}`] || s;
 }

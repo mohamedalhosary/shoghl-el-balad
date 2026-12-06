@@ -101,6 +101,9 @@ function requestDocFor(providerId) {
     { value: "id_back", label: "بطاقة رقم قومي — ظهر" },
     { value: "selfie", label: "صورة شخصية مع البطاقة" },
     { value: "certificate", label: "شهادة/رخصة مهنة" },
+    { value: "medical_license", label: "ترخيص طبي / رخصة مزاولة" },
+    { value: "commercial_register", label: "سجل تجاري" },
+    { value: "tax_card", label: "بطاقة ضريبية" },
     { value: "address_proof", label: "إثبات سكن" },
     { value: "other", label: "مستند تاني" },
   ]);
@@ -149,10 +152,15 @@ export default {
 
     function openDetail(p) {
       const noteBox = textarea({ placeholder: "ملاحظة للمزوّد (تظهر له لو رفضت)…", rows: 3 });
+      const alertBox = h("div", {});
+      const showErr = (msg) => {
+        alertBox.replaceChildren(h("div", { class: "alert alert--error", role: "alert" }, msg));
+      };
       const specBox = h("div", { class: "card card--pad" },
         h("div", { class: "small muted" }, "بنجيب تخصصات المزوّد…"));
       loadSpecializations(p, specBox);
       const body = h("div", { class: "stack" },
+        alertBox,
         h("div", { class: "row row--between" },
           h("div", {},
             h("div", { style: { fontSize: "17px", fontWeight: 800 } }, p.display_name || "مزوّد"),
@@ -182,22 +190,26 @@ export default {
         footer: [
           h("button", {
             class: "btn btn--primary",
-            onclick: async () => {
+            onclick: async (e) => {
+              e.currentTarget.disabled = true;
               try {
                 await review(p, true, noteBox.value);
                 toast("تم اعتماد المزوّد", "ok");
                 m.close(); reload();
-              } catch (e) { toast(e.message, "error"); }
+              } catch (err) { showErr(err.message || "الاعتماد مرفوض"); }
+              finally { e.currentTarget.disabled = false; }
             },
           }, "اعتماد"),
           h("button", {
             class: "btn btn--danger",
-            onclick: async () => {
+            onclick: async (e) => {
+              e.currentTarget.disabled = true;
               try {
                 await review(p, false, noteBox.value);
                 toast("تم رفض المزوّد", "ok");
                 m.close(); reload();
-              } catch (e) { toast(e.message, "error"); }
+              } catch (err) { showErr(err.message || "الرفض مش نافع دلوقتي"); }
+              finally { e.currentTarget.disabled = false; }
             },
           }, "رفض"),
           h("button", {

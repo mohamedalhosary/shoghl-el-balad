@@ -103,10 +103,12 @@ export default {
             field("ساعات المراجعة التلقائية", f.auto_review_hours),
             field("الحد الأدنى لقيمة الطلب", f.min_order_amount),
             field("أقصى عدد طلبات في اليوم للعميل", f.max_orders_per_day, "من ١ لـ١٠٠ — بيحمي من الطلبات الوهمية."),
-            field("تليفون الدعم", f.support_phone)),
+            field("تليفون الدعم", f.support_phone, "بيظهر في شاشة المساعدة جوه التطبيق.")),
           h("div", { class: "grid grid--2" },
             field("نسبة العمولة الحالية (٪)", f.commission_rate, "النسبة اللي بتتحسب على كل شغلانة جديدة."),
             field("النسبة البديلة (٪)", f.commission_rate_after, "اختياري — بتتطبق لو حددت لها تاريخ سريان. سيبها زي الحالية لو مش محتاجها.")),
+          h("div", { class: "alert alert--warn", style: { marginTop: "4px" } },
+            "الواتساب والإيميل والعنوان لسه مش متاحين للتعديل من اللوحة: مش موجودين كأعمدة في svc_settings، والباك اند بيرفضهم بصمت. التليفون بس هو اللي بيتحفظ فعليًا."),
           h("div", { class: "row", style: { marginTop: "6px" } }, saveBtn, testBtn)),
       }),
 

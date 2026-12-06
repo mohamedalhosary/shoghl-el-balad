@@ -231,6 +231,7 @@ export const STATUS = {
   },
   post: {
     draft: { label: "مسودة", tone: "gray" },
+    pending_review: { label: "بانتظار المراجعة", tone: "amber" },
     pending: { label: "بانتظار المراجعة", tone: "amber" },
     published: { label: "منشور", tone: "green" },
     rejected: { label: "مرفوض", tone: "red" },
