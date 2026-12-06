@@ -47,11 +47,12 @@ export default {
     const box = h("div", { class: "stack" });
     const seg = h("div", { class: "seg" });
     let active = "30";
+    let custom = null;
 
     async function load() {
       box.replaceChildren(h("div", { class: "skel skel--row", style: { height: "160px" } }));
       let d;
-      try { d = await rpc(RPCS.analytics, rangeParams(active)); }
+      try { d = await rpc(RPCS.analytics, custom || rangeParams(active)); }
       catch (e) { box.replaceChildren(errorState(e, load)); toast(e.message, "error", 6000); return; }
       draw(d || {});
     }
@@ -95,11 +96,30 @@ export default {
 
     for (const r of RANGES) {
       const b = h("button", { class: r.key === active ? "is-active" : "", onclick: () => {
-        active = r.key; [...seg.children].forEach((x) => x.classList.remove("is-active")); b.classList.add("is-active"); load();
+        active = r.key; custom = null;
+        [...seg.children].forEach((x) => x.classList.remove("is-active")); b.classList.add("is-active");
+        fromEl.value = ""; toEl.value = "";
+        load();
       } }, r.label);
       seg.append(b);
     }
+
+    /* فترة مخصّصة — نفس الدالة بتقبل p_from و p_to */
+    const fromEl = h("input", { type: "date", class: "input", style: { maxWidth: "170px" } });
+    const toEl = h("input", { type: "date", class: "input", style: { maxWidth: "170px" } });
+    const applyBtn = h("button", { class: "btn btn--soft btn--sm", onclick: () => {
+      const f = fromEl.value, t = toEl.value;
+      if (!f || !t) { toast("اختار تاريخ البداية والنهاية", "error", 5000); return; }
+      const from = new Date(f + "T00:00:00"), to = new Date(t + "T23:59:59");
+      if (from > to) { toast("تاريخ البداية بعد النهاية", "error", 5000); return; }
+      custom = { p_from: from.toISOString(), p_to: to.toISOString() };
+      [...seg.children].forEach((x) => x.classList.remove("is-active"));
+      load();
+    } }, "اعرض الفترة");
+    const customBar = h("div", { class: "row", style: { gap: "8px", alignItems: "center", flexWrap: "wrap", marginBottom: "10px" } },
+      h("span", { class: "small muted" }, "فترة مخصّصة:"), fromEl, h("span", { class: "small muted" }, "→"), toEl, applyBtn);
+
     await load();
-    return h("div", { class: "stack" }, seg, box);
+    return h("div", { class: "stack" }, seg, customBar, box);
   },
 };

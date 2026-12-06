@@ -21,6 +21,16 @@ const ENTITIES = [
   { value: "svc_settings", label: "الإعدادات" },
 ];
 
+const META_AR = {
+  reason: "السبب", note: "ملاحظة", status: "الحالة", amount: "المبلغ", p_points: "النقاط",
+  village_id: "القرية", service_id: "الخدمة", category_id: "القسم", provider_id: "المزوّد",
+  order_id: "الطلب", job_id: "الشغلانة", doc_kind: "نوع المستند", is_required: "إلزامي",
+  needs_review: "محتاج مراجعة", is_active: "مفعّل", is_hidden: "مخفي", code: "الكود",
+  kind: "النوع", name: "الاسم", title: "العنوان", key: "المفتاح", enabled: "مفعّل",
+  settlement_id: "التسوية", collection_id: "التحصيل", commission_id: "العمولة",
+};
+const skipMeta = new Set(["at", "before", "after", "old", "new"]);
+
 function actionParts(a = "") {
   return { op: actionLabel(a), entity: entityLabel(String(a).split(":")[1] || "") };
 }
@@ -34,6 +44,13 @@ export default {
     const preset = new URLSearchParams(hashQuery).get("entity") || "";
 
     const entitySel = selectEl(ENTITIES.map((o) => ({ ...o, selected: o.value === preset })));
+    const typeSel = selectEl([
+      { value: "", label: "كل الإجراءات" },
+      { value: "insert", label: "إضافات" },
+      { value: "update", label: "تعديلات" },
+      { value: "delete", label: "حذف" },
+      { value: "custom", label: "إجراءات مخصّصة" },
+    ]);
     const searchEl = input({ placeholder: "ابحث في التفاصيل أو اسم الموظف…" });
     const rowsBox = h("div", { class: "stack" });
     const kpiBox = h("div", { class: "kpis" });
@@ -41,9 +58,15 @@ export default {
 
     function render() {
       const q = searchEl.value.trim().toLowerCase();
-      const filtered = q
-        ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q))
-        : rows;
+      const t = typeSel.value;
+      let filtered = q ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q)) : rows;
+      if (t) {
+        filtered = filtered.filter((r) => {
+          const a = String(r.action || "").toLowerCase();
+          if (t === "custom") return !a.startsWith("insert") && !a.startsWith("update") && !a.startsWith("delete");
+          return a.startsWith(t);
+        });
+      }
 
       kpiBox.replaceChildren(
         kpiCard({ label: "عمليات في القائمة", value: num(filtered.length), icon: "shield", tone: "blue" }),
@@ -90,6 +113,7 @@ export default {
       const before = meta.before ?? meta.old ?? null;
       const after = meta.after ?? meta.new ?? null;
       const reason = meta.reason ?? meta.note ?? null;
+      const metaKv = Object.entries(meta).filter(([k, v]) => !skipMeta.has(k) && v !== null && v !== "" && typeof v !== "object");
       modal({
         title: "تفاصيل العملية",
         body: h("div", { class: "stack" },
@@ -107,6 +131,12 @@ export default {
                 h("div", { class: "card card--pad" }, h("h4", { style: { fontSize: "13px", marginBottom: "8px" } }, "بعد"),
                   h("pre", { class: "small", style: { direction: "ltr", whiteSpace: "pre-wrap", maxHeight: "240px", overflow: "auto" } }, JSON.stringify(after, null, 1))))
             : h("div", { class: "note" }, "السجل ده مش مسجّل فيه القيم قبل وبعد ولا سبب — الباك اند لسه بيضيفهم."),
+          metaKv.length
+            ? h("div", { class: "card card--pad" }, h("h4", { style: { fontSize: "13px", marginBottom: "8px" } }, "تفاصيل العملية"),
+                ...metaKv.map(([k, v]) => h("div", { class: "kv" },
+                  h("span", {}, META_AR[k] || k),
+                  h("b", { dir: "auto" }, String(v)))))
+            : null,
           h("details", {},
             h("summary", { class: "small muted" }, "البيانات الخام"),
             h("pre", { class: "small", style: { direction: "ltr", whiteSpace: "pre-wrap", marginTop: "8px" } }, JSON.stringify(meta, null, 1)))),
@@ -126,6 +156,7 @@ export default {
     }
 
     entitySel.addEventListener("change", load);
+    typeSel.addEventListener("change", render);
     searchEl.addEventListener("input", render);
 
     const wrap = h("div", { class: "stack" },
@@ -135,6 +166,7 @@ export default {
         body: h("div", { class: "card__body" },
           h("div", { class: "grid grid--3" },
             h("div", {}, h("div", { class: "field__label" }, "الكيان"), entitySel),
+            h("div", {}, h("div", { class: "field__label" }, "نوع الإجراء"), typeSel),
             h("div", {}, h("div", { class: "field__label" }, "بحث"), searchEl))),
       }),
       rowsBox);
