@@ -236,8 +236,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
                   if (status == 'started')
                     FilledButton(
                       style: FilledButton.styleFrom(minimumSize: const Size(160, 42)),
-                      onPressed: () => _doneDialog(o['id'] as String),
-                      child: const Text('خلصت — السعر النهائي'),
+                      onPressed: () => _doneDialog(o['id'] as String, agreed: (o['agreed_price'] as num?)),
+                      child: const Text('خلصت الشغل'),
                     ),
                 ]),
               ],
@@ -732,22 +732,65 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
     await _run(() => api.submitQuote(orderId, v, note: note.text.trim().isEmpty ? null : note.text.trim()));
   }
 
-  Future<void> _doneDialog(String orderId) async {
-    final c = TextEditingController();
-    final v = await showDialog<num>(
+  Future<void> _doneDialog(String orderId, {num? agreed}) async {
+    final fin = TextEditingController(text: agreed != null ? agreed.toStringAsFixed(0) : '');
+    final coll = TextEditingController();
+    var method = 'cash';
+    const methods = {
+      'cash': 'كاش',
+      'instapay': 'إنستاباي',
+      'vodafone_cash': 'فودافون كاش',
+      'wallet': 'محفظة',
+      'bank': 'تحويل بنكي',
+    };
+    final res = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('السعر النهائي'),
-        content: TextField(controller: c, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(hintText: 'المبلغ اللي اتدفع')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(context, num.tryParse(c.text)), child: const Text('تم')),
-        ],
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          title: const Text('خلّصت الشغلانة'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                  controller: fin,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'السعر النهائي (ج)')),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: coll,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'المبلغ اللي حصّلته فعلًا (ج)',
+                      helperText: 'العمولة بتتحسب على المبلغ ده بس')),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: method,
+                decoration: const InputDecoration(labelText: 'طريقة الدفع'),
+                items: [
+                  for (final e in methods.entries)
+                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                ],
+                onChanged: (v) => setSt(() => method = v ?? 'cash'),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, {
+                      'final': num.tryParse(fin.text.trim()),
+                      'collected': num.tryParse(coll.text.trim()),
+                      'method': method,
+                    }),
+                child: const Text('تم')),
+          ],
+        ),
       ),
     );
-    if (v == null) return;
-    await _run(() => api.providerStatus(orderId, 'provider_done', finalPrice: v));
+    final v = res?['final'] as num?;
+    if (v == null || v <= 0) return;
+    final c = res?['collected'] as num?;
+    await _run(() => api.providerStatus(orderId, 'provider_done',
+        finalPrice: v, collected: (c != null && c > 0) ? c : v, method: res?['method'] as String?));
   }
 
   Future<void> _run(Future<void> Function() fn) async {

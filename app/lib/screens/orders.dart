@@ -412,8 +412,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         reason: reason.text.trim().isEmpty ? null : reason.text.trim()));
   }
 
-  Future<void> _disputeDialog() async {
-    final reason = TextEditingController();
+  String _methodLabel(dynamic m) {
+    switch ('${m ?? 'cash'}') {
+      case 'instapay': return 'إنستاباي';
+      case 'vodafone_cash': return 'فودافون كاش';
+      case 'wallet': return 'محفظة';
+      case 'bank': return 'تحويل بنكي';
+      default: return 'كاش';
+    }
+  }
+
+  Future<void> _disputeDialog({String initial = ''}) async {
+    final reason = TextEditingController(text: initial);
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -669,7 +679,47 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ]),
                   ]),
                 )),
-            if (status == 'agreed' || status == 'provider_done')
+            if (status == 'provider_done') ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.orange.withValues(alpha: 0.4))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('المزّود سجّل إنه خلّص',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 6),
+                  Text('المبلغ اللي حصّله: ${_order['collected_amount'] ?? _order['final_price'] ?? _order['agreed_price']} ج',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('طريقة الدفع: ${_methodLabel(_order['collection_method'])}',
+                      style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  const Text('راجع المبلغ. لو صح أكد، ولو مش صح اعترض والإدارة هتراجع.',
+                      style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _busy ? null : () => _run(() => api.confirmCompletion(widget.orderId)),
+                        child: const Text('المبلغ صح — أكد الإتمام'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _disputeDialog(
+                              initial:
+                                  'المبلغ المحصّل المسجّل ${_order['collected_amount'] ?? _order['final_price']} ج مش صح. '),
+                      child: const Text('اعتراض'),
+                    ),
+                  ]),
+                ]),
+              ),
+            ],
+            if (status == 'agreed')
               FilledButton(
                 onPressed: _busy ? null : () => _run(() => api.confirmCompletion(widget.orderId)),
                 child: const Text('أكد إتمام الخدمة'),
@@ -683,7 +733,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
               if (status == 'agreed' || status == 'provider_done' || status == 'completed')
                 OutlinedButton(
-                  onPressed: _busy ? null : _disputeDialog,
+                  onPressed: _busy ? null : () => _disputeDialog(),
                   child: const Text('شكوى'),
                 ),
               if (status == 'completed' && _review == null)

@@ -128,7 +128,7 @@ abstract class Api {
   Future<void> submitQuote(String orderId, num price, {String? note, int? eta});
   Future<void> counterOffer(String quoteId, num price, {String? body});
   Future<void> respondCounter(String quoteId, String action, {num? price});
-  Future<void> providerStatus(String orderId, String status, {num? finalPrice});
+  Future<void> providerStatus(String orderId, String status, {num? finalPrice, num? collected, String? method});
   Future<Map<String, dynamic>> confirmCompletion(String orderId);
   Future<void> sendMessage(String orderId, String body);
   Future<void> submitReview(String orderId, int stars, {List<String> tags, String? comment});
@@ -358,11 +358,14 @@ class MockApi implements Api {
   }
 
   @override
-  Future<void> providerStatus(String orderId, String status, {num? finalPrice}) async {
+  Future<void> providerStatus(String orderId, String status,
+      {num? finalPrice, num? collected, String? method}) async {
     final o = _orders.firstWhere((e) => e['id'] == orderId);
     if (status == 'provider_done' && finalPrice == null) throw ApiException('اكتب السعر النهائي');
     o['status'] = status;
     if (finalPrice != null) o['final'] = finalPrice;
+    if (collected != null) o['collected_amount'] = collected;
+    if (method != null) o['collection_method'] = method;
   }
 
   @override
@@ -754,8 +757,15 @@ class SupabaseApi implements Api {
   }
 
   @override
-  Future<void> providerStatus(String orderId, String status, {num? finalPrice}) async {
-    await _c.rpc('svc_provider_status', params: {'p_order': orderId, 'p_status': status, 'p_final': finalPrice});
+  Future<void> providerStatus(String orderId, String status,
+      {num? finalPrice, num? collected, String? method}) async {
+    await _c.rpc('svc_provider_status', params: {
+      'p_order': orderId,
+      'p_status': status,
+      'p_final': finalPrice,
+      'p_collected': collected,
+      'p_method': method,
+    });
   }
 
   @override
