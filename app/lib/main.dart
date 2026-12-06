@@ -14,6 +14,7 @@ import 'screens/role_select.dart';
 import 'screens/pages.dart';
 import 'screens/phone_gate.dart';
 import 'screens/splash.dart';
+import 'screens/services_designs.dart';
 import 'role.dart';
 import 'app_mode.dart';
 
@@ -99,7 +100,7 @@ class ShoghlApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: const SplashGate(child: RootGate()),
+      home: const _DesignHost(),
     );
   }
 }
@@ -195,5 +196,17 @@ class _RootGateState extends State<RootGate> {
         return role == RoleState.provider ? const ProviderHomeScreen() : const HomeScreen();
       },
     );
+  }
+}
+
+
+/// فرع التصميمات بس: لو الرابط فيه ?d=A/B/C بيفتح تصميم «كل الخدمات» مباشرة.
+class _DesignHost extends StatelessWidget {
+  const _DesignHost();
+  @override
+  Widget build(BuildContext context) {
+    final v = kIsWeb ? Uri.base.queryParameters['d'] : null;
+    if (v != null && v.isNotEmpty) return ServicesDesignPage(variant: v.toUpperCase());
+    return const SplashGate(child: RootGate());
   }
 }
