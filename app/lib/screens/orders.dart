@@ -731,20 +731,36 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               _contractCard(),
             ],
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => ChatSheet(
-                      orderId: widget.orderId,
-                      title: 'محادثة الطلب ${widget.orderCode ?? o['code'] ?? ''}'),
+            // المحادثة بتتفتح بعد ما الطلب يتعيّن لمزوّد — مفيش تواصل قبل القبول.
+            if (_provider != null)
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => ChatSheet(
+                        orderId: widget.orderId,
+                        title: 'محادثة الطلب ${widget.orderCode ?? o['code'] ?? ''}'),
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                  label: const Text('المحادثة والتفاوض'),
                 ),
-                icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                label: const Text('المحادثة والتفاوض'),
+              )
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF4F6EF),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Text(
+                  'المحادثة بتتفتح بعد ما تختار مزوّد ويتثبت السعر — عشان الكلام يبقى على شغلانة حقيقية.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6),
+                ),
               ),
-            ),
             if (_events.isNotEmpty) ...[
               const SizedBox(height: 18),
               const Text('مراحل الشغل', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

@@ -91,10 +91,14 @@ class _ChatSheetState extends State<ChatSheet> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    // ارتفاع الشيت لازم ياخد باله من الكيبورد ومن شريط التنقل السفلي،
+    // وإلا صف الإدخال بيتقطع تحته.
+    final bottomInset = media.viewInsets.bottom + media.viewPadding.bottom;
+    final maxH = (media.size.height - media.padding.top - 40).clamp(320.0, media.size.height);
     return Padding(
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: SizedBox(
-        height: media.size.height * 0.72,
+        height: (media.size.height * 0.72).clamp(320.0, maxH),
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -157,26 +161,47 @@ class _ChatSheetState extends State<ChatSheet> {
                           ),
           ),
           const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _send(),
-                  decoration: const InputDecoration(hintText: 'اكتب رسالة...'),
-                ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      minLines: 1,
+                      maxLines: 4,
+                      style: const TextStyle(fontSize: 14),
+                      decoration: const InputDecoration(
+                        hintText: 'اكتب رسالة...',
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(22)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: IconButton.filled(
+                      tooltip: 'إرسال',
+                      onPressed: _sending ? null : _send,
+                      icon: _sending
+                          ? const SizedBox(
+                              width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.send, size: 20),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: _sending ? null : _send,
-                icon: _sending
-                    ? const SizedBox(
-                        width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send),
-              ),
-            ]),
+            ),
           ),
         ]),
       ),
