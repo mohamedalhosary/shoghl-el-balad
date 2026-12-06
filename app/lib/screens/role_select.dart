@@ -57,8 +57,6 @@ class RoleSelectScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 24),
-            const Text('تقدر تبدّل بينهم في أي وقت من «حسابي».',
-                textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 12)),
           ],
         ),
       ),

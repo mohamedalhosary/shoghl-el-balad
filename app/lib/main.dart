@@ -115,7 +115,6 @@ class RootGate extends StatefulWidget {
 
 class _RootGateState extends State<RootGate> {
   bool _loading = true;
-  bool _askRole = false;
   bool _onboarded = false;
   bool _intentPicked = false;
   bool _needPhone = false;
@@ -166,8 +165,7 @@ class _RootGateState extends State<RootGate> {
         // svc_me بيرجّع {profile: {...}} — الرقم جوه profile مش في الجذر.
         final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ??
             const <String, dynamic>{};
-        // لو الحساب عنده الدورين، نسأله يبدأ بأنهي تجربة.
-        _askRole = RoleState.hasProviderProfile;
+        // الدور واحد وثابت للحساب — مفيش سؤال تبديل بعد الدخول.
         final phone = (prof['phone'] ?? me['phone'] ?? '').toString().trim();
         _needPhone = phone.isEmpty;
         if (!_needPhone) break;
@@ -216,11 +214,6 @@ class _RootGateState extends State<RootGate> {
     return ValueListenableBuilder<String>(
       valueListenable: RoleState.role,
       builder: (context, role, _) {
-        if (_askRole) {
-          return RoleSelectScreen(
-            onPicked: () => setState(() => _askRole = false),
-          );
-        }
         return role == RoleState.provider ? const ProviderHomeScreen() : const HomeScreen();
       },
     );

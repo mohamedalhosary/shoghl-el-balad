@@ -171,11 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]),
             ),
             const SizedBox(height: 16),
-            if (RoleState.hasProviderProfile)
-              _tile(Icons.swap_horiz, 'تحويل لوضع المزوّد',
-                  sub: 'استقبل طلبات وابعت أسعارك من نفس الحساب',
-                  onTap: () => RoleState.switchTo(RoleState.provider))
-            else
+            if (!RoleState.hasProviderProfile)
               _tile(Icons.handyman_outlined, 'أنا مزوّد خدمة',
                   sub: 'افتح ملف مزوّد وابدأ تستقبل طلبات',
                   onTap: () async {

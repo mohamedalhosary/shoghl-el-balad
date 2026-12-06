@@ -545,13 +545,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
             ]),
           ),
           const SizedBox(height: 14),
-          if (RoleState.hasProviderProfile)
-            OutlinedButton.icon(
-              onPressed: () => RoleState.switchTo(RoleState.client),
-              icon: const Icon(Icons.swap_horiz, size: 18),
-              label: const Text('تحويل لوضع العميل'),
-            ),
-          const SizedBox(height: 10),
+
           OutlinedButton.icon(
             onPressed: () async {
               await api.signOut();
