@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
 import '../theme.dart';
 
@@ -7,12 +8,14 @@ class CreateOrderScreen extends StatefulWidget {
   final String providerName;
   final String serviceId;
   final String serviceName;
+  final String? categoryId;
   const CreateOrderScreen({
     super.key,
     required this.providerId,
     required this.providerName,
     required this.serviceId,
     required this.serviceName,
+    this.categoryId,
   });
   @override
   State<CreateOrderScreen> createState() => _CreateOrderScreenState();
@@ -22,24 +25,130 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
   final _desc = TextEditingController();
   final _addr = TextEditingController();
   final _est = TextEditingController();
+  final Map<String, TextEditingController> _answers = {};
+  final List<XFile> _photos = [];
+  final _picker = ImagePicker();
+  List<Map<String, dynamic>> _fields = [];
+  DateTime? _when;
   bool _busy = false;
   String? _error;
   bool _info = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadFields();
+  }
+
+  /// أسئلة الخدمة الديناميكية من الكتالوج الكامل
+  Future<void> _loadFields() async {
+    try {
+      final cats = await api.catalogFull();
+      final fields = <Map<String, dynamic>>[];
+      for (final c in cats) {
+        final svcs = (c['services'] as List?) ?? const [];
+        final hasService = svcs.any((s) => (s as Map)['id'] == widget.serviceId);
+        if (!hasService && (widget.categoryId == null || c['id'] != widget.categoryId)) continue;
+        final cf = (c['fields'] as List?) ?? const [];
+        for (final f in cf) {
+          final m = (f as Map).cast<String, dynamic>();
+          if ((m['is_active'] ?? true) == false) continue;
+          final sid = m['service_id'];
+          if (sid != null && sid != widget.serviceId) continue;
+          fields.add(m);
+        }
+      }
+      fields.sort((a, b) => ((a['sort'] ?? 0) as num).compareTo((b['sort'] ?? 0) as num));
+      if (!mounted) return;
+      setState(() {
+        _fields = fields;
+        for (final f in fields) {
+          _answers.putIfAbsent((f['code'] ?? '') as String, () => TextEditingController());
+        }
+      });
+    } catch (_) {
+      // الأسئلة اختيارية — لو فشلت القراءة نكمل بالوصف بس
+    }
+  }
+
+  Future<void> _pickPhotos() async {
+    try {
+      final picked = await _picker.pickMultiImage(imageQuality: 70, maxWidth: 1600);
+      if (picked.isEmpty) return;
+      setState(() {
+        for (final p in picked) {
+          if (_photos.length >= 6) break;
+          _photos.add(p);
+        }
+      });
+    } catch (e) {
+      setState(() { _error = 'مش قادر أفتح الصور. جرّب تاني.'; _info = true; });
+    }
+  }
+
+  Future<void> _pickWhen() async {
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 60)),
+      helpText: 'يوم الخدمة',
+      cancelText: 'إلغاء',
+      confirmText: 'تمام',
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 10, minute: 0));
+    if (time == null) return;
+    setState(() => _when = DateTime(date.year, date.month, date.day, time.hour, time.minute));
+  }
+
   Future<void> _submit() async {
+    if (_desc.text.trim().isEmpty) {
+      setState(() { _error = 'اكتب تفاصيل الشغل الأول.'; _info = true; });
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       final o = await api.createOrder(
         serviceId: widget.serviceId,
-        description: _desc.text,
-        address: _addr.text,
-        estimate: num.tryParse(_est.text),
+        description: _desc.text.trim(),
+        address: _addr.text.trim().isEmpty ? null : _addr.text.trim(),
+        estimate: num.tryParse(_est.text.trim()),
         targets: [widget.providerId],
         mode: 'direct',
+        scheduledAt: _when,
       );
+      final orderId = o['id'] as String;
+
+      // الصور: نرفعها بعد إنشاء الطلب ونسجلها
+      for (final f in _photos) {
+        try {
+          final bytes = await f.readAsBytes();
+          final ext = (f.name.split('.').last).toLowerCase();
+          final path = await api.uploadOrderPhoto(orderId, ext.isEmpty ? 'jpg' : ext, bytes);
+          await api.addOrderMedia(orderId, path, mime: 'image/jpeg', bytes: bytes.length);
+        } catch (_) {
+          // صورة فشلت مش توقف الطلب
+        }
+      }
+
+      // إجابات الأسئلة الديناميكية
+      final answers = <String, dynamic>{};
+      for (final f in _fields) {
+        final code = (f['code'] ?? '') as String;
+        final v = _answers[code]?.text.trim() ?? '';
+        if (v.isNotEmpty) answers[code] = (f['field_type'] == 'number') ? num.tryParse(v) ?? v : v;
+      }
+      if (answers.isNotEmpty) {
+        try {
+          await api.setOrderAnswers(orderId, answers);
+        } catch (_) {}
+      }
+
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: o['id'] as String, orderCode: o['code'] as String?)),
+        MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: orderId, orderCode: o['code'] as String?)),
       );
     } catch (e) {
       final msg = friendlyError(e);
@@ -62,10 +171,12 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             child: Row(children: [
               const Icon(Icons.engineering, color: AppColors.navy),
               const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.providerName, style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(widget.serviceName, style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-              ]),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.providerName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(widget.serviceName, style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                ]),
+              ),
             ]),
           ),
           const SizedBox(height: 16),
@@ -76,6 +187,60 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           const Text('العنوان', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           TextField(controller: _addr, decoration: const InputDecoration(hintText: 'الشارع / علامة مميزة')),
+          const SizedBox(height: 14),
+          const Text('الميعاد', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: _pickWhen,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3E7DC))),
+              child: Row(children: [
+                const Icon(Icons.event_outlined, color: AppColors.navy, size: 20),
+                const SizedBox(width: 10),
+                Expanded(child: Text(_when == null ? 'في أقرب وقت' : _fmtWhen(_when!))),
+                if (_when != null)
+                  TextButton(onPressed: () => setState(() => _when = null), child: const Text('امسح')),
+              ]),
+            ),
+          ),
+          if (_fields.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            const Text('تفاصيل الخدمة', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            ..._fields.map(_fieldInput),
+          ],
+          const SizedBox(height: 14),
+          const Text('صور (اختياري — لحد 6)', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            ..._photos.asMap().entries.map((e) => Container(
+                  width: 74, height: 74,
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE3E7DC))),
+                  child: Stack(children: [
+                    Center(child: Text('صورة ${e.key + 1}', style: const TextStyle(fontSize: 11, color: AppColors.gray))),
+                    Positioned(
+                      top: 0, left: 0,
+                      child: IconButton(
+                        iconSize: 16,
+                        onPressed: () => setState(() => _photos.removeAt(e.key)),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                  ]),
+                )),
+            if (_photos.length < 6)
+              InkWell(
+                onTap: _pickPhotos,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 74, height: 74,
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE3E7DC))),
+                  child: const Icon(Icons.add_a_photo_outlined, color: AppColors.navy),
+                ),
+              ),
+          ]),
           const SizedBox(height: 14),
           const Text('المبلغ المتوقع (اختياري)', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
@@ -110,6 +275,41 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           const SizedBox(height: 10),
           const Text('الدفع بيتم مباشرة للمزوّد — التطبيق بيصدر إيصال رقمي بعد الإتمام',
               textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  String _fmtWhen(DateTime d) {
+    final h = d.hour > 12 ? d.hour - 12 : (d.hour == 0 ? 12 : d.hour);
+    final ampm = d.hour >= 12 ? 'م' : 'ص';
+    return '${d.day}/${d.month}/${d.year} — $h:${d.minute.toString().padLeft(2, '0')} $ampm';
+  }
+
+  Widget _fieldInput(Map<String, dynamic> f) {
+    final code = (f['code'] ?? '') as String;
+    final label = (f['label_ar'] ?? code) as String;
+    final required = (f['is_required'] ?? false) == true;
+    final type = (f['field_type'] ?? 'text') as String;
+    final ctrl = _answers[code] ??= TextEditingController();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$label${required ? ' *' : ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          const SizedBox(height: 6),
+          if (type == 'number')
+            TextField(controller: ctrl, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'رقم'))
+          else if (type == 'select' || type == 'choice')
+            TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'اكتب الاختيار'))
+          else
+            TextField(controller: ctrl, decoration: const InputDecoration(hintText: label)),
+          if (f['help_ar'] != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('${f['help_ar']}', style: const TextStyle(color: AppColors.gray, fontSize: 11)),
+            ),
         ],
       ),
     );

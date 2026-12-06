@@ -263,6 +263,7 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                             providerId: widget.providerId,
                             providerName: p['name'] as String,
                             serviceId: services.first['id'] as String,
+                            categoryId: p['category_id'] as String?,
                             serviceName: services.first['name'] as String? ?? (p['service'] as String? ?? ''),
                           ),
                         )),

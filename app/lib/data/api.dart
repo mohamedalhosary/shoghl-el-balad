@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 /// إعدادات المشروع — بتتقرأ من --dart-define وقت البناء
@@ -96,6 +97,8 @@ abstract class Api {
   Future<List<Map<String, dynamic>>> myOrders({String role});
   Future<Map<String, dynamic>> orderDetail(String orderId);
   Future<List<Map<String, dynamic>>> catalogFull();
+  Future<String> uploadOrderPhoto(String orderId, String ext, List<int> bytes);
+  Future<void> setOrderAnswers(String orderId, Map<String, dynamic> answers);
   Future<List<Map<String, dynamic>>> orderMedia(String orderId);
   Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes});
   Future<List<Map<String, dynamic>>> localFeed({String? kind});
@@ -434,6 +437,13 @@ class MockApi implements Api {
   Future<List<Map<String, dynamic>>> catalogFull() async => categories;
 
   @override
+  Future<String> uploadOrderPhoto(String orderId, String ext, List<int> bytes) async =>
+      'mock/$orderId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+  @override
+  Future<void> setOrderAnswers(String orderId, Map<String, dynamic> answers) async {}
+
+  @override
   Future<List<Map<String, dynamic>>> orderMedia(String orderId) async => const [];
 
   @override
@@ -676,9 +686,42 @@ class SupabaseApi implements Api {
   @override
   Future<List<Map<String, dynamic>>> catalogFull() async {
     final raw = await _c.rpc('svc_catalog_full', params: {'p_include_inactive': false});
-    if (raw is List) return _list(raw);
-    if (raw is Map && raw['categories'] is List) return _list(raw['categories']);
-    return const [];
+    final cats = raw is Map && raw['categories'] is List
+        ? _list(raw['categories'])
+        : (raw is List ? _list(raw) : <Map<String, dynamic>>[]);
+    return cats.map((c) {
+      final svcs = ((c['services'] as List?) ?? const [])
+          .map((e) => (e as Map).cast<String, dynamic>())
+          .map((x) => {...x, 'name': x['name_ar'] ?? x['name'] ?? ''})
+          .toList();
+      final fields = ((c['fields'] as List?) ?? const [])
+          .map((e) => (e as Map).cast<String, dynamic>())
+          .toList();
+      return {
+        ...c,
+        'name': c['name_ar'] ?? c['name'] ?? '',
+        'services': svcs,
+        'fields': fields,
+      };
+    }).toList();
+  }
+
+  @override
+  Future<String> uploadOrderPhoto(String orderId, String ext, List<int> bytes) async {
+    final uid = _c.auth.currentUser?.id;
+    if (uid == null) throw ApiException('لازم تسجل دخول الأول.');
+    final path = '$uid/$orderId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    await _c.storage.from('svc-order-photos').uploadBinary(
+          path,
+          Uint8List.fromList(bytes),
+          fileOptions: const sb.FileOptions(contentType: 'image/jpeg'),
+        );
+    return path;
+  }
+
+  @override
+  Future<void> setOrderAnswers(String orderId, Map<String, dynamic> answers) async {
+    await _c.rpc('svc_order_set_answers', params: {'p_order': orderId, 'p_answers': answers});
   }
 
   @override
