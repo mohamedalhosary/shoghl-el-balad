@@ -1,0 +1,251 @@
+/* =========================================================
+   إعدادات الاتصال والعقد مع الباك اند — شغل البلد
+   مبنية على «عقد البيانات» نسخة 1 (2026-12-06).
+   كل الكتابة بتحصل عن طريق دوال RPC، والجداول للقراءة بس.
+   ========================================================= */
+
+export const CONFIG = {
+  SUPABASE_URL: "https://inunyrqprjwhgwzrvquw.supabase.co",
+  SUPABASE_KEY: "sb_publishable_v_rKakc8M1IKZiwMZT7rHg_9RmxCkRR",
+  APP_NAME: "شغل البلد",
+  CURRENCY: "ج.م",
+  PAGE_SIZE: 20,
+  SESSION_KEY: "shoghl_admin_session_v1",
+};
+
+export const TABLES = {
+  profiles: "svc_profiles",
+  admins: "svc_admins",
+  providers: "svc_providers",
+  publicProviders: "svc_public_providers",
+  providerServices: "svc_provider_services",
+  providerAreas: "svc_provider_areas",
+  providerHours: "svc_provider_hours",
+  providerDocs: "svc_provider_docs",
+  providerTimeoff: "svc_provider_timeoff",
+  categories: "svc_categories",
+  services: "svc_services",
+  governorates: "svc_governorates",
+  areas: "svc_areas",
+  villages: "svc_villages",
+  orders: "svc_orders",
+  orderTargets: "svc_order_targets",
+  quotes: "svc_quotes",
+  quoteEvents: "svc_quote_events",
+  receipts: "svc_receipts",
+  reviews: "svc_reviews",
+  publicReviews: "svc_public_reviews",
+  disputes: "svc_disputes",
+  messages: "svc_messages",
+  notifications: "svc_notifications",
+  referrals: "svc_referrals",
+  settings: "svc_settings",
+  audit: "svc_audit",
+  discipline: "svc_discipline_events",
+  fairPrices: "svc_fair_prices",
+  offers: "svc_offers",
+};
+
+export const RPCS = {
+  // عام
+  me: "svc_me",
+  catalog: "svc_catalog",
+  catalogFull: "svc_catalog_full",
+  places: "svc_places",
+  settings: "svc_setting",
+
+  // لوحة التحكم
+  dashboard: "svc_admin_dashboard",
+  overview: "svc_admin_dashboard",
+
+  // مستخدمون وأدوار
+  users: "svc_admin_users",
+  userSet: "svc_admin_user_set",
+  userUpdate: "svc_admin_user_update",
+  userRolesSet: "svc_admin_user_roles_set",
+  rolesList: "svc_admin_roles_list",
+  audit: "svc_admin_audit",
+
+  // مزوّدون
+  providers: "svc_admin_providers",
+  providerDetail: "svc_provider_detail",
+  providerReview: "svc_admin_provider_review",
+  docReview: "svc_admin_doc_review",
+  docRequest: "svc_admin_doc_request",
+  providerPoints: "svc_admin_points",
+
+  // طلبات وشغلانات
+  orders: "svc_admin_orders",
+  orderDetail: "svc_order_detail",
+  jobs: "svc_admin_jobs",
+  jobDetail: "svc_job_detail",
+
+  // كتالوج
+  categories: "svc_admin_categories",
+  categorySave: "svc_admin_category_save",
+  serviceSave: "svc_admin_service_save",
+  fieldSave: "svc_admin_field_save",
+  fieldDelete: "svc_admin_field_delete",
+  serviceAreas: "svc_admin_service_areas",
+  serviceAreaSet: "svc_admin_service_area_set",
+  serviceRequirements: "svc_admin_service_requirements",
+  serviceRequirementSave: "svc_admin_service_requirement_save",
+  specializations: "svc_admin_specializations",
+  specializationSave: "svc_admin_specialization_save",
+  providerSpecializations: "svc_admin_provider_specializations",
+  providerSpecializationsGet: "svc_admin_provider_specializations_get",
+
+  // أماكن
+  adminPlaces: "svc_admin_places",
+  placeSave: "svc_admin_place_save",
+
+  // مالية
+  financeSummary: "svc_admin_finance_summary",
+  commissions: "svc_admin_commissions",
+  collections: "svc_admin_collections",
+  collectionReview: "svc_admin_collection_review",
+  collectionRecord: "svc_admin_collection_record",
+  collectionReverse: "svc_admin_collection_reverse",
+  commissionStatus: "svc_admin_commission_status",
+  commissionDue: "svc_admin_commission_due",
+  commissionSettle: "svc_admin_commission_settle",
+  commissionSettlements: "svc_admin_commission_settlements",
+  commissionSettleReverse: "svc_admin_commission_settlement_reverse",
+  payouts: "svc_admin_payouts",
+  payoutCreate: "svc_admin_payout_create",
+  payoutSet: "svc_admin_payout_set",
+  refunds: "svc_admin_refunds",
+  refundDecide: "svc_admin_refund_decide",
+  disputes: "svc_admin_disputes",
+  disputeResolve: "svc_admin_dispute_resolve",
+  commissionSet: "svc_admin_commission_set",
+
+  // مجتمع ومراجعة
+  localPosts: "svc_admin_local_posts",
+  localPostSave: "svc_admin_local_post_save",
+  localPostStatus: "svc_admin_local_post_set_status",
+  jobListings: "svc_admin_job_listings",
+  jobListingSave: "svc_admin_job_listing_save",
+  jobListingStatus: "svc_admin_job_listing_set_status",
+  reportsList: "svc_admin_reports_list",
+  reportResolve: "svc_admin_report_resolve",
+  reportEscalate: "svc_admin_report_escalate",
+  reportReply: "svc_admin_report_reply",
+  reviewModerate: "svc_admin_review_moderate",
+  reports: "svc_admin_reports",
+
+  // إشعارات وCMS
+  notify: "svc_admin_notify",
+  templates: "svc_admin_templates",
+  templateSave: "svc_admin_template_save",
+  notifyTemplate: "svc_admin_notify_template",
+  cmsPages: "svc_admin_cms_pages",
+  cmsPageSave: "svc_admin_cms_page_save",
+  banners: "svc_admin_banners",
+  bannerSave: "svc_admin_banner_save",
+  faqs: "svc_admin_faqs",
+  faqSave: "svc_admin_faq_save",
+  featureFlags: "svc_admin_feature_flags",
+  featureFlagSet: "svc_admin_feature_flag_set",
+
+  // إعدادات
+  settingsGet: "svc_admin_settings_get",
+  settingsSet: "svc_admin_settings_set",
+  settingsPatch: "svc_admin_settings_patch",
+  testMode: "svc_admin_set_test_mode",
+};
+
+/* حالات حقيقية في قاعدة البيانات، مع fallback للنص الخام */
+export const STATUS = {
+  order: {
+    sent: { label: "اتبعت للمزوّدين", tone: "blue" },
+    quoted: { label: "وصلته عروض", tone: "blue" },
+    open: { label: "مفتوح", tone: "blue" },
+    agreed: { label: "اتفق على السعر", tone: "purple" },
+    in_progress: { label: "جاري التنفيذ", tone: "amber" },
+    provider_done: { label: "المزوّد خلّص", tone: "amber" },
+    completed: { label: "مكتمل", tone: "green" },
+    confirmed: { label: "متأكد", tone: "green" },
+    cancelled: { label: "ملغي", tone: "gray" },
+    expired: { label: "انتهى", tone: "gray" },
+    disputed: { label: "نزاع", tone: "red" },
+  },
+  quote: {
+    sent: { label: "عرض مرسل", tone: "blue" },
+    accepted: { label: "مقبول", tone: "green" },
+    rejected: { label: "مرفوض", tone: "gray" },
+    withdrawn: { label: "مسحوب", tone: "gray" },
+    expired: { label: "منتهي", tone: "gray" },
+    countered: { label: "تفاوض", tone: "purple" },
+  },
+  verification: {
+    draft: { label: "مسودة", tone: "gray" },
+    pending: { label: "بانتظار المراجعة", tone: "amber" },
+    approved: { label: "معتمد", tone: "green" },
+    verified: { label: "موثّق", tone: "green" },
+    rejected: { label: "مرفوض", tone: "red" },
+    suspended: { label: "موقوف", tone: "red" },
+  },
+  commission: {
+    pending: { label: "مستحقة", tone: "amber" },
+    collected: { label: "محصّلة", tone: "green" },
+    waived: { label: "معفاة", tone: "gray" },
+    cancelled: { label: "ملغية", tone: "gray" },
+  },
+  collection: {
+    pending: { label: "بانتظار المراجعة", tone: "amber" },
+    reversed: { label: "معكوس", tone: "red" },
+    approved: { label: "معتمد", tone: "green" },
+    rejected: { label: "مرفوض", tone: "red" },
+  },
+  payout: {
+    pending: { label: "بانتظار الاعتماد", tone: "amber" },
+    approved: { label: "معتمد", tone: "blue" },
+    paid: { label: "اتحوّل", tone: "green" },
+    cancelled: { label: "ملغي", tone: "gray" },
+  },
+  refund: {
+    pending: { label: "بانتظار القرار", tone: "amber" },
+    approved: { label: "معتمد", tone: "green" },
+    rejected: { label: "مرفوض", tone: "red" },
+    paid: { label: "اترد", tone: "purple" },
+  },
+  post: {
+    draft: { label: "مسودة", tone: "gray" },
+    pending: { label: "بانتظار المراجعة", tone: "amber" },
+    published: { label: "منشور", tone: "green" },
+    rejected: { label: "مرفوض", tone: "red" },
+    archived: { label: "مؤرشف", tone: "gray" },
+  },
+  report: {
+    open: { label: "مفتوح", tone: "amber" },
+    escalated: { label: "مُصعَّد", tone: "purple" },
+    reviewing: { label: "قيد المراجعة", tone: "blue" },
+    resolved: { label: "اتحلّ", tone: "green" },
+    dismissed: { label: "مرفوض", tone: "gray" },
+  },
+  dispute: {
+    open: { label: "مفتوح", tone: "amber" },
+    resolved_refund: { label: "اتحل — استرداد", tone: "purple" },
+    resolved_release: { label: "اتحل — تحرير للمزوّد", tone: "green" },
+    resolved_reject: { label: "اتحل — رفض الشكوى", tone: "gray" },
+    reviewing: { label: "قيد المراجعة", tone: "blue" },
+    resolved: { label: "اتحلّ", tone: "green" },
+    rejected: { label: "مرفوض", tone: "gray" },
+    refunded: { label: "اترد المبلغ", tone: "purple" },
+  },
+  role: {
+    resident: { label: "عميل", tone: "blue" },
+    provider: { label: "مزوّد", tone: "purple" },
+    admin: { label: "إدارة", tone: "green" },
+  },
+  doc: {
+    pending: { label: "بانتظار المراجعة", tone: "amber" },
+    approved: { label: "مقبول", tone: "green" },
+    rejected: { label: "مرفوض", tone: "red" },
+  },
+};
+
+export function statusOf(map, key) {
+  return map[key] || { label: key ? String(key).replace(/_/g, " ") : "—", tone: "gray" };
+}

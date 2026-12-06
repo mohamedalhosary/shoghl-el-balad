@@ -1,0 +1,210 @@
+/* المراجعة والبلاغات */
+import { RPCS, TABLES, STATUS, statusOf } from "../config.js";
+import { rpc, select } from "../lib/api.js";
+import { h, pill, emptyState, toast, modal, textarea, field, selectEl, errorState } from "../lib/ui.js";
+import { sectionCard, kpiCard } from "../lib/parts.js";
+import { asArray } from "../lib/data.js";
+import { date, num } from "../lib/format.js";
+
+const REPORT_STATUS = {
+  open: { label: "مفتوح", tone: "amber" },
+  reviewing: { label: "قيد المراجعة", tone: "blue" },
+  resolved: { label: "اتحلّ", tone: "green" },
+  dismissed: { label: "مرفوض", tone: "gray" },
+  escalated: { label: "مُصعَّد", tone: "purple" },
+};
+
+export default {
+  title: "المراجعة والبلاغات",
+  subtitle: "بلاغات المحتوى والنزاعات والتقييمات",
+  async render() {
+    const wrap = h("div", { class: "stack" });
+    const kpiBox = h("div", { class: "kpis" });
+    let reports = [];
+    let reviews = [];
+    let disputes = [];
+
+    try {
+      const [rep, rev, dis] = await Promise.all([
+        rpc(RPCS.reportsList, { p_status: "all", p_limit: 200 }).catch(() => []),
+        select(TABLES.reviews, { columns: "*", order: "created_at.desc", limit: 100 }).catch(() => ({ rows: [] })),
+        rpc(RPCS.disputes, { p_status: "open" }).catch(() => []),
+      ]);
+      reports = asArray(rep, ["reports"]);
+      reviews = rev.rows || [];
+      disputes = asArray(dis, ["disputes"]);
+    } catch (e) {
+      return errorState(e, () => location.reload());
+    }
+
+    const openReports = reports.filter((r) => r.status === "open" || r.status === "reviewing").length;
+
+    kpiBox.append(
+      kpiCard({ label: "بلاغات مفتوحة", value: num(openReports), icon: "shield", tone: openReports ? "" : "green", foot: `${num(reports.length)} بلاغ إجمالًا` }),
+      kpiCard({ label: "نزاعات مفتوحة", value: num(disputes.length), icon: "alert", tone: disputes.length ? "" : "green", foot: "القرار من صفحة المالية" }),
+      kpiCard({ label: "تقييمات", value: num(reviews.length), icon: "star", tone: "amber", foot: "آخر 100 تقييم" }),
+    );
+    wrap.append(kpiBox);
+
+    /* ---------- بلاغات ---------- */
+    function resolveReport(r, status) {
+      const note = textarea({ placeholder: "الإجراء اللي اتاخد وسببه (إلزامي)…", rows: 3 });
+      const m = modal({
+        title: "معالجة بلاغ",
+        body: h("div", {},
+          h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
+            h("div", { class: "kv" }, h("span", {}, "النوع"), h("b", {}, r.target_type || "—")),
+            h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, r.reason_code || "—")),
+            h("div", { class: "kv" }, h("span", {}, "المُبلّغ"), h("b", {}, r.reporter_name || "—")),
+            h("div", { class: "kv" }, h("span", {}, "تليفون المُبلّغ"), h("b", { dir: "ltr" }, r.reporter_phone || "—")),
+            h("div", { class: "kv" }, h("span", {}, "المحتوى"), h("b", { dir: "ltr" }, r.target_type ? `${r.target_type} · ${String(r.target_id || "").slice(0, 8)}` : "—")),
+            r.handled_at ? h("div", { class: "kv" }, h("span", {}, "اتعالج"), h("b", {}, date(r.handled_at, { withTime: true }))) : null,
+            r.action_note ? h("div", { class: "kv" }, h("span", {}, "الإجراء السابق"), h("b", {}, r.action_note)) : null,
+            h("p", { class: "small muted", style: { marginTop: "8px" } }, r.body || "")),
+          field("الإجراء", note, "الملاحظة بتتحفظ في سجل البلاغ.")),
+        footer: [h("button", {
+          class: "btn btn--primary",
+          onclick: async () => {
+            if (note.value.trim().length < 5) { toast("اكتب سبب/إجراء البلاغ الأول", "error"); return; }
+            try {
+              await rpc(RPCS.reportResolve, { p_id: r.id, p_status: status, p_note: note.value.trim() });
+              toast("تم تحديث البلاغ", "ok"); m.close(); location.reload();
+            } catch (e) { toast(e.message, "error", 6000); }
+          },
+        }, "حفظ")],
+      });
+    }
+
+    /* رد على المُبلّغ — إشعار داخل التطبيق */
+    function replyReport(r) {
+      const body = textarea({ placeholder: "الرد اللي هيوصل للمُبلّغ كإشعار…", rows: 4 });
+      const m = modal({
+        title: "رد على المُبلّغ",
+        body: h("div", {},
+          h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
+            h("div", { class: "kv" }, h("span", {}, "المُبلّغ"), h("b", {}, r.reporter_name || "—")),
+            h("div", { class: "kv" }, h("span", {}, "البلاغ"), h("b", {}, r.reason_code || "—"))),
+          field("نص الرد", body)),
+        footer: [h("button", {
+          class: "btn btn--primary",
+          onclick: async () => {
+            if (body.value.trim().length < 3) { toast("اكتب الرد الأول", "error"); return; }
+            try {
+              await rpc(RPCS.reportReply, { p_id: r.id, p_body: body.value.trim() });
+              toast("تم إرسال الرد للمُبلّغ", "ok"); m.close();
+            } catch (e) { toast(e.message, "error", 6000); }
+          },
+        }, "إرسال")],
+      });
+    }
+
+    /* تصعيد البلاغ */
+    function escalateReport(r) {
+      const note = textarea({ placeholder: "سبب التصعيد ولمين…", rows: 3 });
+      const m = modal({
+        title: "تصعيد بلاغ",
+        body: h("div", {},
+          h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
+            h("div", { class: "kv" }, h("span", {}, "البلاغ"), h("b", {}, r.reason_code || "—")),
+            h("div", { class: "kv" }, h("span", {}, "المُبلّغ"), h("b", {}, r.reporter_name || "—"))),
+          field("سبب التصعيد", note)),
+        footer: [h("button", {
+          class: "btn btn--primary",
+          onclick: async () => {
+            if (note.value.trim().length < 5) { toast("اكتب سبب التصعيد", "error"); return; }
+            try {
+              await rpc(RPCS.reportEscalate, { p_id: r.id, p_note: note.value.trim() });
+              toast("تم تصعيد البلاغ", "ok"); m.close(); location.reload();
+            } catch (e) { toast(e.message, "error", 6000); }
+          },
+        }, "تصعيد")],
+      });
+    }
+
+    wrap.append(sectionCard({
+      title: "بلاغات المحتوى",
+      subtitle: "بلاغات على منشورات أو تقييمات أو مستخدمين",
+      body: reports.length
+        ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
+            h("thead", {}, h("tr", {}, h("th", {}, "البلاغ"), h("th", {}, "النوع"), h("th", {}, "المُبلّغ"), h("th", {}, "الحالة"), h("th", {}, "التاريخ"), h("th", {}, ""))),
+            h("tbody", {}, ...reports.map((r) => h("tr", {},
+              h("td", {}, h("div", { class: "cellMain__text" }, h("b", {}, r.reason_code || "بلاغ"), h("small", {}, (r.body || "").slice(0, 45)))),
+              h("td", {}, r.target_type || "—"),
+              h("td", {}, r.reporter_name || "—"),
+              h("td", {}, pill(r.status, { [r.status]: REPORT_STATUS[r.status] || { label: r.status, tone: "gray" } })),
+              h("td", { class: "small muted" }, date(r.created_at)),
+              h("td", {}, (r.status === "open" || r.status === "reviewing")
+                ? h("div", { class: "row", style: { gap: "6px" } },
+                    h("button", { class: "btn btn--primary btn--sm", onclick: () => resolveReport(r, "resolved") }, "اتحلّ"),
+                    h("button", { class: "btn btn--ghost btn--sm", onclick: () => resolveReport(r, "dismissed") }, "رفض"),
+                    h("button", { class: "btn btn--soft btn--sm", onclick: () => replyReport(r) }, "رد"),
+                    h("button", { class: "btn btn--ghost btn--sm", onclick: () => escalateReport(r) }, "تصعيد"))
+                : null)
+            )))))
+        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش بلاغات", text: "مفيش حاجة محتاجة مراجعة دلوقتي." })),
+    }));
+
+    /* ---------- نزاعات ---------- */
+    wrap.append(sectionCard({
+      title: "نزاعات الشغلانات المفتوحة",
+      actions: h("a", { class: "btn btn--ghost btn--sm", href: "#/finance" }, "افتح المالية"),
+      body: disputes.length
+        ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
+            h("thead", {}, h("tr", {}, h("th", {}, "السبب"), h("th", {}, "الطلب"), h("th", {}, "التاريخ"))),
+            h("tbody", {}, ...disputes.map((d) => h("tr", {},
+              h("td", {}, d.reason || "—"),
+              h("td", {}, d.code || d.order_code || "—"),
+              h("td", { class: "small muted" }, date(d.created_at)),
+            )))))
+        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش نزاعات مفتوحة" })),
+    }));
+
+    /* إخفاء/إظهار تقييم — بسبب إلزامي في سجل التدقيق، ومفيش حذف نهائي */
+    function moderateReview(r) {
+      const hide = !r.is_hidden;
+      const reason = textarea({ placeholder: hide ? "سبب الإخفاء (إلزامي) — بيتسجل في سجل التدقيق" : "سبب الإظهار (اختياري)", rows: 3 });
+      const m = modal({
+        title: hide ? "إخفاء تقييم" : "إظهار تقييم",
+        body: h("div", {},
+          h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
+            h("div", { class: "kv" }, h("span", {}, "التقييم"), h("b", {}, (r.comment || "بدون تعليق").slice(0, 80))),
+            h("div", { class: "kv" }, h("span", {}, "النجوم"), h("b", {}, `${num(r.stars)} ★`)),
+            h("div", { class: "kv" }, h("span", {}, "الحالة الحالية"), h("b", {}, r.is_hidden ? "مخفي" : "ظاهر"))),
+          field(hide ? "سبب الإخفاء" : "سبب الإظهار", reason, "الإخفاء مش بيمسح التقييم — بيتخفي بس، وبيرجع بأمر إداري.")),
+        footer: [h("button", {
+          class: hide ? "btn btn--danger" : "btn btn--primary",
+          onclick: async () => {
+            if (hide && reason.value.trim().length < 5) { toast("سبب الإخفاء إلزامي", "error"); return; }
+            try {
+              await rpc(RPCS.reviewModerate, { p_review: r.id, p_hide: hide, p_reason: reason.value.trim() || null });
+              toast(hide ? "التقييم اتخفي" : "التقييم ظهر تاني", "ok");
+              m.close(); r.is_hidden = hide; location.reload();
+            } catch (e) { toast(e.message, "error", 6000); }
+          },
+        }, hide ? "إخفاء" : "إظهار")],
+      });
+    }
+
+    /* ---------- تقييمات ---------- */
+    wrap.append(sectionCard({
+      title: "أحدث التقييمات",
+      subtitle: "إخفاء تقييم مخالف من هنا",
+      body: reviews.length
+        ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
+            h("thead", {}, h("tr", {}, h("th", {}, "التقييم"), h("th", {}, "النجوم"), h("th", {}, "الحالة"), h("th", {}, "التاريخ"), h("th", {}, ""))),
+            h("tbody", {}, ...reviews.slice(0, 30).map((r) => h("tr", {},
+              h("td", {}, h("div", { class: "cellMain__text" }, h("b", {}, (r.comment || "بدون تعليق").slice(0, 40)))),
+              h("td", {}, `${num(r.stars)} ★`),
+              h("td", {}, r.is_hidden ? h("span", { class: "pill pill--red" }, "مخفي") : h("span", { class: "pill pill--green" }, "ظاهر")),
+              h("td", { class: "small muted" }, date(r.created_at)),
+              h("td", {}, h("button", {
+                class: "btn btn--ghost btn--sm",
+                onclick: () => moderateReview(r),
+              }, r.is_hidden ? "إظهار" : "إخفاء"))
+            )))))
+        : h("div", { class: "card__body" }, emptyState({ icon: "star", title: "مفيش تقييمات" })),
+    }));
+
+    return wrap;
+  },
+};

@@ -1,0 +1,237 @@
+/* HTTP + جلسة الدخول + طبقة البيانات */
+import { CONFIG } from "../config.js";
+
+const url = (p) => CONFIG.SUPABASE_URL.replace(/\/$/, "") + p;
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, code = "", details = "", hint = "" } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+    this.hint = hint;
+  }
+}
+
+/* ---------------- الجلسة ---------------- */
+export const session = {
+  data: null,
+
+  load() {
+    try {
+      const raw = localStorage.getItem(CONFIG.SESSION_KEY);
+      this.data = raw ? JSON.parse(raw) : null;
+    } catch {
+      this.data = null;
+    }
+    return this.data;
+  },
+
+  save(data) {
+    this.data = data;
+    if (data) localStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify(data));
+    else localStorage.removeItem(CONFIG.SESSION_KEY);
+  },
+
+  clear() {
+    this.data = null;
+    localStorage.removeItem(CONFIG.SESSION_KEY);
+  },
+
+  get token() {
+    return this.data?.access_token || "";
+  },
+
+  get expired() {
+    if (!this.data?.expires_at) return false;
+    return Date.now() / 1000 > this.data.expires_at - 45;
+  },
+};
+
+/* ---------------- طلب أساسي ---------------- */
+async function raw(path, { method = "GET", body, headers = {}, auth = true, timeout = 20000 } = {}) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeout);
+  const h = {
+    apikey: CONFIG.SUPABASE_KEY,
+    Accept: "application/json",
+    ...headers,
+  };
+  if (body !== undefined) h["Content-Type"] = "application/json";
+  if (auth) h.Authorization = `Bearer ${session.token || CONFIG.SUPABASE_KEY}`;
+
+  let res;
+  try {
+    res = await fetch(url(path), {
+      method,
+      headers: h,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+  } catch (e) {
+    clearTimeout(t);
+    throw new ApiError(
+      e.name === "AbortError" ? "الاتصال بالسيرفر خد وقت أطول من المسموح." : "مش قادر أوصل للسيرفر. اتأكد من الإنترنت وجرّب تاني.",
+      { code: "network" }
+    );
+  }
+  clearTimeout(t);
+
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try { data = JSON.parse(text); } catch { data = text; }
+  }
+
+  if (!res.ok) {
+    const msg = data?.message || data?.error_description || data?.msg || `خطأ ${res.status}`;
+    throw new ApiError(msg, {
+      status: res.status,
+      code: data?.code || data?.error || "",
+      details: data?.details || "",
+      hint: data?.hint || "",
+    });
+  }
+  return { data, headers: res.headers, status: res.status };
+}
+
+/* ---------------- مصادقة ---------------- */
+function normalizeSession(payload) {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    access_token: payload.access_token,
+    refresh_token: payload.refresh_token,
+    expires_at: payload.expires_at || now + (payload.expires_in || 3600),
+    user: payload.user || null,
+  };
+}
+
+export async function signIn(email, password) {
+  const { data } = await raw("/auth/v1/token?grant_type=password", {
+    method: "POST",
+    body: { email: email.trim(), password },
+    auth: false,
+  });
+  const s = normalizeSession(data);
+  session.save(s);
+  return s;
+}
+
+export async function refreshSession() {
+  if (!session.data?.refresh_token) return null;
+  try {
+    const { data } = await raw("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      body: { refresh_token: session.data.refresh_token },
+      auth: false,
+    });
+    const s = normalizeSession({ ...data, user: data.user || session.data.user });
+    session.save(s);
+    return s;
+  } catch {
+    session.clear();
+    return null;
+  }
+}
+
+export async function ensureFresh() {
+  if (session.data && session.expired) {
+    const s = await refreshSession();
+    if (!s) throw new ApiError("انتهت الجلسة. سجّل الدخول من جديد.", { status: 401 });
+  }
+}
+
+export async function signOut() {
+  try {
+    if (session.token) {
+      await raw("/auth/v1/logout", { method: "POST", timeout: 6000 });
+    }
+  } catch { /* تجاهل */ }
+  session.clear();
+}
+
+/* ---------------- PostgREST ---------------- */
+function qs(params = {}) {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    sp.set(k, String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+export async function select(table, { columns = "*", filters = {}, order, limit, offset, count = false, single = false } = {}) {
+  await ensureFresh();
+  const query = { select: columns, ...filters };
+  if (order) query.order = order;
+  if (limit != null) query.limit = limit;
+  if (offset != null) query.offset = offset;
+  const headers = {};
+  if (count) headers.Prefer = "count=exact";
+  if (single) headers.Accept = "application/vnd.pgrst.object+json";
+
+  const { data, headers: resHeaders } = await raw(`/rest/v1/${table}${qs(query)}`, { headers });
+  let total = null;
+  const cr = resHeaders.get("content-range");
+  if (cr && cr.includes("/")) {
+    const part = cr.split("/")[1];
+    if (part !== "*") total = Number(part);
+  }
+  return { rows: Array.isArray(data) ? data : data ? [data] : [], total };
+}
+
+export async function rpc(name, args = {}) {
+  await ensureFresh();
+  const { data } = await raw(`/rest/v1/rpc/${name}`, { method: "POST", body: args });
+  return data;
+}
+
+export async function update(table, id, patch) {
+  await ensureFresh();
+  const { data } = await raw(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: patch,
+    headers: { Prefer: "return=representation" },
+  });
+  return data;
+}
+
+export async function insert(table, row) {
+  await ensureFresh();
+  const { data } = await raw(`/rest/v1/${table}`, {
+    method: "POST",
+    body: row,
+    headers: { Prefer: "return=representation" },
+  });
+  return data;
+}
+
+export async function remove(table, id) {
+  await ensureFresh();
+  await raw(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/* ---------------- تصدير CSV ---------------- */
+export function toCsv(rows, columns) {
+  const esc = (v) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const head = columns.map((c) => esc(c.label || c.key)).join(",");
+  const body = rows.map((r) => columns.map((c) => esc(typeof c.value === "function" ? c.value(r) : r[c.key])).join(",")).join("\n");
+  // BOM عشان Excel يقرأ العربي صح
+  return "\uFEFF" + head + "\n" + body;
+}
+
+export function downloadCsv(filename, csv) {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}

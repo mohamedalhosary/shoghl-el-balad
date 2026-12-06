@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1B2440" />
+<title>شغل البلد — لوحة الإدارة</title>
+<meta name="description" content="لوحة إدارة منصة شغل البلد — إدارة المستخدمين ومقدمي الخدمات والطلبات والمالية والمجتمع المحلي." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/css/app.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B2440'/%3E%3Cpath d='M18 40c0-8 6-14 14-14s14 6 14 14' stroke='%23E2603A' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='22' r='5' fill='%23E2603A'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login-view" class="login" hidden>
+  <div class="login__brand">
+    <div class="login__brandInner">
+      <div class="brandMark brandMark--lg" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="46" height="46"><rect width="64" height="64" rx="16" fill="#E2603A"/><path d="M18 41c0-8 6-14 14-14s14 6 14 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="23" r="5" fill="#fff"/></svg>
+      </div>
+      <h1>شغل البلد</h1>
+      <p class="login__tag">لوحة الإدارة</p>
+      <ul class="login__points">
+        <li><span>طلبات وعروض وشغلانات في مكان واحد</span></li>
+        <li><span>تحصيل وعمولات ونزاعات موثّقة</span></li>
+        <li><span>محتوى محلي بمراجعة قبل النشر</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="login__form">
+    <form id="login-form" class="card login__card" novalidate>
+      <h2>تسجيل الدخول</h2>
+      <p class="muted">الدخول لحسابات الإدارة فقط. لو حسابك مش مفعّل، كلّم مدير النظام.</p>
+
+      <label class="field">
+        <span class="field__label">البريد الإلكتروني</span>
+        <input id="login-email" type="email" autocomplete="username" required placeholder="name@example.com" dir="ltr" />
+      </label>
+
+      <label class="field">
+        <span class="field__label">كلمة المرور</span>
+        <span class="field__pw">
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••" dir="ltr" />
+          <button type="button" class="iconbtn" id="pw-toggle" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">👁</button>
+        </span>
+      </label>
+
+      <div id="login-error" class="alert alert--error" hidden></div>
+
+      <button class="btn btn--primary btn--block" id="login-submit" type="submit">دخول</button>
+
+      <p class="login__foot muted">نسيت كلمة المرور؟ تواصل مع مدير النظام لإعادة تعيينها.</p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app-view" class="app" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__head">
+      <div class="brandMark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="34" height="34"><rect width="64" height="64" rx="16" fill="#E2603A"/><path d="M18 41c0-8 6-14 14-14s14 6 14 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="23" r="5" fill="#fff"/></svg>
+      </div>
+      <div class="sidebar__brand">
+        <strong>شغل البلد</strong>
+        <span>لوحة الإدارة</span>
+      </div>
+      <button class="iconbtn iconbtn--ghost sidebar__close" id="sidebar-close" aria-label="إغلاق القائمة">✕</button>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="أقسام اللوحة">
+      <a class="nav__item" data-route="dashboard" href="#/dashboard"><i data-icon="grid"></i><span>لوحة التحكم</span></a>
+      <a class="nav__item" data-route="users" href="#/users"><i data-icon="users"></i><span>المستخدمون</span></a>
+      <a class="nav__item" data-route="providers" href="#/providers"><i data-icon="wrench"></i><span>مقدّمو الخدمات</span></a>
+      <a class="nav__item" data-route="docs" href="#/docs"><i data-icon="doc"></i><span>التوثيق</span></a>
+      <a class="nav__item" data-route="catalog" href="#/catalog"><i data-icon="layers"></i><span>الأقسام والخدمات</span></a>
+      <a class="nav__item" data-route="locations" href="#/locations"><i data-icon="pin"></i><span>الأماكن</span></a>
+      <a class="nav__item" data-route="orders" href="#/orders"><i data-icon="inbox"></i><span>الطلبات والعروض</span></a>
+      <a class="nav__item" data-route="jobs" href="#/jobs"><i data-icon="check"></i><span>الشغلانات</span></a>
+      <a class="nav__item" data-route="finance" href="#/finance"><i data-icon="wallet"></i><span>المالية</span></a>
+      <a class="nav__item" data-route="cms" href="#/cms"><i data-icon="megaphone"></i><span>الإشعارات والمحتوى</span></a>
+      <a class="nav__item" data-route="community" href="#/community"><i data-icon="megaphone"></i><span>المجتمع المحلي</span></a>
+      <a class="nav__item" data-route="moderation" href="#/moderation"><i data-icon="shield"></i><span>المراجعة والبلاغات</span></a>
+      <a class="nav__item" data-route="audit" href="#/audit"><i data-icon="shield"></i><span>سجل التدقيق</span></a>
+      <a class="nav__item" data-route="reports" href="#/reports"><i data-icon="chart"></i><span>التقارير</span></a>
+      <a class="nav__item" data-route="settings" href="#/settings"><i data-icon="shield"></i><span>الإعدادات</span></a>
+    </nav>
+
+    <div class="sidebar__foot">
+      <div class="whoami" id="whoami"></div>
+      <button class="btn btn--ghost btn--sm btn--block" id="logout-btn">تسجيل الخروج</button>
+    </div>
+  </aside>
+
+  <div class="sidebar__scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="iconbtn" id="sidebar-open" aria-label="القائمة">☰</button>
+      <div class="topbar__title">
+        <h1 id="page-title">لوحة التحكم</h1>
+        <p id="page-sub" class="muted"></p>
+      </div>
+      <div class="topbar__tools">
+        <div class="live" id="live-indicator" title="حالة الاتصال بقاعدة البيانات">
+          <span class="dot"></span><span id="live-text">متصل</span>
+        </div>
+        <button class="iconbtn" id="refresh-btn" aria-label="تحديث البيانات" title="تحديث">⟳</button>
+      </div>
+    </header>
+
+    <div id="view" class="view" aria-live="polite"></div>
+  </main>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+<div id="modal-root"></div>
+
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
