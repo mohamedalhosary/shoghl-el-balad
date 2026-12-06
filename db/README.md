@@ -39,7 +39,7 @@
 | العنصر | العدد |
 |---|---|
 | جداول `public` | 85 |
-| دوال التطبيق (`svc_*`) | 270 |
+| دوال التطبيق (`svc_*`) | 271 |
 | سياسات RLS | 78 |
 | triggers | 51 |
 | indexes | 232 |
@@ -127,6 +127,7 @@ psql -X -v ON_ERROR_STOP=1 -f db/tests/acceptance_059.sql
 | 058 | feature flags الأساسية |
 | 059 | فلاجز الإنشاء في حفظ الأقسام + حذف صفوف الاختبار |
 | 060 | is_active عند إنشاء الخدمة + is_test في الأماكن والمستندات + التدخّل الإداري + svc_admin_audit_list + حي |
+| 061 | تدقيق قبل/بعد لدفعة أولى من الدوال القديمة + بروفايل المزوّد لنفسه + تعطيل الحساب فعلًا + svc_admin_user_set_test |
 
 ## 8. ما تغيّر في 059
 
@@ -148,6 +149,13 @@ psql -X -v ON_ERROR_STOP=1 -f db/tests/acceptance_059.sql
 - `svc_admin_job_intervene(p_job, p_action, p_reason)` — جديدة، صلاحية `jobs.intervene`، الإجراء `cancel`، بتتخطى تجميد النزاع عن قصد. **المتأثر:** اللوحة.
 - `svc_areas.kind` — زاد `neighborhood` (حي). **المتأثر:** اللوحة (اختيار النوع).
 - صلاحيات جديدة: `orders.intervene`، `jobs.intervene` (ممنوحة لـ`admin_super` و`admin_ops`).
+
+## 8-ج. ما تغيّر في 061
+
+- 7 دوال قديمة بقت تسجّل `before`/`after` في التدقيق بدل الطلب الخام: `svc_admin_field_save`، `svc_admin_field_delete`، `svc_admin_specialization_save`، `svc_admin_service_area_set`، `svc_admin_provider_specializations`، `svc_admin_notify`، `svc_admin_points`. نفس التوقيعات. **المتأثر:** اللوحة (سجل التدقيق).
+- `svc_provider_detail` — صاحب الحساب (والأدمن) بيشوف صف المزوّد مهما كانت حالة التوثيق، والتليفون بيظهر لصاحب الحساب كمان. نفس التوقيع. **المتأثر:** التطبيق (شاشة «ملفي»).
+- `svc_admin_user_set` — التعطيل بقى يحط `auth.users.banned_until` مع `is_blocked`، يعني الحساب بيتقفل فعلًا مش بس علم. نفس التوقيع. **المتأثر:** اللوحة.
+- `svc_admin_user_set_test(p_user, p_is_test, p_reason)` — جديدة، صلاحية `users.block`، بتعلّم `is_test` وبتعطّل الحساب، مع تدقيق قبل/بعد. **المتأثر:** اللوحة.
 
 ## 9. قواعد التعديل
 
