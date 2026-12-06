@@ -50,6 +50,10 @@ abstract class Api {
   Future<void> submitReview(String orderId, int stars, {List<String> tags, String? comment});
   Future<List<Map<String, dynamic>>> myReceipts();
   Future<List<Map<String, dynamic>>> notifications();
+
+  // ---- وضع المزوّد ----
+  Future<List<Map<String, dynamic>>> providerOrders();
+  Future<List<Map<String, dynamic>>> providerEarnings();
 }
 
 class MockApi implements Api {
@@ -289,6 +293,25 @@ class MockApi implements Api {
   Future<List<Map<String, dynamic>>> notifications() async => [
         {'title': 'وصلك عرض سعر', 'body': 'عرض بـ 180 ج على طلب السباكة', 'created_at': DateTime.now().toIso8601String()},
       ];
+
+  @override
+  Future<List<Map<String, dynamic>>> providerOrders() async => [
+        {'id': 'o1', 'code': '#1052', 'service': 'سباكة', 'description': 'سيفون بيقطر في الحمام',
+         'village': 'عرب درويش', 'estimate': 200, 'status': 'sent', 'created_at': DateTime.now().toIso8601String()},
+        {'id': 'o2', 'code': '#1053', 'service': 'سباكة', 'description': 'تركيب سخان جديد',
+         'village': 'أم عجرم', 'estimate': 260, 'status': 'sent', 'created_at': DateTime.now().toIso8601String()},
+        {'id': 'o3', 'code': '#1048', 'service': 'سباكة', 'description': 'تسريب في المطبخ',
+         'village': 'عرب درويش', 'estimate': 180, 'status': 'agreed', 'agreed': 180,
+         'created_at': DateTime.now().toIso8601String()},
+      ];
+
+  @override
+  Future<List<Map<String, dynamic>>> providerEarnings() async => [
+        {'receipt_no': 'R261206-0001', 'amount': 180, 'commission_rate': 0.07, 'commission_amount': 12.60,
+         'net': 167.40, 'issued_at': DateTime.now().toIso8601String()},
+        {'receipt_no': 'R261205-0007', 'amount': 250, 'commission_rate': 0.07, 'commission_amount': 17.50,
+         'net': 232.50, 'issued_at': DateTime.now().toIso8601String()},
+      ];
 }
 
 class SupabaseApi implements Api {
@@ -407,6 +430,20 @@ class SupabaseApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> notifications() async => _list(await _c.rpc('svc_notifications_list'));
+
+  @override
+  Future<List<Map<String, dynamic>>> providerOrders() async =>
+      _list(await _c.rpc('svc_my_orders', params: {'p_role': 'provider', 'p_limit': 50}));
+
+  @override
+  Future<List<Map<String, dynamic>>> providerEarnings() async {
+    final rows = await myReceipts();
+    return rows.map((r) {
+      final amount = (r['amount'] as num?) ?? 0;
+      final commission = (r['commission_amount'] as num?) ?? 0;
+      return {...r, 'net': amount - commission};
+    }).toList();
+  }
 }
 
 late Api api;
