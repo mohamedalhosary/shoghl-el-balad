@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../app_mode.dart';
+import '../role.dart';
+import 'provider.dart';
 import '../theme.dart';
 import 'auth.dart';
 import 'complaints.dart';
@@ -217,6 +219,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]),
             ),
             const SizedBox(height: 16),
+            if (RoleState.hasProviderProfile)
+              _tile(Icons.swap_horiz, 'تحويل لوضع المزوّد',
+                  sub: 'استقبل طلبات وابعت أسعارك من نفس الحساب',
+                  onTap: () => RoleState.switchTo(RoleState.provider))
+            else
+              _tile(Icons.handyman_outlined, 'أنا مزوّد خدمة',
+                  sub: 'افتح ملف مزوّد وابدأ تستقبل طلبات',
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => ProviderRegisterScreen(onDone: () {})));
+                    _load();
+                  }),
             _tile(Icons.place_outlined, 'مكاني',
                 sub: _placeName.isEmpty ? 'اختار محافظتك ومركزك وقرية' : _placeName,
                 onTap: () async {

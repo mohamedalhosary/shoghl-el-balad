@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
-import 'home.dart';
-import 'provider.dart';
+import '../main.dart';
 import '../app_mode.dart';
 import 'place.dart';
 
@@ -33,7 +32,7 @@ class _AuthScreenState extends State<AuthScreen> {
       }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
-          builder: (_) => AppMode.isProvider ? const ProviderHomeScreen() : const HomeScreen()));
+          builder: (_) => const RootGate()));
     } catch (e) {
       setState(() { _error = friendlyError(e); _offline = isOfflineError(e); });
     } finally {
@@ -50,7 +49,7 @@ class _AuthScreenState extends State<AuthScreen> {
       await api.signIn(phone, '123456');
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
-          builder: (_) => AppMode.isProvider ? const ProviderHomeScreen() : const HomeScreen()));
+          builder: (_) => const RootGate()));
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
     } finally {
@@ -139,7 +138,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   style: const TextStyle(color: AppColors.navy, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(height: 8),
-            const Text('المشروع تجريبي — البيانات كلها تجريبية',
+            Text(AppConfig.hasBackend ? 'مشروع تجريبي — نسخة ${AppMode.version}' : 'نسخة تجريبية بدون سيرفر — ${AppMode.version}',
                 textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 12)),
           ],
         ),

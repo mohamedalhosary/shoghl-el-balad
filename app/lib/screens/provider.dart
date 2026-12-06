@@ -5,6 +5,7 @@ import 'chat.dart';
 import 'notifications.dart';
 import 'auth.dart';
 import '../app_mode.dart';
+import '../role.dart';
 import '../theme.dart';
 import '../ui/states.dart';
 
@@ -113,7 +114,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
         body: ErrorView(message: _error!, onRetry: _load),
       );
     }
-    if (_providerId == null) return _RegisterProviderScreen(onDone: _load);
+    if (_providerId == null) return ProviderRegisterScreen(onDone: _load);
 
     return Scaffold(
       appBar: AppBar(
@@ -523,12 +524,19 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => _RegisterProviderScreen(onDone: _load, edit: true))),
+                    builder: (_) => ProviderRegisterScreen(onDone: _load, edit: true))),
                 child: const Text('تعديل بياناتي ونطاقي'),
               ),
             ]),
           ),
           const SizedBox(height: 14),
+          if (RoleState.hasProviderProfile)
+            OutlinedButton.icon(
+              onPressed: () => RoleState.switchTo(RoleState.client),
+              icon: const Icon(Icons.swap_horiz, size: 18),
+              label: const Text('تحويل لوضع العميل'),
+            ),
+          const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: () async {
               await api.signOut();
@@ -540,7 +548,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
             label: const Text('تسجيل خروج'),
           ),
           const SizedBox(height: 10),
-          Text('نسخة ${AppMode.version} — بيانات تجريبية',
+          Text(AppConfig.hasBackend ? 'نسخة ${AppMode.version}' : 'نسخة ${AppMode.version} — بدون سيرفر',
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.gray, fontSize: 11)),
         ],
@@ -828,15 +836,15 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
 }
 
 /// تسجيل ملف مزوّد جديد أو تعديل النطاق والتخصصات
-class _RegisterProviderScreen extends StatefulWidget {
+class ProviderRegisterScreen extends StatefulWidget {
   final VoidCallback onDone;
   final bool edit;
-  const _RegisterProviderScreen({required this.onDone, this.edit = false});
+  const ProviderRegisterScreen({required this.onDone, this.edit = false});
   @override
-  State<_RegisterProviderScreen> createState() => _RegisterProviderScreenState();
+  State<ProviderRegisterScreen> createState() => ProviderRegisterScreenState();
 }
 
-class _RegisterProviderScreenState extends State<_RegisterProviderScreen> {
+class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
   final _headline = TextEditingController();
   final _bio = TextEditingController();
   final _years = TextEditingController(text: '0');
