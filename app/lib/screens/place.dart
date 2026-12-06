@@ -122,9 +122,19 @@ class _PlaceScreenState extends State<PlaceScreen> {
             onPressed: (_govId == null)
                 ? null
                 : () async {
-                    await api.setPlace(_govId, _areaId, _villageId);
+                    // الحفظ على السيرفر محتاج تسجيل دخول. لو المستخدم لسه مش داخل
+                    // (شاشة المكان بتظهر قبل الدخول) منقفلش الطريق عليه: بنكمّل
+                    // والمكان بيتحفظ أول ما يسجّل.
+                    try {
+                      await api.setPlace(_govId, _areaId, _villageId);
+                    } catch (e) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                            content: Text('هنحفظ مكانك بعد ما تسجّل الدخول')));
+                      }
+                    }
                     if (!context.mounted) return;
-                    Navigator.of(context).pop();
+                    Navigator.of(context).maybePop();
                   },
             child: const Text('احفظ مكاني'),
           ),
