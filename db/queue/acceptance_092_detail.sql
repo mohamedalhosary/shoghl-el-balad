@@ -58,11 +58,16 @@ begin
     end if;
   end;
 
-  -- S4 الطلبات القديمة مش بتتأثر (التريجر على الإدخال بس)
-  insert into _t092(name, ok, detail) values ('S4 مفيش تريجر على التحديث',
-    not exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
-                 where c.relname = 'svc_orders' and t.tgname = 'svc_orders_area_open'
-                   and (t.tgtype & 8) = 0 and (t.tgtype & 16) = 0), 'update/delete-guard=off');
+  -- S4 الطلبات القديمة مش بتتأثر: التريجر على الإدخال بس.
+  --    `update/delete-guard=off` في التفصيل = **نجاح** (يعني مفيش تريجر بيلقط تحديث/حذف)،
+  --    والشرط بيتأكد إن التريجر موجود وبيلقط INSERT.
+  insert into _t092(name, ok, detail) values ('S4 التريجر على الإدخال بس — الطلبات القديمة مش بتتأثر (off = PASS)',
+    exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
+             where c.relname = 'svc_orders' and t.tgname = 'svc_orders_area_open'
+               and (t.tgtype & 4) <> 0    -- INSERT
+               and (t.tgtype & 16) = 0    -- مفيش UPDATE
+               and (t.tgtype & 8) = 0),   -- مفيش DELETE
+    'insert=on, update/delete-guard=off (ده الصح)');
 
   -- S5 جلسة بدون مستخدم (service_role/داخلي) بتعدي
   perform set_config('request.jwt.claims', '', true);

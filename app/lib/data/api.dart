@@ -743,8 +743,28 @@ class SupabaseApi implements Api {
       'reply_min': r['reply_minutes'] ?? 30,
     };
   }
-  List<Map<String, dynamic>> _list(dynamic v) =>
-      (v as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
+  /// ردود الـRPC مش مضمونة تكون List — بعضها بيرجّع Map فيه مفاتيح
+  /// (زي {"needs_area": true} أو {"categories": [...]}). أي `as List` على رد
+  /// RPC كان بيوقّع الشاشة بخطأ نوع عريان، فبنقرا الحالتين هنا.
+  List<Map<String, dynamic>> _list(dynamic v) {
+    if (v == null) return [];
+    if (v is List) {
+      return v.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+    }
+    if (v is Map) {
+      for (final k in const [
+        'items', 'data', 'rows', 'list', 'results',
+        'services', 'providers', 'orders', 'categories', 'areas',
+      ]) {
+        final inner = v[k];
+        if (inner is List) {
+          return inner.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+        }
+      }
+      return [];
+    }
+    return [];
+  }
 
   @override
   bool get isSignedIn => _c.auth.currentSession != null;

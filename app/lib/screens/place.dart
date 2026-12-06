@@ -45,13 +45,11 @@ class _PlaceScreenState extends State<PlaceScreen> {
     try {
       final v = await api.places();
       String? gov;
-      String? area;
       String? village;
       try {
         final me = await api.me();
         final p = (me['profile'] as Map?)?.cast<String, dynamic>() ?? me;
         gov = p['governorate_id']?.toString();
-        area = p['area_id']?.toString();
         village = p['village_id']?.toString();
       } catch (_) {
         // مش مسجّل دخول — بنكمل بالمحافظة الأولى وبيتحفظ أول ما يسجّل.
