@@ -469,16 +469,9 @@ class _ServiceScreenState extends State<ServiceScreen> {
             ]),
           ),
           const SizedBox(height: 16),
-          if (hasProviders)
-            FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => ProvidersScreen(serviceId: '${s['id']}', title: '${s['name_ar']}'))),
-              icon: const Icon(Icons.person_search, size: 18),
-              label: const Text('شوف المزوّدين'),
-            ),
-          // مفيش مزوّد مسجل؟ الطلب بيتسجل عادي، ومش بنقفل الطلب على المستخدم.
-          if (!hasProviders)
-            FilledButton.icon(
+          // الطلب دايمًا متاح: العميل يقدر يبعت طلب مفتوح يستقبل عروض من أي مزوّد،
+          // حتى لو فيه مزوّدين مسجّلين — مش بنقفل الطلب على المستخدم.
+          FilledButton.icon(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => CreateOrderScreen(
                         providerId: null,
@@ -488,6 +481,16 @@ class _ServiceScreenState extends State<ServiceScreen> {
                       ))),
               icon: const Icon(Icons.send_outlined, size: 18),
               label: const Text('اطلب الخدمة'),
+            ),
+          if (hasProviders)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ProvidersScreen(serviceId: '${s['id']}', title: '${s['name_ar']}'))),
+                icon: const Icon(Icons.person_search, size: 18),
+                label: const Text('شوف المزوّدين'),
+              ),
             ),
           if (state != ServiceState.available)
             Padding(

@@ -43,11 +43,11 @@ class _PlaceScreenState extends State<PlaceScreen> {
       _loadError = null;
     });
     try {
-      final v = await api.places();
+      final v = await api.places().timeout(const Duration(seconds: 10));
       String? gov;
       String? village;
       try {
-        final me = await api.me();
+        final me = await api.me().timeout(const Duration(seconds: 6));
         final p = (me['profile'] as Map?)?.cast<String, dynamic>() ?? me;
         gov = p['governorate_id']?.toString();
         village = p['village_id']?.toString();
