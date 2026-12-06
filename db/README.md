@@ -39,7 +39,7 @@
 | العنصر | العدد |
 |---|---|
 | جداول `public` | 85 |
-| دوال التطبيق (`svc_*`) | 271 |
+| دوال التطبيق (`svc_*`) | 272 |
 | سياسات RLS | 78 |
 | triggers | 51 |
 | indexes | 232 |
@@ -128,6 +128,7 @@ psql -X -v ON_ERROR_STOP=1 -f db/tests/acceptance_059.sql
 | 059 | فلاجز الإنشاء في حفظ الأقسام + حذف صفوف الاختبار |
 | 060 | is_active عند إنشاء الخدمة + is_test في الأماكن والمستندات + التدخّل الإداري + svc_admin_audit_list + حي |
 | 061 | تدقيق قبل/بعد لدفعة أولى من الدوال القديمة + بروفايل المزوّد لنفسه + تعطيل الحساب فعلًا + svc_admin_user_set_test |
+| 062 | توحيد اسم الكيان في التدقيق (svc_audit_canonical) + الدفعة التانية من التدقيق + إصلاح svc_admin_settings_set |
 
 ## 8. ما تغيّر في 059
 
@@ -156,6 +157,14 @@ psql -X -v ON_ERROR_STOP=1 -f db/tests/acceptance_059.sql
 - `svc_provider_detail` — صاحب الحساب (والأدمن) بيشوف صف المزوّد مهما كانت حالة التوثيق، والتليفون بيظهر لصاحب الحساب كمان. نفس التوقيع. **المتأثر:** التطبيق (شاشة «ملفي»).
 - `svc_admin_user_set` — التعطيل بقى يحط `auth.users.banned_until` مع `is_blocked`، يعني الحساب بيتقفل فعلًا مش بس علم. نفس التوقيع. **المتأثر:** اللوحة.
 - `svc_admin_user_set_test(p_user, p_is_test, p_reason)` — جديدة، صلاحية `users.block`، بتعلّم `is_test` وبتعطّل الحساب، مع تدقيق قبل/بعد. **المتأثر:** اللوحة.
+
+## 8-د. ما تغيّر في 062
+
+- `svc_audit_canonical(text)` — جديدة. بتحوّل أي اسم كيان قصير (`order`, `job`, `settings`, `dispute`, ...) لاسم الجدول الكامل. الاسم النهائي الموحّد في سجل التدقيق هو **اسم الجدول الكامل**: `svc_orders`, `svc_jobs`, `svc_categories`, `svc_services`, `svc_providers`, `svc_disputes`, `svc_settings`, ... **المتأثر:** اللوحة (فلتر واحد بدل اتنين).
+- `svc_audit_write` — بقت تخزّن الاسم الموحّد.
+- `svc_admin_audit_list` — بتقبل الاسم القصير أو الكامل، وبترجّع `entity` موحّد + `entity_raw` للاسم المخزَّن. الصفوف القديمة بتظهر بالاسم الموحّد من غير تعديل السجل.
+- 7 دوال بقت تسجّل قبل/بعد: `svc_admin_provider_review`, `svc_admin_doc_review`, `svc_admin_dispute_resolve`, `svc_open_dispute`, `svc_dispute_attach_evidence`, `svc_admin_settings_set`, `svc_admin_set_test_mode`. نفس التوقيعات. **المتأثر:** اللوحة.
+- `svc_admin_settings_set` — **إصلاح**: كانت بتشير لأعمدة مش موجودة (`min_topup`, `min_payout`, `daily_topup_limit`, `max_balance`, `app_instapay`) وكانت بتفشل على أي نداء. بقت بتحدّث الأعمدة الحقيقية بس (بدون `commission_rate`، دي ليها مسارها). **المتأثر:** اللوحة.
 
 ## 9. قواعد التعديل
 
