@@ -129,6 +129,7 @@ abstract class Api {
   Future<void> respondCounter(String quoteId, String action, {num? price});
   Future<void> providerStatus(String orderId, String status, {num? finalPrice});
   Future<Map<String, dynamic>> confirmCompletion(String orderId);
+  Future<void> sendMessage(String orderId, String body);
   Future<void> submitReview(String orderId, int stars, {List<String> tags, String? comment});
   Future<List<Map<String, dynamic>>> myReceipts();
   Future<List<Map<String, dynamic>>> notifications();
@@ -354,6 +355,9 @@ class MockApi implements Api {
   }
 
   @override
+  @override
+  Future<void> sendMessage(String orderId, String body) async {}
+
   Future<Map<String, dynamic>> confirmCompletion(String orderId) async {
     final o = _orders.firstWhere((e) => e['id'] == orderId);
     final amount = (o['final'] ?? o['agreed'] ?? 0) as num;
@@ -718,6 +722,11 @@ class SupabaseApi implements Api {
   @override
   Future<Map<String, dynamic>> confirmCompletion(String orderId) async =>
       _json(await _c.rpc('svc_confirm_completion', params: {'p_order': orderId}));
+
+  @override
+  Future<void> sendMessage(String orderId, String body) async {
+    await _c.rpc('svc_send_message', params: {'p_order': orderId, 'p_body': body});
+  }
 
   @override
   Future<void> submitReview(String orderId, int stars, {List<String> tags = const [], String? comment}) async {
