@@ -158,10 +158,14 @@ class _RootGateState extends State<RootGate> {
     try {
       final me = await api.me();
       RoleState.applyFromMe(me);
+      // svc_me بيرجّع {profile: {...}} — الرقم جوه profile مش في الجذر.
+      final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ??
+          const <String, dynamic>{};
       // لو الحساب عنده الدورين، نسأله يبدأ بأنهي تجربة.
       _askRole = RoleState.hasProviderProfile;
       // حساب جوجل جديد: مفيش رقم موبايل — نطلبه مرة واحدة.
-      _needPhone = (me['phone'] ?? '').toString().trim().isEmpty;
+      _needPhone =
+          (prof['phone'] ?? me['phone'] ?? '').toString().trim().isEmpty;
     } catch (_) {
       _needPhone = true;
     }
