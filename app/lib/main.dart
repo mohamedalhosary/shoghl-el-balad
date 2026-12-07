@@ -13,7 +13,6 @@ import 'theme.dart';
 import 'screens/auth.dart';
 import 'screens/home.dart';
 import 'screens/provider.dart';
-import 'screens/role_select.dart';
 import 'screens/terms_flow.dart';
 import 'screens/pages.dart';
 import 'screens/phone_gate.dart';
@@ -182,9 +181,8 @@ class RootGate extends StatefulWidget {
 class _RootGateState extends State<RootGate> {
   bool _loading = true;
   bool _onboarded = false;
-  bool _intentPicked = false;
-  bool _needPhone = false;
   bool _needPlace = false;
+  bool _needPhone = false;
   bool _needNewPassword = false;
 
   StreamSubscription<AuthState>? _authSub;
@@ -275,14 +273,7 @@ class _RootGateState extends State<RootGate> {
       if (!_onboarded) {
         return OnboardingScreen(onDone: () => setState(() => _onboarded = true));
       }
-      // اختيار الدور قبل الدخول: عميل ولا مزوّد؟ النيّة بتتسجّل وبتكمل مع الدخول.
-      if (!_intentPicked) {
-        return RoleSelectScreen(
-          onChoose: (r) => setState(() => _intentPicked = true),
-          onPicked: () => setState(() => _intentPicked = true),
-        );
-      }
-      // الشروط التفاعلية بعد اختيار الدور وقبل التسجيل — البنود حسب الدور.
+      // الشروط التفاعلية قبل التسجيل — الحساب الجديد بيبدأ عميل دايماً.
       if (!TermsState.acceptedFor(RoleState.intent)) {
         return TermsFlowScreen(
           role: RoleState.intent,

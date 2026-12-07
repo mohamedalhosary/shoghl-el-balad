@@ -230,6 +230,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _tile(Icons.favorite_border, 'المفضلة', sub: 'مزوّدين حفظتهم', onTap: () {
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen()));
               }),
+              // المسار الوحيد إن الحساب يبقى مزوّد: طلب واضح بيراجعه فريق الإدارة.
+              _tile(Icons.handyman_outlined, 'ابقى مزوّد',
+                  sub: RoleState.hasProviderProfile
+                      ? 'طلبك مرفوع — مستني مراجعة الإدارة'
+                      : 'قدّم خدمتك واستقبل طلبات من منطقتك',
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => ProviderRegisterScreen(
+                            onDone: _load, edit: RoleState.hasProviderProfile)));
+                    _load();
+                  }),
             ],
             _tile(Icons.alternate_email, 'الإيميل',
                 sub: (api.userEmail ?? '').isEmpty
