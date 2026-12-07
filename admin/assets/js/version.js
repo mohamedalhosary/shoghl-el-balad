@@ -7,6 +7,6 @@
                  واللوحة بتعرض اسم النشرة بس من غير وقت — لأن رقم مش متأكد
                  بيخلّي المرجع نفسه مش موثوق. */
 export const VERSION = {
-  release: "publish-2026-12-07.7",
+  release: "publish-2026-12-07.8",
   committed_at: null,
 };
