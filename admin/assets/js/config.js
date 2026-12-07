@@ -33,6 +33,7 @@ export const TABLES = {
   quotes: "svc_quotes",
   quoteEvents: "svc_quote_events",
   receipts: "svc_receipts",
+  payments: "svc_payments",
   reviews: "svc_reviews",
   publicReviews: "svc_public_reviews",
   disputes: "svc_disputes",
@@ -202,6 +203,13 @@ export const STATUS = {
     withdrawn: { label: "مسحوب", tone: "gray" },
     expired: { label: "منتهي", tone: "gray" },
     countered: { label: "تفاوض", tone: "purple" },
+  },
+  payment: {
+    created: { label: "اتعمل", tone: "gray" },
+    pending: { label: "قيد التأكيد", tone: "amber" },
+    paid: { label: "مدفوع", tone: "green" },
+    failed: { label: "فشل", tone: "red" },
+    refunded: { label: "مسترد", tone: "purple" },
   },
   verification: {
     draft: { label: "مسودة", tone: "gray" },

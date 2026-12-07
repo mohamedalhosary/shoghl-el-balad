@@ -127,6 +127,11 @@ abstract class Api {
   Future<void> accountDeleteRequest(String reason);
   Future<void> accountDeleteCancel();
 
+  /// الدفع: بيفتح عملية دفع للطلب. لو الدفع مش مفعّل على السيرفر بيرجّع
+  /// {'enabled': false} — والواجهة بتقول للمستخدم «الدفع غير مفعّل».
+  Future<Map<String, dynamic>> paymentStart(String orderId);
+  Future<List<Map<String, dynamic>>> myPayments();
+
   Future<Map<String, dynamic>> createOrder({
     required String serviceId,
     required String description,
@@ -408,6 +413,12 @@ class MockApi implements Api {
     list.sort((a, b) => (b['rating'] as num).compareTo(a['rating'] as num));
     return list;
   }
+
+  @override
+  Future<Map<String, dynamic>> paymentStart(String orderId) async => {'enabled': false};
+
+  @override
+  Future<List<Map<String, dynamic>>> myPayments() async => const [];
 
   @override
   Future<void> accountDeleteRequest(String reason) async {}
@@ -1200,6 +1211,25 @@ class SupabaseApi implements Api {
     out['portfolio'] = raw['portfolio'] ?? const [];
     out['offers'] = raw['offers'] ?? const [];
     return out;
+  }
+
+  @override
+  Future<Map<String, dynamic>> paymentStart(String orderId) async {
+    try {
+      final res = await _c.functions.invoke('paymob-create', body: {'order_id': orderId});
+      final data = res.data;
+      if (data is Map) return data.cast<String, dynamic>();
+      return {'enabled': false};
+    } catch (_) {
+      // 503 = المفاتيح مش متحطة. أي فشل تاني برضه مش هيوقف الطلب.
+      return {'enabled': false};
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> myPayments() async {
+    final rows = await _c.from('svc_payments').select('*').order('created_at', ascending: false).limit(50);
+    return (rows as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
   }
 
   @override

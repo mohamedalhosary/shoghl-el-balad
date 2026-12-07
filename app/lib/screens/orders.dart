@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
+import '../data/payments.dart';
 import '../push.dart';
 import 'chat.dart';
 import '../theme.dart';
@@ -420,6 +421,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Map<String, dynamic>? _d;
   bool _busy = false;
   List<Map<String, dynamic>> _media = const [];
+  List<Map<String, dynamic>> _payments = const [];
 
   @override
   void initState() {
@@ -436,6 +438,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     try {
       final m = await api.orderMedia(widget.orderId);
       if (mounted) setState(() => _media = m);
+    } catch (_) {}
+    // مدفوعات الطلب — لو القراءة فشلت الشاشة بتفضل زي ما هي.
+    try {
+      final ps = await api.myPayments();
+      if (mounted) {
+        setState(() => _payments =
+            ps.where((p) => '${p['order_id']}' == widget.orderId).toList());
+      }
     } catch (_) {}
   }
 
@@ -499,6 +509,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Map<String, dynamic>? get _review => (_d?['review'] as Map?)?.cast<String, dynamic>();
   Map<String, dynamic>? get _dispute => (_d?['dispute'] as Map?)?.cast<String, dynamic>();
   Map<String, dynamic>? get _provider => (_d?['provider'] as Map?)?.cast<String, dynamic>();
+
+  /// آخر دفعة إلكترونية على الطلب (لو فيه).
+  Map<String, dynamic>? get _payment => _payments.isEmpty ? null : _payments.first;
+
+  bool get _isPaid => _payment != null && '${_payment!['status']}' == 'paid';
+
+  String _payStatusAr(String s) {
+    switch (s) {
+      case 'paid':
+        return 'مدفوع';
+      case 'pending':
+        return 'قيد التأكيد';
+      case 'created':
+        return 'مستني الدفع';
+      case 'failed':
+        return 'فشل';
+      case 'refunded':
+        return 'مسترد';
+      default:
+        return 'قيد المتابعة';
+    }
+  }
   String get _serviceName => '${_d?['service'] ?? ''}';
   String get _categoryName => '${_d?['category'] ?? ''}';
 
@@ -731,6 +763,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               const SizedBox(height: 14),
               _contractCard(),
             ],
+            _paymentCard(),
             const SizedBox(height: 16),
             // المحادثة بتتفتح بعد ما الطلب يتعيّن لمزوّد — مفيش تواصل قبل القبول.
             if (_provider != null)
@@ -971,7 +1004,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Text(
                       _commissionLine(),
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                  const Text('الدفع تم كاش مباشرة للمزوّد', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+                  Text(_isPaid ? 'اتدفع أونلاين — العملية اتأكدت من مزوّد الدفع' : 'الدفع تم كاش مباشرة للمزوّد',
+                      style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                 ]),
               ),
             ],
@@ -1008,6 +1042,68 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   /// عقد الشغل: كل اللي اتفق عليه الطرفين في مكان واحد جوه الطلب.
+  /// الدفع الإلكتروني: بيظهر بعد تثبيت السعر، وبيقول الحالة بصراحة.
+  Widget _paymentCard() {
+    final o = _order;
+    final pay = _payment;
+    final canPay = !_isPaid &&
+        o['agreed_price'] != null &&
+        const ['agreed', 'on_way', 'arrived', 'started', 'provider_done']
+            .contains('${o['status']}');
+    if (pay == null && !canPay) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFDDE3D2)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.credit_card_outlined, size: 18, color: AppColors.navy),
+          const SizedBox(width: 6),
+          const Text('الدفع', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const Spacer(),
+          if (pay != null)
+            Text(_payStatusAr('${pay['status']}'),
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                    color: _isPaid ? const Color(0xFF2E7D32) : AppColors.gray)),
+        ]),
+        const SizedBox(height: 8),
+        if (pay != null) ...[
+          Text('المبلغ: ${pay['amount'] ?? ''} ج', style: const TextStyle(fontWeight: FontWeight.w700)),
+          if ('${pay['provider_txn'] ?? ''}'.isNotEmpty)
+            Text('رقم العملية: ${pay['provider_txn']}',
+                style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          if (pay['paid_at'] != null)
+            Text('اتدفعت: ${_fmtDate(pay['paid_at'])}',
+                style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+        ] else
+          const Text('لسه متدفعش — تقدر تدفع أونلاين من هنا، أو كاش للمزوّد وقت الشغل.',
+              style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6)),
+        if (canPay) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      await payOrder(context, widget.orderId);
+                      await _load();
+                    },
+              icon: const Icon(Icons.payments_outlined, size: 18),
+              label: const Text('ادفع أونلاين'),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+
   Widget _contractCard() {
     final pr = _provider!;
     final price = _order['agreed_price'];
