@@ -4,7 +4,7 @@ import '../push.dart';
 import '../theme.dart';
 import 'auth.dart';
 
-/// نسيت كلمة السر — بالإيميل الحقيقي لو الحساب مسجّل واحد، وإلا بنقول للمستخدم
+/// نسيت كلمة المرور — بالإيميل الحقيقي لو الحساب مسجّل واحد، وإلا بنقول للمستخدم
 /// يكلّم الإدارة. مفيش SMS خالص (مفيش مزوّد مجاني) ومفيش أي وعد بكود.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -33,11 +33,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('نسيت كلمة السر')),
+      appBar: AppBar(title: const Text('نسيت كلمة المرور')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text('اكتب الإيميل اللي مربوط بحسابك، وهنبعتلك رابط تغيّر بيه كلمة السر.',
+          const Text('اكتب الإيميل اللي مربوط بحسابك، وهنبعتلك رابط تغيّر بيه كلمة المرور.',
               style: TextStyle(color: AppColors.gray, height: 1.8)),
           const SizedBox(height: 18),
           TextField(
@@ -97,7 +97,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 }
 
-/// شاشة إجبارية بعد الدخول لما الإدارة تكون عملت إعادة تعيين لكلمة السر.
+/// شاشة إجبارية بعد الدخول لما الإدارة تكون عملت إعادة تعيين لكلمة المرور.
 /// المستخدم مش بيدخل التطبيق قبل ما يحطّ كلمة سر جديدة بنفسه.
 class ChangePasswordScreen extends StatefulWidget {
   final VoidCallback onDone;
@@ -116,7 +116,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     final p1 = _pass.text;
     final p2 = _pass2.text;
     if (p1.length < 6) {
-      setState(() => _error = 'كلمة السر لازم ٦ حروف على الأقل');
+      setState(() => _error = 'كلمة المرور لازم ٦ حروف على الأقل');
       return;
     }
     if (p1 != p2) {
@@ -147,13 +147,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           TextField(
             controller: _pass,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'كلمة السر الجديدة'),
+            decoration: const InputDecoration(labelText: 'كلمة المرور الجديدة'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _pass2,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'أكّد كلمة السر'),
+            decoration: const InputDecoration(labelText: 'أكّد كلمة المرور'),
           ),
           const SizedBox(height: 16),
           FilledButton(

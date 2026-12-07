@@ -43,13 +43,13 @@ String friendlyError(Object e) {
   final s = e.toString();
   final l = s.toLowerCase();
   if (l.contains('invalid login credentials') || l.contains('invalid_credentials')) {
-    return 'الرقم أو كلمة السر مش صح.';
+    return 'الرقم أو كلمة المرور مش صح.';
   }
   if (l.contains('user already registered') || l.contains('already been registered')) {
     return 'الرقم ده متسجل قبل كده — جرب تدخل بيه.';
   }
   if (l.contains('password should be at least') || l.contains('weak password')) {
-    return 'كلمة السر قصيرة — خليها ٦ حروف على الأقل.';
+    return 'كلمة المرور قصيرة — خليها ٦ حروف على الأقل.';
   }
   if (l.contains('rate limit') || l.contains('too many requests')) {
     return 'جربت كتير في وقت قصير — استنى دقيقة وجرب تاني.';
@@ -296,7 +296,7 @@ class MockApi implements Api {
   @override
   Future<void> signIn(String phone, String password) async {
     await Future.delayed(const Duration(milliseconds: 300));
-    if (password.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    if (password.length < 6) throw ApiException('كلمة المرور لازم ٦ حروف على الأقل');
     _phone = phone;
     _name = 'عميل تجريبي';
   }
@@ -306,7 +306,7 @@ class MockApi implements Api {
     await Future.delayed(const Duration(milliseconds: 300));
     if (name.trim().isEmpty) throw ApiException('اكتب اسمك');
     if (phone.trim().length < 11) throw ApiException('اكتب رقم موبايل صحيح');
-    if (password.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    if (password.length < 6) throw ApiException('كلمة المرور لازم ٦ حروف على الأقل');
     _name = name.trim();
     _phone = phone.trim();
   }
@@ -322,12 +322,12 @@ class MockApi implements Api {
 
   @override
   Future<void> changePassword(String newPassword) async {
-    if (newPassword.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    if (newPassword.length < 6) throw ApiException('كلمة المرور لازم ٦ حروف على الأقل');
   }
 
   @override
   Future<void> sendPasswordReset(String email) async {
-    throw ApiException('استعادة كلمة السر بالإيميل محتاجة اتصال بالسيرفر.');
+    throw ApiException('استعادة كلمة المرور بالإيميل محتاجة اتصال بالسيرفر.');
   }
 
   @override
@@ -469,7 +469,7 @@ class MockApi implements Api {
     DateTime? scheduledAt,
     List<String> photos = const [],
   }) async {
-    if (estimate != null && estimate < 150) throw ApiException('أقل مبلغ للطلب 150 ج.');
+    if (estimate != null && estimate < 150) throw ApiException('أقل مبلغ للطلب 150 ج.م');
     final svc = services.firstWhere((s) => s['id'] == serviceId, orElse: () => services.first);
     final code = 'SHB-${1000 + _orderSeq}';
     _orderSeq++;
@@ -492,7 +492,7 @@ class MockApi implements Api {
 
   @override
   Future<void> submitQuote(String orderId, num price, {String? note, int? eta}) async {
-    if (price < 150) throw ApiException('أقل مبلغ للطلب 150 ج.');
+    if (price < 150) throw ApiException('أقل مبلغ للطلب 150 ج.م');
     final o = _orders.firstWhere((e) => e['id'] == orderId);
     (o['quotes'] as List).add({'id': 'q${_rand.nextInt(9999)}', 'provider': 'أبو إسلام', 'price': price, 'note': note, 'status': 'sent'});
     o['status'] = 'quoted';
@@ -942,16 +942,16 @@ class SupabaseApi implements Api {
 
   @override
   Future<void> changePassword(String newPassword) async {
-    if (newPassword.length < 6) throw ApiException('كلمة السر لازم ٦ حروف على الأقل');
+    if (newPassword.length < 6) throw ApiException('كلمة المرور لازم ٦ حروف على الأقل');
     try {
       await _c.auth.updateUser(sb.UserAttributes(password: newPassword));
     } on sb.AuthException catch (e) {
       final c = (e.code ?? '').toLowerCase();
       if (c.contains('weak') || c.contains('password')) {
-        throw ApiException('كلمة السر ضعيفة. خليها ٦ حروف على الأقل.');
+        throw ApiException('كلمة المرور ضعيفة. خليها ٦ حروف على الأقل.');
       }
-      if (c.contains('same')) throw ApiException('كلمة السر الجديدة لازم تختلف عن القديمة.');
-      throw ApiException('مقدرناش نحفظ كلمة السر. جرّب تاني.');
+      if (c.contains('same')) throw ApiException('كلمة المرور الجديدة لازم تختلف عن القديمة.');
+      throw ApiException('مقدرناش نحفظ كلمة المرور. جرّب تاني.');
     } catch (_) {
       throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
     }

@@ -108,8 +108,8 @@ class _PlaceScreenState extends State<PlaceScreen> {
   String get _title => _areaId == null ? 'محافظة $_govName' : '$_areaType $_areaName';
 
   String get _subtitle => _areaId == null
-      ? 'اختار المركز أو اقبل محافظة $_govName كلها'
-      : 'اختار القرية أو اقبل $_areaType $_areaName كلها';
+      ? 'اختار المركز، أو اختار محافظة $_govName كلها'
+      : 'اختار القرية، أو اختار $_areaType $_areaName كلها';
 
   /// الحفظ: بنبعت المستوى اللي اختاره. لو لسه مش مسجّل بنكمّل عادي.
   Future<void> _save({String? areaId, String? villageId}) async {

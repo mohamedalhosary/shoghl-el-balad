@@ -5,6 +5,7 @@ import '../main.dart';
 import '../app_mode.dart';
 import 'place.dart';
 import 'password_reset.dart';
+import 'pages.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -16,6 +17,9 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _login = true;
   bool _busy = false;
   bool _showPass = false;
+  // الموافقة على الشروط — إلزامية لإنشاء حساب جديد (عيب 52).
+  bool _agreeTerms = false;
+  String? _termsErr;
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _pass = TextEditingController();
@@ -54,12 +58,14 @@ class _AuthScreenState extends State<AuthScreen> {
     final n = _login ? null : (_name.text.trim().isEmpty ? 'اكتب اسمك' : null);
     final p = _phoneCheck(_phone.text);
     final s = _passCheck(_pass.text);
+    final t = (!_login && !_agreeTerms) ? 'لازم توافق على شروط الاستخدام الأول' : null;
     setState(() {
       _nameErr = n;
       _phoneErr = p;
       _passErr = s;
+      _termsErr = t;
     });
-    return n == null && p == null && s == null;
+    return n == null && p == null && s == null && t == null;
   }
 
   Future<void> _submit() async {
@@ -73,6 +79,9 @@ class _AuthScreenState extends State<AuthScreen> {
         if (!mounted) return;
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlaceScreen()));
       }
+      // الحقول بتتفضّى قبل الانتقال: على الويب الشاشة بتفضل في شجرة الوصول
+      // بعد الدخول، وكان قارئ الشاشة يقدر يقرا كلمة المرور كنص.
+      _wipeFields();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RootGate()));
     } catch (e) {
@@ -84,6 +93,14 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// مسح كل الحقول من الـcontrollers ومن الشجرة.
+  void _wipeFields() {
+    _name.clear();
+    _phone.clear();
+    _pass.clear();
+    setState(() => _showPass = false);
   }
 
   /// الدخول بحساب جوجل: شيت اختيار الحساب جوه التطبيق (Credential Manager) + signInWithIdToken.
@@ -99,6 +116,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!api.isSignedIn) {
         throw ApiException('جوجل رجّع توكن بس الجلسة ما اتفتحتش على السيرفر.');
       }
+      _wipeFields();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RootGate()));
     } catch (e) {
@@ -136,6 +154,9 @@ class _AuthScreenState extends State<AuthScreen> {
       _nameErr = null;
       _phoneErr = null;
       _passErr = null;
+      _termsErr = null;
+      _pass.clear();
+      _showPass = false;
     });
   }
 
@@ -236,6 +257,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         TextField(
                           controller: _pass,
                           obscureText: !_showPass,
+                          autocorrect: false,
+                          enableSuggestions: false,
                           textInputAction: TextInputAction.done,
                           onSubmitted: (_) {
                             if (!_busy) _submit();
@@ -251,25 +274,75 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
                         ),
+                        if (!_login) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Checkbox(
+                                value: _agreeTerms,
+                                onChanged: _busy
+                                    ? null
+                                    : (v) => setState(() {
+                                          _agreeTerms = v ?? false;
+                                          _termsErr = null;
+                                        }),
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Wrap(
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      const Text('أوافق على ',
+                                          style: TextStyle(fontSize: 12.5, color: AppColors.gray)),
+                                      InkWell(
+                                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                            builder: (_) => const TermsScreen())),
+                                        child: const Text('شروط الاستخدام والخصوصية',
+                                            style: TextStyle(
+                                                fontSize: 12.5,
+                                                color: AppColors.navy,
+                                                fontWeight: FontWeight.w700,
+                                                decoration: TextDecoration.underline)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_termsErr != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(_termsErr!,
+                                  style: const TextStyle(color: Color(0xFFB3261E), fontSize: 11.5)),
+                            ),
+                        ],
                       ],
                     ),
                   ),
                   if (_login)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 8, end: 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
                       child: TextButton(
                         onPressed: _busy
                             ? null
                             : () => Navigator.of(context).push(MaterialPageRoute(
                                 builder: (_) => const ForgotPasswordScreen())),
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          minimumSize: const Size(0, 36),
+                          tapTargetSize: MaterialTapTargetSize.padded,
                         ),
-                        child: const Text('نسيت كلمة السر؟',
+                        child: const Text('نسيت كلمة المرور؟',
                             style: TextStyle(
                                 color: AppColors.gray, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      ),
                       ),
                     ),
                   if (_error != null) ...[

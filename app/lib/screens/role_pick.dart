@@ -43,7 +43,7 @@ class RolePickScreen extends StatelessWidget {
               role: RoleState.provider,
               icon: Icons.handyman_outlined,
               title: 'عايز شغل',
-              sub: 'قدّم خدماتك للناس في فاقوس والقرى، واستقبل طلبات من قريتك.',
+              sub: 'قدّم خدماتك للناس في منطقتك، واستقبل طلبات من قريتك.',
               points: const ['تسجّل ملفك المهني وخدماتك ومناطقك', 'تستقبل طلبات وتقدّم عروض أسعار'],
             ),
             const SizedBox(height: 18),
