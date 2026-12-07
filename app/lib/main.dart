@@ -184,7 +184,6 @@ class RootGate extends StatefulWidget {
 
 class _RootGateState extends State<RootGate> {
   bool _loading = true;
-  bool _onboarded = false;
   bool _needPlace = false;
   bool _needPhone = false;
   bool _needNewPassword = false;
@@ -294,10 +293,8 @@ class _RootGateState extends State<RootGate> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (!api.isSignedIn) {
-      if (!_onboarded) {
-        return OnboardingScreen(onDone: () => setState(() => _onboarded = true));
-      }
-      // المدخل: سبليش/تعريف ← تسجيل الدخول. مفيش شروط ولا إذن إشعارات قبل الدخول.
+      // المدخل: سبليش ← تسجيل الدخول مباشرة. شاشة «ابدأ» اتشالت لأن محمد طلب
+      // إن أول شاشة بعد السبليش تكون الدخول. مفيش شروط ولا إذن إشعارات هنا.
       return const AuthScreen();
     }
     if (_needPhone) {
