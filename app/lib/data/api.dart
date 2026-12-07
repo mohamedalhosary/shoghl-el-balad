@@ -1718,6 +1718,39 @@ class SupabaseApi implements Api {
 
 late Api api;
 
+/// اسم المكان المحفوظ للعرض (قرية — مركز، أو مركز/مدينة، أو محافظة).
+/// البروفايل بيخزّن معرّفات بس، فبنحوّلها لاسم من شجرة المناطق.
+Future<String> placeLabelOf(Api api) async {
+  try {
+    final d = await api.me();
+    final prof = (d['profile'] as Map?)?.cast<String, dynamic>() ?? d;
+    final villageId = prof['village_id'];
+    final areaId = prof['area_id'];
+    final govId = prof['governorate_id'];
+    if (villageId == null && areaId == null && govId == null) return '';
+    final govs = await api.places();
+    for (final g in govs) {
+      final govName = (g['name'] ?? '').toString();
+      for (final a in ((g['areas'] as List?) ?? const [])) {
+        final am = a as Map;
+        if (areaId != null && am['id'] == areaId) {
+          final areaName = (am['name'] ?? '').toString();
+          for (final v in ((am['villages'] as List?) ?? const [])) {
+            if (villageId != null && (v as Map)['id'] == villageId) {
+              return '${v['name']} — $areaName';
+            }
+          }
+          return areaName;
+        }
+      }
+      if (areaId == null && villageId == null && govId != null && g['id'] == govId) {
+        return govName;
+      }
+    }
+  } catch (_) {}
+  return '';
+}
+
 /// نطاق المكان من بروفايل المستخدم: المركز/المدينة، والقرية لو مفيش مركز.
 /// null معناه مفيش نطاق محفوظ — السيرفر بيعرض الكل.
 String? placeScopeOf(Map<String, dynamic> prof) {
