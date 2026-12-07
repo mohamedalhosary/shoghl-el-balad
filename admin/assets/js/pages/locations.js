@@ -3,9 +3,8 @@ import { RPCS } from "../config.js";
 import { rpc, rpcAny, select } from "../lib/api.js";
 import { h, emptyState, toast, modal, field, input, selectEl, clear, icon, errorState, confirmDialog } from "../lib/ui.js";
 import { num } from "../lib/format.js";
-import { kpiCard, sectionCard, permissionState } from "../lib/parts.js";
+import { kpiCard, sectionCard } from "../lib/parts.js";
 import { recordSoftFailure } from "../lib/soft.js";
-import { can } from "../lib/me.js";
 
 const KIND_LABEL = { markaz: "مركز", city: "مدينة", neighborhood: "حي", village: "قرية", ezba: "عزبة" };
 
@@ -20,23 +19,6 @@ export default {
     const areaBox = h("div", { class: "stack", style: { gap: "6px" } });
     const villageBox = h("div");
     const kpiBox = h("div", { class: "kpis" });
-
-    /* بوابة الصلاحية: من غير places.read مفيش شاشة أصلاً، ومن غير places.write
-       أزرار الفتح والقفل والتعديل والإضافة بتتقفل وبنقول السبب. */
-    if (!can("places.read")) {
-      wrap.append(permissionState("places.read", {
-        title: "الأماكن مقفولة عليك",
-        text: "شاشة التغطية الجغرافية محتاجة صلاحية places.read.",
-      }));
-      return wrap;
-    }
-    const mayWrite = can("places.write");
-    const lockProps = () => (mayWrite ? {} : { disabled: "disabled", title: "محتاج صلاحية places.write" });
-    if (!mayWrite) {
-      wrap.append(h("div", { class: "card" },
-        h("div", { class: "card__body small muted" },
-          "الفتح والقفل والتعديل وإضافة الأماكن محتاجين صلاحية places.write — الأزرار دي مقفولة على حسابك.")));
-    }
 
     async function reload() {
       try {
@@ -137,7 +119,7 @@ export default {
           h("div", {}, h("h3", {}, area ? area.name_ar : "اختار مركز"),
             h("p", { class: "small muted" }, `${num(list.length)} قرية/عزبة`)),
           h("div", { style: { marginInlineStart: "auto" }, class: "row" },
-            h("button", { ...lockProps(), class: "btn btn--primary btn--sm", onclick: () => editPlace("village", null), "aria-label": "إضافة قرية جديدة" }, "+ قرية"))),
+            h("button", { class: "btn btn--primary btn--sm", onclick: () => editPlace("village", null), "aria-label": "إضافة قرية جديدة" }, "+ قرية"))),
         list.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {}, h("th", {}, "الاسم"), h("th", {}, "الإحداثيات"), h("th", {}, "المزوّدون"), h("th", {}, "الحالة"), h("th", {}, "إجراءات"))),
@@ -154,9 +136,8 @@ export default {
                 })()),
                 h("td", {}, v.is_open ? h("span", { class: "pill pill--green" }, "متاحة") : h("span", { class: "pill pill--amber" }, "قريبًا")),
                 h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
-                  h("button", { ...lockProps(), class: "btn btn--ghost btn--sm", onclick: () => editPlace("village", v) }, "تعديل"),
+                  h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("village", v) }, "تعديل"),
                   h("button", {
-                    ...lockProps(),
                     class: v.is_active === false ? "btn btn--soft btn--sm" : "btn btn--danger btn--sm",
                     "aria-label": `${v.is_active === false ? "تفعيل" : "تعطيل"} ${v.name_ar}`,
                     onclick: () => toggleActive(v),
@@ -166,7 +147,6 @@ export default {
 
     /* تعطيل/تفعيل مكان تجريبي أو حقيقي — بيمشي بنفس دالة الحفظ */
     async function toggleActive(v) {
-      if (!mayWrite) { toast("محتاج صلاحية places.write", "error"); return; }
       const next = v.is_active === false;
       const ok = await confirmDialog({
         title: next ? "تفعيل المكان" : "تعطيل المكان",
@@ -193,7 +173,6 @@ export default {
     }
 
     function editPlace(level, row) {
-      if (!mayWrite) { toast("محتاج صلاحية places.write", "error"); return; }
       const name = input({ value: row?.name_ar || "", placeholder: "اسم المكان" });
       const isOpen = h("input", { type: "checkbox", checked: row ? row.is_open : true });
       const isTest = h("input", { type: "checkbox", checked: row ? !!row.is_test : false });
@@ -241,12 +220,12 @@ export default {
       h("section", { class: "card card--pad" },
         h("div", { class: "row row--between", style: { marginBottom: "10px" } },
           h("h3", { style: { fontSize: "15px" } }, "المحافظات"),
-          h("button", { ...lockProps(), class: "btn btn--ghost btn--sm", onclick: () => editPlace("governorate", null), "aria-label": "إضافة محافظة" }, "+")),
+          h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("governorate", null), "aria-label": "إضافة محافظة" }, "+")),
         govBox),
       h("section", { class: "card card--pad" },
         h("div", { class: "row row--between", style: { marginBottom: "10px" } },
           h("h3", { style: { fontSize: "15px" } }, "المراكز والمدن"),
-          h("button", { ...lockProps(), class: "btn btn--ghost btn--sm", onclick: () => editPlace("area", null), "aria-label": "إضافة مركز أو مدينة" }, "+")),
+          h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPlace("area", null), "aria-label": "إضافة مركز أو مدينة" }, "+")),
         areaBox),
       villageBox
     );
@@ -344,7 +323,6 @@ export default {
         }
       }
       const openPlace = async (item) => {
-        if (!mayWrite) { toast("محتاج صلاحية places.write", "error"); return; }
         const ok = await confirmDialog({
           title: "فتح المكان",
           message: `«${item.row.name_ar}» هيظهر للناس ويبقى متاح للطلبات.`,
@@ -375,7 +353,7 @@ export default {
                 h("td", {}, h("b", {}, item.row.name_ar)),
                 h("td", {}, item.level === "area" ? (KIND_LABEL[item.row.kind] || "مركز") : (KIND_LABEL[item.row.kind] || "قرية")),
                 h("td", { class: "small muted" }, item.level === "area" ? item.gov.name_ar : `${item.area.name_ar} · ${item.gov.name_ar}`),
-                h("td", {}, h("button", { ...lockProps(), class: "btn btn--primary btn--sm", onclick: () => openPlace(item) }, "افتح")))))))
+                h("td", {}, h("button", { class: "btn btn--primary btn--sm", onclick: () => openPlace(item) }, "افتح")))))))
           : h("div", { class: "card__body" }, emptyState({ icon: "check", title: "مفيش أماكن مقفولة", text: "كل الأماكن مفتوحة دلوقتي." })),
       });
     }
@@ -407,7 +385,6 @@ export default {
               h("td", {}, h("b", {}, r.name_ar || r.name || "—")),
               h("td", {}, open ? h("span", { class: "pill pill--green" }, "مفتوح") : h("span", { class: "pill pill--amber" }, "مقفول")),
               h("td", {}, h("button", {
-                ...lockProps(),
                 class: open ? "btn btn--danger btn--sm" : "btn btn--primary btn--sm",
                 onclick: async () => {
                   try {

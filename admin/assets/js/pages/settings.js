@@ -1,8 +1,8 @@
 /* الإعدادات: العمولة والحدود والأدوار وسجل التدقيق */
 import { RPCS } from "../config.js";
 import { rpc } from "../lib/api.js";
-import { h, toast, field, input, errorState, pill } from "../lib/ui.js";
-import { kpiCard, sectionCard } from "../lib/parts.js";
+import { h, toast, field, input, errorState, denialOf, pill } from "../lib/ui.js";
+import { kpiCard, sectionCard, permissionBody } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { money, pct, date, num } from "../lib/format.js";
 import { can } from "../lib/me.js";
@@ -12,18 +12,21 @@ export default {
   subtitle: "العمولة والحدود والأدوار وسجل التدقيق",
   async render() {
     let s = {}, roles = [], audit = [];
-    try {
-      const [sett, rl, ad] = await Promise.all([
-        rpc(RPCS.settingsGet, {}),
-        rpc(RPCS.rolesList, {}).catch(() => ({})),
-        rpc(RPCS.audit, { p_limit: 40 }).catch(() => []),
-      ]);
-      s = sett?.settings || sett || {};
-      roles = asArray(rl.roles || rl, ["roles"]);
-      audit = asArray(ad, ["audit"]);
-    } catch (e) {
-      return errorState(e, () => location.reload());
-    }
+    /* تلات مصادر مستقلة: فشل قايمة الأدوار أو سجل التدقيق مش بيسقّط الإعدادات،
+       ومش بيتحوّل لـ{} أو [] — الخطأ بيتحفظ ويتقال صريح. */
+    const [settR, rolesR, auditR] = await Promise.allSettled([
+      rpc(RPCS.settingsGet, {}),
+      rpc(RPCS.rolesList, {}),
+      rpc(RPCS.audit, { p_limit: 40 }),
+    ]);
+    if (settR.status === "rejected") return errorState(settR.reason, () => location.reload());
+    s = settR.value?.settings || settR.value || {};
+    const rolesDenial = rolesR.status === "rejected" ? denialOf(rolesR.reason) : null;
+    const rolesError = rolesR.status === "rejected" ? rolesR.reason : null;
+    if (rolesR.status === "fulfilled") { const rl = rolesR.value || {}; roles = asArray(rl.roles || rl, ["roles"]); }
+    const auditDenial = auditR.status === "rejected" ? denialOf(auditR.reason) : null;
+    const auditError = auditR.status === "rejected" ? auditR.reason : null;
+    if (auditR.status === "fulfilled") audit = asArray(auditR.value, ["audit"]);
 
     /* فترة العرض خلصت — النسبة سارية على طول */
     const promoActive = () => !!(s.commission_promo_until && new Date(s.commission_promo_until) > new Date());
@@ -132,7 +135,11 @@ export default {
       sectionCard({
         title: "الأدوار والصلاحيات",
         subtitle: "الأدوار المتاحة لتعيينها للمستخدمين",
-        body: roles.length
+        body: rolesDenial
+          ? permissionBody(rolesDenial.permission || "users.roles", { text: "قايمة الأدوار والصلاحيات مش بتتحمّل للحساب ده — مش إن مفيش أدوار معرّفة." })
+          : rolesError
+          ? h("div", { class: "card__body" }, errorState(rolesError, () => location.reload()))
+          : roles.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {}, h("th", {}, "الدور"), h("th", {}, "الكود"), h("th", {}, "النطاق"), h("th", {}, "الصلاحيات"))),
               h("tbody", {}, ...roles.map((r) => h("tr", {},
@@ -146,7 +153,11 @@ export default {
       sectionCard({
         title: "سجل التدقيق",
         subtitle: "آخر العمليات الحساسة على البيانات",
-        body: audit.length
+        body: auditDenial
+          ? permissionBody(auditDenial.permission || "audit.read", { text: "سجل التدقيق مش بيتحمّل للحساب ده — مش إن مفيش عمليات مسجّلة." })
+          : auditError
+          ? h("div", { class: "card__body" }, errorState(auditError, () => location.reload()))
+          : audit.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {}, h("th", {}, "العملية"), h("th", {}, "الجدول"), h("th", {}, "المنفّذ"), h("th", {}, "التاريخ"))),
               h("tbody", {}, ...audit.slice(0, 25).map((a) => h("tr", {},

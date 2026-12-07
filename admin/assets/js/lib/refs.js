@@ -14,33 +14,13 @@ const cache = {
   governorates: new Map(),
 };
 
-/* =========================================================
-   المسار البديل (قراءة الجداول بدل نداء الدالة) ممنوع يبقى صامت.
-   كل مرة بنمشي فيه بنسجّل السبب في console.warn وبنسلّمه للواجهة
-   عشان يطلع فوق الشاشة. «فاضي» غير «مش قادر أقرا».
-   ========================================================= */
-const fallbackNotes = new Map();
-
-export function refsFallbackNotes() { return [...fallbackNotes.values()]; }
-
-function noteFallback(source, err, detail) {
-  const reason = String(err?.message || err || "سبب مش معروف");
-  fallbackNotes.set(source, { source, reason, detail: detail || "" });
-  console.warn(`[refs] مسار بديل: نداء ${source} فشل — ${reason}${detail ? " · " + detail : ""}`);
-}
-
-function clearFallback(source) { fallbackNotes.delete(source); }
-
 export async function loadCatalog(force = false) {
   if (cache.catalog && !force) return cache.catalog;
   let payload = null;
-  let err = null;
   try {
     payload = await rpc(RPCS.catalog, {});
-    clearFallback("svc_catalog");
   } catch (e) {
     recordSoftFailure(e);
-    err = e;
     payload = null;
   }
   if (!payload) {
@@ -48,9 +28,6 @@ export async function loadCatalog(force = false) {
       softData(select(TABLES.categories, { columns: "*", limit: 300 }), { rows: [] }),
       softData(select(TABLES.services, { columns: "*", limit: 2000 }), { rows: [] }),
     ]);
-    noteFallback("svc_catalog", err, (!cats.rows.length && !svcs.rows.length)
-      ? "والجداول المباشرة (svc_categories · svc_services) رجعت فاضية كمان — القوايم هتفضل فاضية، والسبب مكتوب فوق."
-      : "بنقرا من svc_categories · svc_services مباشرة.");
     payload = cats.rows.map((c) => ({ ...c, services: svcs.rows.filter((s) => s.category_id === c.id) }));
   }
   const list = asArray(payload, ["categories", "catalog"]);
@@ -67,13 +44,10 @@ export async function loadCatalog(force = false) {
 export async function loadPlaces(force = false) {
   if (cache.places && !force) return cache.places;
   let payload = null;
-  let err = null;
   try {
     payload = await rpc(RPCS.places, {});
-    clearFallback("svc_places");
   } catch (e) {
     recordSoftFailure(e);
-    err = e;
     payload = null;
   }
   if (!payload) {
@@ -82,9 +56,6 @@ export async function loadPlaces(force = false) {
       softData(select(TABLES.areas, { columns: "*", limit: 500 }), { rows: [] }),
       softData(select(TABLES.villages, { columns: "*", limit: 2000 }), { rows: [] }),
     ]);
-    noteFallback("svc_places", err, (!govs.rows.length && !areas.rows.length && !villages.rows.length)
-      ? "والجداول المباشرة (svc_governorates · svc_areas · svc_villages) رجعت فاضية كمان — قوايم الأماكن هتفضل فاضية، والسبب مكتوب فوق."
-      : "بنقرا من svc_governorates · svc_areas · svc_villages مباشرة.");
     payload = { governorates: govs.rows, areas: areas.rows, villages: villages.rows };
   }
   cache.places = payload;

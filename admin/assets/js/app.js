@@ -5,8 +5,6 @@ import { $, $$, h, clear, toast, mountIcons, errorState, icon } from "./lib/ui.j
 import { initials } from "./lib/format.js";
 import { VERSION } from "./version.js";
 import { resetSoftDenials, takeSoftDenials } from "./lib/soft.js";
-import { refsNotice } from "./lib/parts.js";
-import { denialOf } from "./lib/denial.js";
 
 import dashboard from "./pages/dashboard.js";
 import users from "./pages/users.js";
@@ -93,11 +91,6 @@ async function bootSession() {
       state.admin = null;
       return { ok: false };
     }
-    /* رفض صلاحية مش فشل شبكة: لو السيرفر قال «مش عندك صلاحية»، الرسالة
-       لازم تقول كده — مش «مش قادر أوصل للسيرفر» اللي بتخلي اللي بيصلّح
-       يدوّر في المكان الغلط. */
-    const dn = denialOf(e);
-    if (dn) return { ok: false, denied: dn };
     /* فشل مواصلات: القشرة لسه مقفولة، بس الجلسة بتفضل مكانها عشان
        ما نطردش الأدمن على شبكة وحشة. */
     return { ok: false, error: e };
@@ -225,9 +218,6 @@ async function renderRoute() {
           ? `قوايم مساعدة في الشاشة دي مش اتحمّلت — صلاحية ناقصة: ${perms.join(" / ")}. البيانات الأساسية معروضة زي ما هي.`
           : "بعض القوايم المساعدة مش اتحمّلت. البيانات الأساسية معروضة زي ما هي."));
     }
-    /* القراءة من الجداول بدل الدالة مش «عادي» — لازم تبان بسببها */
-    const rf = refsNotice();
-    if (rf) view.prepend(rf);
   } catch (e) {
     clear(view);
     view.append(errorState(e, () => renderRoute()));
@@ -321,7 +311,6 @@ function bindGlobal() {
       }
       showApp();
       renderWhoami();
-      renderVersion();
       renderRoute();
       toast("أهلاً بيك", "ok");
     } catch (err) {
@@ -335,8 +324,6 @@ function bindGlobal() {
 }
 
 function authMessage(err) {
-  const dn = denialOf(err);
-  if (dn) return `الحساب مش مصرّح${dn.permission ? ` — صلاحية ${dn.permission}` : ""}. كلّم مدير النظام.`;
   const m = (err?.message || "").toLowerCase();
   if (m.includes("invalid login") || m.includes("invalid_grant")) return "البريد أو كلمة المرور غلط.";
   if (m.includes("email not confirmed")) return "الحساب لسه مش متأكد. كلّم مدير النظام.";
@@ -358,9 +345,7 @@ async function main() {
     renderRoute();
     return;
   }
-  if (boot.denied) {
-    showTransient(`السيرفر رفض فتح اللوحة للحساب ده${boot.denied.permission ? ` — صلاحية ${boot.denied.permission}` : ""}. ده رفض صلاحية مش عطل شبكة.`);
-  } else if (boot.error) showTransient();
+  if (boot.error) showTransient();
   else showLogin();
 }
 

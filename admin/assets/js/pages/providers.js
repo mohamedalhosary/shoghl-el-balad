@@ -6,6 +6,9 @@ import { listController, kvList } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { loadCatalog, categoryName, villageName } from "../lib/refs.js";
 import { money, date, num } from "../lib/format.js";
+import { denialOf } from "../lib/ui.js";
+import { permissionBody } from "../lib/parts.js";
+import { softData } from "../lib/soft.js";
 
 const TABS = [
   { key: "pending", label: "بانتظار المراجعة" },
@@ -27,14 +30,17 @@ async function loadSpecializations(p, box) {
   try {
     const specs = await rpc(RPCS.specializations, {});
     all = asArray(specs, ["specializations"]).filter((x) => x.is_active !== false);
-    const mine = await rpc(RPCS.providerSpecializationsGet, { p_provider: p.id }).catch(() => []);
+    const mine = await rpc(RPCS.providerSpecializationsGet, { p_provider: p.id });
     for (const row of asArray(mine, ["specializations"])) {
       const id = row.specialization_id || row.id;
       if (id) selected.add(id);
     }
   } catch (e) {
     clear(box);
-    box.append(h("div", { class: "small muted" }, "مش قادر أجيب التخصصات دلوقتي."));
+    const dn = denialOf(e);
+    box.append(dn
+      ? permissionBody(dn.permission || "", { text: "تخصصات المزوّد مش بتتحمّل للحساب ده — مش إنه ملوش تخصصات." })
+      : h("div", { class: "small muted" }, "مش قادر أجيب التخصصات دلوقتي."));
     return;
   }
   if (!all.length) {
@@ -134,7 +140,7 @@ export default {
   title: "مقدّمو الخدمات",
   subtitle: "اعتماد المزوّدين وتوثيقهم ومتابعة تقييماتهم",
   async render() {
-    await loadCatalog().catch(() => {});
+    await softData(loadCatalog(), null);
     let active = "pending";
     let reload = () => {};
 

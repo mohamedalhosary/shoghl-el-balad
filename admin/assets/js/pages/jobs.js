@@ -6,6 +6,7 @@ import { kpiCard, sectionCard, listController } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { money, date, num, pct } from "../lib/format.js";
 import { can } from "../lib/me.js";
+import { recordSoftFailure } from "../lib/soft.js";
 
 /* التدخّل الإداري على الشغلانة: إلغاء بسبب إلزامي بيتسجل في التدقيق */
 function jobInterveneDialog(j, parentModal) {
@@ -98,7 +99,7 @@ export default {
       ],
       onRowClick: async (j) => {
         let detail = null;
-        try { detail = await rpc(RPCS.jobDetail, { p_job: j.id }); } catch { detail = null; }
+        try { detail = await rpc(RPCS.jobDetail, { p_job: j.id }); } catch (e) { recordSoftFailure(e); detail = null; }
         const canCancel = can("jobs.intervene") && !["completed", "cancelled"].includes(String(j.status || ""));
         const m = modal({
           title: "تفاصيل الشغلانة",

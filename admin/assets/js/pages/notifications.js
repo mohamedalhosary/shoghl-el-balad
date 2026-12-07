@@ -4,6 +4,7 @@ import { h, pill, toast, confirmDialog, field, input, selectEl, textarea, table,
 import { sectionCard, kpiCard } from "../lib/parts.js";
 import { date, num } from "../lib/format.js";
 import { can } from "../lib/me.js";
+import { recordSoftFailure } from "../lib/soft.js";
 
 /* ===== مكان واحد للاستدعاء =====
    أي تغيير في توقيع الدالة يتعدّل هنا بس.
@@ -187,7 +188,7 @@ export default {
           const rows = await rpc("svc_admin_users", { p_limit: 500, p_offset: 0, p_q: "", p_role: role });
           return Array.isArray(rows) ? rows.length : null;
         }
-      } catch (e) { return null; }
+      } catch (e) { recordSoftFailure(e); return null; }
       return null;
     }
 

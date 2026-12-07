@@ -5,6 +5,7 @@ import { h, pill, emptyState, toast, modal, field, textarea, icon, selectEl } fr
 import { kpiCard, listController } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num } from "../lib/format.js";
+import { recordSoftFailure } from "../lib/soft.js";
 
 const KIND_LABEL = {
   national_id: "بطاقة رقم قومي",
@@ -58,7 +59,7 @@ export default {
     try {
       const payload = await rpc(RPCS.providers, { p_status: "all" });
       for (const p of asArray(payload, ["providers"])) providers[p.id || p.provider_id] = p;
-    } catch { providers = {}; }
+    } catch (e) { recordSoftFailure(e); providers = {}; }
 
     const kpiBox = h("div", { class: "kpis" });
 

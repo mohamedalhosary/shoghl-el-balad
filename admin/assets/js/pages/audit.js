@@ -3,6 +3,7 @@ import { RPCS } from "../config.js";
 import { rpc } from "../lib/api.js";
 import { h, emptyState, modal, selectEl, input, toast } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
+import { denialOf, permissionCard, errorState } from "../lib/ui.js";
 import { asArray } from "../lib/data.js";
 import { date, num, actionLabel, entityLabel } from "../lib/format.js";
 import { can } from "../lib/me.js";
@@ -255,7 +256,12 @@ export default {
       } catch (e) {
         rows = [];
         total = 0;
-        toast(e.message, "error", 6000);
+        /* رفض صلاحية → كارت، وفشل نداء → «مش قادر» + جرّب تاني. مفيش صمت. */
+        const dn = denialOf(e);
+        rowsBox.replaceChildren(dn
+          ? permissionCard({ permission: dn.permission || "audit.read", title: "سجل التدقيق مقفول عليك", text: dn.message })
+          : errorState(e, () => load(offset)));
+        return;
       }
       render();
     }

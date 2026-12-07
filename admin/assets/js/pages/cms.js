@@ -2,10 +2,11 @@
 import { RPCS } from "../config.js";
 import { rpc, select } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, icon, errorState, clear } from "../lib/ui.js";
-import { kpiCard, sectionCard, listController } from "../lib/parts.js";
+import { kpiCard, sectionCard, listController, failureBody } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { loadCatalog, loadPlaces, allVillages, allServices } from "../lib/refs.js";
 import { date, num } from "../lib/format.js";
+import { softData } from "../lib/soft.js";
 import { can } from "../lib/me.js";
 import { permissionState } from "../lib/parts.js";
 
@@ -30,7 +31,7 @@ export default {
   subtitle: "إشعارات المستخدمين وصفحات المحتوى والبانرات والأسئلة الشائعة",
   async render() {
     if (!can("cms.write")) return permissionState("cms.write", { title: "المحتوى والإشعارات مقفولين عليك" });
-    await Promise.all([loadCatalog().catch(() => {}), loadPlaces().catch(() => {})]);
+    await Promise.all([softData(loadCatalog(), null), softData(loadPlaces(), null)]);
     let tab = "send";
     const box = h("div");
     const kpiBox = h("div", { class: "kpis" });
@@ -151,8 +152,8 @@ export default {
     /* ---------- القوالب ---------- */
     async function renderTemplates() {
       kpiBox.replaceChildren();
-      let rows = [];
-      try { rows = asArray(await rpc(RPCS.templates, {}), ["templates"]); } catch { rows = []; }
+      let rows = [], loadErr = null;
+      try { rows = asArray(await rpc(RPCS.templates, {}), ["templates"]); } catch (e) { loadErr = e; }
       box.replaceChildren(sectionCard({
         title: "قوالب الإشعارات",
         subtitle: "كل حدث أساسي ليه قالب بكود ثابت — الباك اند بيستخدمه وقت الحدث",
@@ -164,7 +165,7 @@ export default {
             h("td", { class: "small muted" }, (t.body || "").slice(0, 60)),
             h("td", {}, t.is_active === false ? h("span", { class: "pill pill--gray" }, "موقوف") : h("span", { class: "pill pill--green" }, "شغال")),
             h("td", {}, h("button", { class: "btn btn--ghost btn--sm", onclick: () => editTemplate(t) }, "تعديل")))),
-          empty: "مفيش قوالب معرّفة لسه",
+          empty: loadErr ? failureBody(loadErr, "cms.write", "قوالب الإشعارات مش بتتحمّل للحساب ده.") : "مفيش قوالب معرّفة لسه",
         }),
       }));
     }
@@ -208,8 +209,8 @@ export default {
     /* ---------- صفحات المحتوى ---------- */
     async function renderPages() {
       kpiBox.replaceChildren();
-      let rows = [];
-      try { rows = asArray(await rpc(RPCS.cmsPages, {}), ["pages"]); } catch { rows = []; }
+      let rows = [], loadErr = null;
+      try { rows = asArray(await rpc(RPCS.cmsPages, {}), ["pages"]); } catch (e) { loadErr = e; }
       box.replaceChildren(sectionCard({
         title: "صفحات المحتوى",
         subtitle: "شروط، سياسات، من نحن، مساعدة — بتظهر جوه التطبيق",
@@ -222,7 +223,7 @@ export default {
             h("td", {}, (p.status || (p.is_published ? "published" : "draft")) === "published" ? h("span", { class: "pill pill--green" }, "منشورة") : h("span", { class: "pill pill--amber" }, "مسودة")),
             h("td", { class: "small muted" }, p.updated_at ? date(p.updated_at) : "—"),
             h("td", {}, h("button", { class: "btn btn--ghost btn--sm", onclick: () => editPage(p) }, "تعديل")))),
-          empty: "مفيش صفحات لسه",
+          empty: loadErr ? failureBody(loadErr, "cms.write", "صفحات المحتوى مش بتتحمّل للحساب ده.") : "مفيش صفحات لسه",
         }),
       }));
     }
@@ -269,8 +270,8 @@ export default {
     /* ---------- البانرات ---------- */
     async function renderBanners() {
       kpiBox.replaceChildren();
-      let rows = [];
-      try { rows = asArray(await rpc(RPCS.banners, {}), ["banners"]); } catch { rows = []; }
+      let rows = [], loadErr = null;
+      try { rows = asArray(await rpc(RPCS.banners, {}), ["banners"]); } catch (e) { loadErr = e; }
       box.replaceChildren(sectionCard({
         title: "بانرات الصفحة الرئيسية",
         subtitle: "البانر بيظهر في التطبيق بالصورة واللينك اللي تحدده",
@@ -283,7 +284,7 @@ export default {
             h("td", {}, b.is_active === false ? h("span", { class: "pill pill--gray" }, "موقوف") : h("span", { class: "pill pill--green" }, "ظاهر")),
             h("td", { class: "num" }, num(b.sort ?? 0)),
             h("td", {}, h("button", { class: "btn btn--ghost btn--sm", onclick: () => editBanner(b) }, "تعديل")))),
-          empty: "مفيش بانرات لسه",
+          empty: loadErr ? failureBody(loadErr, "cms.write", "البانرات مش بتتحمّل للحساب ده.") : "مفيش بانرات لسه",
         }),
       }));
     }
@@ -333,8 +334,8 @@ export default {
     /* ---------- الأسئلة الشائعة ---------- */
     async function renderFaqs() {
       kpiBox.replaceChildren();
-      let rows = [];
-      try { rows = asArray(await rpc(RPCS.faqs, {}), ["faqs"]); } catch { rows = []; }
+      let rows = [], loadErr = null;
+      try { rows = asArray(await rpc(RPCS.faqs, {}), ["faqs"]); } catch (e) { loadErr = e; }
       box.replaceChildren(sectionCard({
         title: "الأسئلة الشائعة",
         subtitle: "بتظهر في شاشة المساعدة جوه التطبيق",
@@ -346,7 +347,7 @@ export default {
             h("td", { class: "small muted" }, (q.answer_ar || q.answer || "").slice(0, 70)),
             h("td", {}, q.is_active === false ? h("span", { class: "pill pill--gray" }, "موقوف") : h("span", { class: "pill pill--green" }, "ظاهر")),
             h("td", {}, h("button", { class: "btn btn--ghost btn--sm", onclick: () => editFaq(q) }, "تعديل")))),
-          empty: "مفيش أسئلة لسه",
+          empty: loadErr ? failureBody(loadErr, "cms.write", "الأسئلة الشائعة مش بتتحمّل للحساب ده.") : "مفيش أسئلة لسه",
         }),
       }));
     }
@@ -391,8 +392,8 @@ export default {
     /* ---------- مفاتيح الميزات ---------- */
     async function renderFlags() {
       kpiBox.replaceChildren();
-      let rows = [];
-      try { rows = asArray(await rpc(RPCS.featureFlags, {}), ["flags"]); } catch { rows = []; }
+      let rows = [], loadErr = null;
+      try { rows = asArray(await rpc(RPCS.featureFlags, {}), ["flags"]); } catch (e) { loadErr = e; }
       const FLAG_AR = {
         marketplace_enabled: "السوق المفتوح (عروض المزوّدين)",
         community_events: "فعاليات المجتمع",
@@ -422,7 +423,9 @@ export default {
                     } catch (e) { toast(e.message, "error", 7000); }
                   },
                 }, f.is_enabled ? "إيقاف" : "تشغيل")))))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "grid", title: "مفيش مفاتيح" })),
+          : loadErr
+            ? failureBody(loadErr, "cms.write", "مفاتيح الميزات مش بتتحمّل للحساب ده.")
+            : h("div", { class: "card__body" }, emptyState({ icon: "grid", title: "مفيش مفاتيح" })),
       }));
     }
 

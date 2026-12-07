@@ -2,7 +2,6 @@
 import { h, table, pager, emptyState, errorState, skeletonRows, icon, selectEl, pill } from "./ui.js";
 import { denialOf } from "./denial.js";
 import { num } from "./format.js";
-import { refsFallbackNotes } from "./refs.js";
 
 export function kpiCard({ label, value, icon: ic = "chart", tone = "", foot, trend, onclick }) {
   return h("div", { class: `kpi ${tone ? "kpi--" + tone : ""}`, onclick, style: onclick ? { cursor: "pointer" } : null },
@@ -155,17 +154,4 @@ export function permissionState(perms, { title = "مش عندك صلاحية ل�
     subtitle: "الشاشة مقفولة — صلاحية ناقصة، مش بيانات فاضية",
     body: permissionBody(perms, { text }),
   });
-}
-
-/* =========================================================
-   القراءة من الجداول بدل الدالة مش حالة عادية — لازم تبان
-   بسببها. بترجع null لو مفيش مسار بديل حصل.
-   ========================================================= */
-export function refsNotice() {
-  const notes = refsFallbackNotes();
-  if (!notes.length) return null;
-  return h("div", { class: "alert alert--warn", style: { marginBottom: "10px" } },
-    h("b", {}, "القراءة مباشرة من الجداول — النداء الأساسي فشل."),
-    h("div", { class: "small", style: { marginTop: "4px" } },
-      ...notes.map((n) => h("div", {}, `${n.source}: ${n.reason}${n.detail ? " — " + n.detail : ""}`))));
 }

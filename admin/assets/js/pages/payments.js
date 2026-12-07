@@ -4,6 +4,7 @@ import { select, rpc, toCsv, downloadCsv } from "../lib/api.js";
 import { asArray } from "../lib/data.js";
 import { h, pill, emptyState, toast, modal, icon } from "../lib/ui.js";
 import { sectionCard, kpiCard, listController, kvList } from "../lib/parts.js";
+import { denialOf } from "../lib/denial.js";
 import { money, date, num } from "../lib/format.js";
 import { can } from "../lib/me.js";
 import { permissionState } from "../lib/parts.js";
@@ -196,9 +197,10 @@ export default {
               "والعمليات بتظهر في الجدول ده. لحد ساعتها التطبيق بيقول للعميل إن الدفع غير مفعّل، والدفع كاش زي ما هو.")),
         });
 
+    const codeDenial = idx.failed ? denialOf(idx.error) : null;
     const codeNote = idx.failed
       ? sectionCard({
-          title: "كود الطلب مش متاح دلوقتي",
+          title: codeDenial ? "كود الطلب مقفول عليك — صلاحية ناقصة" : "كود الطلب مش متاح دلوقتي",
           subtitle: "قراءة الطلبات رجعت خطأ — البيانات نفسها معروضة زي ما هي",
           body: h("div", { class: "card__body" },
             h("p", { class: "small", style: { margin: "0 0 6px", lineHeight: "1.8" } },

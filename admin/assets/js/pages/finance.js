@@ -2,10 +2,11 @@
 import { RPCS, STATUS, statusOf } from "../config.js";
 import { rpc, toCsv, downloadCsv } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, icon, errorState, clear } from "../lib/ui.js";
-import { kpiCard, sectionCard } from "../lib/parts.js";
+import { kpiCard, sectionCard, permissionState, failureBody } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { money, date, num, pct } from "../lib/format.js";
 import { canSettleManually, can } from "../lib/me.js";
+import { denialOf } from "../lib/ui.js";
 
 const methodLabel = (m) => (m === "manual" ? "تحصيل يدوي" : m === "gateway" ? "بوابة دفع" : (m || "—"));
 
@@ -411,7 +412,15 @@ export default {
     }
 
     async function createPayout() {
-      const providers = await rpc(RPCS.providers, { p_status: "approved" }).then((x) => asArray(x, ["providers"])).catch(() => []);
+      /* لو قايمة المزوّدين مش مسموحة، بنقولها — مش بنفتح اختيار فاضي */
+      let providers = [];
+      try {
+        providers = asArray(await rpc(RPCS.providers, { p_status: "approved" }), ["providers"]);
+      } catch (e) {
+        const dn = denialOf(e);
+        toast(dn ? `صلاحية ناقصة: ${dn.permission || "قايمة المزوّدين"}` : e.message, "error", 6000);
+        return;
+      }
       const sel = selectEl(providers.map((p) => ({ value: p.id, label: p.display_name || p.phone || p.id.slice(0, 8) })));
       const from = input({ type: "date" });
       const to = input({ type: "date" });
@@ -436,8 +445,16 @@ export default {
     /* تسويات العمولة: تجميع عمولات محصّلة لمزوّد في تسوية واحدة */
     async function renderCommissionSettlements() {
       kpiBox.replaceChildren();
-      let providers = [];
-      try { providers = asArray(await rpc(RPCS.providers, { p_status: "approved" }), ["providers"]); } catch { providers = []; }
+      let providers = [], provErr = null;
+      try { providers = asArray(await rpc(RPCS.providers, { p_status: "approved" }), ["providers"]); } catch (e) { provErr = e; }
+      if (provErr) {
+        /* من غير قايمة المزوّدين مفيش تسوية تتكوّن — بنقول السبب بدل اختيار فاضي */
+        const dn = denialOf(provErr);
+        box.replaceChildren(dn
+          ? permissionState(dn.permission || "finance.read", { title: "تسويات العمولة مقفولة عليك" })
+          : sectionCard({ title: "تسويات العمولة", body: h("div", { class: "card__body" }, errorState(provErr, () => location.reload())) }));
+        return;
+      }
       const provSel = selectEl(providers.map((p) => ({ value: p.id, label: p.display_name || p.phone || String(p.id).slice(0, 8) })));
       const dueBox = h("div", { class: "card__body" }, h("div", { class: "small muted" }, "اختار مزوّد لعرض العمولات المستحقة."));
       const listBox = h("div", { class: "card__body" }, h("div", { class: "small muted" }, "…"));
@@ -448,10 +465,12 @@ export default {
         if (!pid) return;
         clear(dueBox); checks.length = 0;
         dueBox.append(h("div", { class: "small muted" }, "بنجيب المستحقات…"));
-        let items = [];
-        try { items = asArray(await rpc(RPCS.commissionDue, { p_provider: pid }), ["items"]); } catch (e) { items = []; }
+        let items = [], dueErr = null;
+        try { items = asArray(await rpc(RPCS.commissionDue, { p_provider: pid }), ["items"]); } catch (e) { dueErr = e; }
         clear(dueBox);
-        if (!items.length) {
+        if (dueErr) {
+          dueBox.append(failureBody(dueErr, "finance.read", "العمولات المستحقة مش بتتحمّل للحساب ده — مش إن مفيش مستحقات."));
+        } else if (!items.length) {
           dueBox.append(h("div", { class: "note" }, "مفيش عمولات محصّلة غير مسوّاة للمزوّد ده."));
         } else {
           const rows = items.map((it) => {
@@ -475,12 +494,13 @@ export default {
       async function loadSettlements(pid) {
         clear(listBox);
         listBox.append(h("div", { class: "small muted" }, "بنجيب التسويات…"));
-        let items = [];
+        let items = [], settleErr = null;
         try {
           const payload = await rpc(RPCS.commissionSettlements, { p_provider: pid, p_status: null, p_limit: 100 });
           items = Array.isArray(payload) ? payload : asArray(payload, ["items", "settlements"]);
-        } catch { items = []; }
+        } catch (e) { settleErr = e; }
         clear(listBox);
+        if (settleErr) { listBox.append(failureBody(settleErr, "finance.read", "التسويات السابقة مش بتتحمّل للحساب ده — مش إن مفيش تسويات.")); return; }
         if (!items.length) { listBox.append(h("div", { class: "note" }, "مفيش تسويات سابقة.")); return; }
         const rows = items.map((st) => h("tr", {},
           h("td", {}, h("b", {}, st.settlement_no || st.reference || String(st.id).slice(0, 8)),

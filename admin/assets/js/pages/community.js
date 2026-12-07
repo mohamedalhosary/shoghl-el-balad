@@ -8,6 +8,7 @@ import { date, num } from "../lib/format.js";
 import { loadCatalog, loadPlaces, allServices, allVillages, areaName, villageName } from "../lib/refs.js";
 import { can } from "../lib/me.js";
 import { permissionState } from "../lib/parts.js";
+import { softData, recordSoftFailure } from "../lib/soft.js";
 
 const KINDS = [
   { key: "news", label: "أخبار البلد" },
@@ -123,9 +124,9 @@ export default {
             limit: 1,
           });
           if (rows[0]) row = { ...row, ...rows[0] };
-        } catch { /* لو القراءة فشلت نكمل باللي عندنا */ }
+        } catch (e) { recordSoftFailure(e); }
       }
-      const places = await loadPlaces().catch(() => null);
+      const places = await softData(loadPlaces(), null);
       const areas = asArray(places?.areas, ["areas"]);
       const villagesAll = asArray(places?.villages, ["villages"]);
       const rowVillage = row?.village_id ? villagesAll.find((v) => v.id === row.village_id) : null;
@@ -228,7 +229,7 @@ export default {
           let done = 0, failed = 0;
           for (const p of target) {
             try { await rpc(RPCS.localPostStatus, { p_id: p.id, p_status: "archived", p_note: "أرشفة محتوى تجريبي" }); done++; }
-            catch { failed++; }
+            catch (e) { recordSoftFailure(e); failed++; }
           }
           toast(`اتأرشف ${num(done)}${failed ? ` — فشل ${num(failed)}` : ""}`, failed ? "error" : "ok", 7000);
           render();
@@ -308,7 +309,7 @@ export default {
 
     /* فورم فرصة عمل — مربوط بـsvc_admin_job_listing_save(p jsonb) */
     async function newListing(row = null) {
-      await Promise.all([loadCatalog().catch(() => {}), loadPlaces().catch(() => {})]);
+      await Promise.all([softData(loadCatalog(), null), softData(loadPlaces(), null)]);
       const villages = allVillages();
       const title = input({ value: row?.title || "", placeholder: "مطلوب عامل مطعم — يوم واحد" });
       const employer = input({ value: row?.employer_name || row?.employer || "", placeholder: "اسم صاحب الشغل" });
@@ -422,7 +423,7 @@ export default {
       box.replaceChildren(h("div", { class: "skel skel--row", style: { height: "160px" } }));
       try {
         if (view === "posts") {
-          await loadPlaces().catch(() => {});
+          await softData(loadPlaces(), null);
           const posts = await loadPosts();
           /* القايمة مبتجيبش المركز ولا is_test — بنقرا المفاتيح دي من الجدول (قراءة بس) */
           let metaById = {};
@@ -430,7 +431,7 @@ export default {
             try {
               const meta = await select(TABLES.localPosts, { columns: "id,area_id,village_id,is_test", limit: 500 });
               metaById = Object.fromEntries((meta.rows || []).map((r) => [r.id, r]));
-            } catch { metaById = {}; }
+            } catch (e) { recordSoftFailure(e); metaById = {}; }
           }
           box.replaceChildren(postsTable(posts, metaById));
         }

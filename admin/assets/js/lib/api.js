@@ -196,13 +196,18 @@ export async function ensureFresh() {
   }
 }
 
-export async function signOut() {
-  try {
-    if (session.token) {
-      await raw("/auth/v1/logout", { method: "POST", timeout: 6000 });
-    }
-  } catch { /* تجاهل */ }
+/* الخروج: الجلسة المحلية بتتقفل فورًا — مش مستنية شبكة.
+   تبليغ السيرفر بيحصل بعدها بالتوكن المحفوظ، ولو فشل الخروج بيبقى تم برضه. */
+export async function signOut({ token = session.token } = {}) {
   session.clear();
+  if (!token) return;
+  try {
+    await fetch(url("/auth/v1/logout"), {
+      method: "POST",
+      headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      keepalive: true,
+    });
+  } catch { /* السيرفر مش شرط للخروج */ }
 }
 
 /* ---------------- PostgREST ---------------- */

@@ -1,8 +1,8 @@
 /* لوحة التحكم — أرقام حقيقية من قاعدة البيانات */
 import { RPCS } from "../config.js";
 import { rpc, rpcAny } from "../lib/api.js";
-import { h, icon, areaChart, barList, donut, emptyState, errorState, input, field, clear } from "../lib/ui.js";
-import { kpiCard, sectionCard } from "../lib/parts.js";
+import { h, icon, areaChart, barList, donut, emptyState, errorState, denialOf, input, field, clear } from "../lib/ui.js";
+import { kpiCard, sectionCard, permissionState, permissionBody } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { num, money, pct, date, actionLabel, entityLabel } from "../lib/format.js";
 
@@ -12,31 +12,35 @@ export default {
   title: "لوحة التحكم",
   subtitle: "نظرة سريعة على حركة المنصة",
   async render({ navigate }) {
-    let d = {}, fin = {}, jobs = [], auditRows = [], orders = [], errTotal = NaN, err24 = NaN, errHour = NaN, errPrev = NaN;
-    try {
-      const [dash, summary, jobRows, audit, ordRows, errRes] = await Promise.all([
-        rpc(RPCS.dashboard, {}),
-        rpc(RPCS.financeSummary, {}).catch(() => ({})),
-        rpc(RPCS.jobs, { p_status: "all", p_limit: 500 }).catch(() => []),
-        rpc(RPCS.audit, { p_limit: 200 }).catch(() => []),
-        rpc(RPCS.orders, { p_status: "all", p_limit: 500 }).catch(() => []),
-        rpcAny([RPCS.errorsSummary], {}).catch(() => ({ ok: false })),
-      ]);
-      d = dash || {};
-      fin = summary || {};
-      jobs = asArray(jobRows, ["jobs"]);
-      auditRows = asArray(audit, ["audit"]);
-      orders = asArray(ordRows, ["orders"]);
-      if (errRes && errRes.ok) {
-        const es = Array.isArray(errRes.data) ? (errRes.data[0] || {}) : (errRes.data || {});
-        /* svc_admin_errors_summary بيرجع: last_hour, last_24h, prev_24h_count, repeated[], trend_pct */
-        errTotal = Number(es.last_24h ?? es.last_24h_count ?? es.total ?? es.count ?? NaN);
-        err24 = errTotal;
-        errHour = Number(es.last_hour ?? NaN);
-        errPrev = Number(es.prev_24h_count ?? NaN);
-      }
-    } catch (e) {
-      return errorState(e, () => location.reload());
+    let d = {}, fin = {}, jobs = [], auditRows = [], orders = [], errTotal = NaN, errHour = NaN, errPrev = NaN;
+    /* كل مصدر لوحده: فشل الملخص المالي أو سجل التدقيق مش بيسقّط الصفحة،
+       ومش بيتحوّل لـ{} أو [] — بنحتفظ بالخطأ نفسه عشان نقوله صريح. */
+    const [dashR, finR, jobsR, auditR, ordR, errR] = await Promise.allSettled([
+      rpc(RPCS.dashboard, {}),
+      rpc(RPCS.financeSummary, {}),
+      rpc(RPCS.jobs, { p_status: "all", p_limit: 500 }),
+      rpc(RPCS.audit, { p_limit: 200 }),
+      rpc(RPCS.orders, { p_status: "all", p_limit: 500 }),
+      rpcAny([RPCS.errorsSummary], {}),
+    ]);
+    if (dashR.status === "rejected") return errorState(dashR.reason, () => location.reload());
+    d = dashR.value || {};
+    const finError = finR.status === "rejected" ? finR.reason : null;
+    const finDenial = finError ? denialOf(finError) : null;
+    if (finR.status === "fulfilled") fin = finR.value || {};
+    const auditDenial = auditR.status === "rejected" ? denialOf(auditR.reason) : null;
+    if (auditR.status === "fulfilled") auditRows = asArray(auditR.value, ["audit"]);
+    if (jobsR.status === "fulfilled") jobs = asArray(jobsR.value, ["jobs"]);
+    if (ordR.status === "fulfilled") orders = asArray(ordR.value, ["orders"]);
+    const errRes = errR.status === "fulfilled" ? errR.value : { ok: false };
+    /* فرق بين مصدر مش موجود (404) ونداء فشل (شبكة/٥٠٠) — الرسالة بتختلف */
+    const errCallFailed = errR.status === "rejected";
+    if (errRes && errRes.ok) {
+      const es = Array.isArray(errRes.data) ? (errRes.data[0] || {}) : (errRes.data || {});
+      /* svc_admin_errors_summary بيرجع: last_hour, last_24h, repeated[], trend_pct */
+      errTotal = Number(es.last_24h ?? es.last_24h_count ?? es.total ?? es.count ?? NaN);
+      errHour = Number(es.last_hour ?? NaN);
+      errPrev = Number(es.prev_24h_count ?? es.prev_24h ?? NaN);
     }
 
     const ACTIVE = ["agreed", "in_progress", "provider_done"];
@@ -45,6 +49,13 @@ export default {
     const jobsDisputed = jobs.filter((j) => j.status === "disputed" || j.commission_status === "disputed").length;
 
     const wrap = h("div", { class: "stack" });
+
+    /* كارت فشل قسم: رفض صلاحية → كارت صلاحية، أي فشل تاني → خطأ مع «جرّب تاني» */
+    const sectionFail = (err, perm, title) => {
+      const dn = denialOf(err);
+      if (dn) return permissionState(dn.permission || perm, { title });
+      return sectionCard({ title, body: h("div", { class: "card__body" }, errorState(err, () => location.reload())) });
+    };
 
     /* ---- مؤشرات ---- */
     wrap.append(h("div", { class: "kpis kpis--4" },
@@ -69,7 +80,7 @@ export default {
         tone: Number.isFinite(errTotal) && errTotal > 0 ? "red" : "green",
         foot: Number.isFinite(errTotal)
           ? `آخر ٢٤ ساعة · ${num(errHour)} آخر ساعة · ${num(errPrev)} قبلها`
-          : "المصدر لسه مش نازل",
+          : (errCallFailed ? "مش قادر أحمّل مؤشر الأخطاء — جرّب تحديث الصفحة" : "المصدر لسه مش نازل"),
         onclick: () => navigate("errors"),
       }),
     ));
@@ -116,6 +127,9 @@ export default {
       color: COLORS[i % COLORS.length],
     }));
 
+    if (finError) {
+      wrap.append(sectionFail(finError, "finance.read", "الأرقام المالية مقفولة عليك"));
+    } else {
     wrap.append(h("div", { class: "grid grid--main" },
       sectionCard({
         title: "حجم التعاملات",
@@ -131,37 +145,47 @@ export default {
           methodSegs.length ? donut(methodSegs) : emptyState({ icon: "wallet", title: "مفيش تحصيلات مسجّلة" })),
       })
     ));
+    }
 
     /* ---- مناطق + مالية ---- */
     const areas = asArray(d.top_areas).slice(0, 6);
+    const areasCard = sectionCard({
+      title: "أكثر المناطق نشاطًا",
+      subtitle: "حسب عدد الطلبات",
+      body: h("div", { class: "card__body" },
+        areas.length ? barList(areas.map((a) => ({ label: a.name || "—", value: Number(a.orders || 0) }))) : emptyState({ icon: "pin", title: "مفيش بيانات" })),
+    });
+
+    /* كل الأرقام اللي تحت دي من ملخص المالية — بتختفي كوحدة واحدة لو الصلاحية ناقصة */
+    const moneyCard = sectionCard({
+      title: "الملخص المالي",
+      body: h("div", { class: "card__body" },
+        h("div", { class: "kv" }, h("span", {}, "إجمالي العمولات"), h("b", {}, money(fin.commission_total))),
+        h("div", { class: "kv" }, h("span", {}, "محصّلة"), h("b", {}, money(fin.commission_collected))),
+        h("div", { class: "kv" }, h("span", {}, "معلّقة"), h("b", {}, money(fin.commission_pending))),
+        h("div", { class: "kv" }, h("span", {}, "اتحوّل للمزوّدين"), h("b", {}, money(fin.payouts_paid))),
+        h("div", { class: "kv" }, h("span", {}, "استردادات مدفوعة"), h("b", {}, money(fin.refunds_paid))),
+        h("div", { class: "kv" }, h("span", {}, "تحصيلات بانتظار المراجعة"), h("b", {}, `${num(fin.collections_pending_count)} · ${money(fin.collections_pending_amount)}`)),
+        h("div", { class: "kv" }, h("span", {}, "نسبة العمولة الحالية"), h("b", {}, pct((fin.commission_rate_now || d.commission_rate || 0) * 100, { decimals: 0 }))),
+        h("div", { class: "kv" }, h("span", {}, "عمولات معفاة"), h("b", {}, money(fin.commission_waived)))
+      ),
+    });
+
+    /* أرقام تشغيل مش مالية — من لوحة التحكم نفسها، بتفضل ظاهرة */
+    const todayCard = sectionCard({
+      title: "أرقام النهاردة",
+      body: h("div", { class: "card__body" },
+        h("div", { class: "kv" }, h("span", {}, "طلبات مفتوحة"), h("b", {}, num(d.orders_open))),
+        h("div", { class: "kv" }, h("span", {}, "شغلانات مكتملة"), h("b", {}, num(d.jobs_completed))),
+        h("div", { class: "kv" }, h("span", {}, "مزوّدون معتمدون"), h("b", {}, num(d.providers))),
+        h("div", { class: "kv" }, h("span", {}, "معدل الإتمام"), h("b", {}, pct(d.completion_rate || 0)))
+      ),
+    });
+
     wrap.append(h("div", { class: "grid grid--3" },
-      sectionCard({
-        title: "أكثر المناطق نشاطًا",
-        subtitle: "حسب عدد الطلبات",
-        body: h("div", { class: "card__body" },
-          areas.length ? barList(areas.map((a) => ({ label: a.name || "—", value: Number(a.orders || 0) }))) : emptyState({ icon: "pin", title: "مفيش بيانات" })),
-      }),
-      sectionCard({
-        title: "الملخص المالي",
-        body: h("div", { class: "card__body" },
-          h("div", { class: "kv" }, h("span", {}, "إجمالي العمولات"), h("b", {}, money(fin.commission_total))),
-          h("div", { class: "kv" }, h("span", {}, "محصّلة"), h("b", {}, money(fin.commission_collected))),
-          h("div", { class: "kv" }, h("span", {}, "معلّقة"), h("b", {}, money(fin.commission_pending))),
-          h("div", { class: "kv" }, h("span", {}, "اتحوّل للمزوّدين"), h("b", {}, money(fin.payouts_paid))),
-          h("div", { class: "kv" }, h("span", {}, "استردادات مدفوعة"), h("b", {}, money(fin.refunds_paid))),
-          h("div", { class: "kv" }, h("span", {}, "تحصيلات بانتظار المراجعة"), h("b", {}, `${num(fin.collections_pending_count)} · ${money(fin.collections_pending_amount)}`))
-        ),
-      }),
-      sectionCard({
-        title: "أرقام النهاردة",
-        body: h("div", { class: "card__body" },
-          h("div", { class: "kv" }, h("span", {}, "نسبة العمولة الحالية"), h("b", {}, pct((fin.commission_rate_now || d.commission_rate || 0) * 100, { decimals: 0 }))),
-          h("div", { class: "kv" }, h("span", {}, "عمولات معفاة"), h("b", {}, money(fin.commission_waived))),
-          h("div", { class: "kv" }, h("span", {}, "طلبات مفتوحة"), h("b", {}, num(d.orders_open))),
-          h("div", { class: "kv" }, h("span", {}, "شغلانات مكتملة"), h("b", {}, num(d.jobs_completed))),
-          h("div", { class: "kv" }, h("span", {}, "مزوّدون معتمدون"), h("b", {}, num(d.providers)))
-        ),
-      })
+      areasCard,
+      ...(finError ? [] : [moneyCard]),
+      todayCard
     ));
 
     /* ---- فلتر الفترة ---- */
@@ -279,7 +303,10 @@ export default {
               h("td", { class: "small muted" }, date(a.created_at || a.meta?.at, { withTime: true })),
               h("td", {}, a.actor_name || "النظام"),
               h("td", {}, h("b", {}, actionLabel(a.action))),
-              h("td", { class: "small muted" }, entityLabel(a.entity))))))) : h("div", {}),
+              h("td", { class: "small muted" }, entityLabel(a.entity)))))))
+          : auditDenial
+            ? permissionBody(auditDenial.permission || "audit.read", { text: "سجل النشاط مش بيتحمّل للحساب ده — مش إن مفيش نشاط في الفترة." })
+            : h("div", {}),
       );
     };
     const seg = h("div", { class: "seg" }, ...RANGES.map((r) => h("button", {

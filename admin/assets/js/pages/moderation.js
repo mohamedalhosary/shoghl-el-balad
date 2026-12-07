@@ -7,6 +7,7 @@ import { asArray } from "../lib/data.js";
 import { date, num } from "../lib/format.js";
 import { can } from "../lib/me.js";
 import { permissionState } from "../lib/parts.js";
+import { denialOf } from "../lib/ui.js";
 
 const REPORT_STATUS = {
   open: { label: "مفتوح", tone: "amber" },
@@ -66,18 +67,25 @@ export default {
     let reviews = [];
     let disputes = [];
 
-    try {
-      const [rep, rev, dis] = await Promise.all([
-        rpc(RPCS.reportsList, { p_status: "all", p_limit: 200 }).catch(() => []),
-        select(TABLES.reviews, { columns: "*", order: "created_at.desc", limit: 100 }).catch(() => ({ rows: [] })),
-        rpc(RPCS.disputes, { p_status: "open" }).catch(() => []),
-      ]);
-      reports = asArray(rep, ["reports"]);
-      reviews = rev.rows || [];
-      disputes = asArray(dis, ["disputes"]);
-    } catch (e) {
-      return errorState(e, () => location.reload());
+    /* تلات مصادر مستقلة: فشل واحد مش بيحوّل التانيين لأصفار،
+       ورفض الصلاحية بيطلع كارت صلاحية مش «مفيش بلاغات». */
+    const [repR, revR, disR] = await Promise.allSettled([
+      rpc(RPCS.reportsList, { p_status: "all", p_limit: 200 }),
+      select(TABLES.reviews, { columns: "*", order: "created_at.desc", limit: 100 }),
+      rpc(RPCS.disputes, { p_status: "open" }),
+    ]);
+    const denied = [repR, revR, disR]
+      .filter((r) => r.status === "rejected")
+      .map((r) => denialOf(r.reason))
+      .filter(Boolean);
+    if (denied.length) {
+      return permissionState(denied.map((d) => d.permission).filter(Boolean), { title: "المراجعة والبلاغات مقفولة عليك" });
     }
+    const hardError = [repR, revR, disR].find((r) => r.status === "rejected");
+    if (hardError) return errorState(hardError.reason, () => location.reload());
+    reports = asArray(repR.value, ["reports"]);
+    reviews = (revR.value && revR.value.rows) || [];
+    disputes = asArray(disR.value, ["disputes"]);
 
     const openReports = reports.filter((r) => r.status === "open" || r.status === "reviewing").length;
 

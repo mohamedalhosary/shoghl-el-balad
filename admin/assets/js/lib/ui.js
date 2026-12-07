@@ -1,5 +1,6 @@
 /* أدوات الواجهة: عناصر، أيقونات، جداول، نوافذ، تنبيهات، رسوم */
 import { num, money, pct } from "./format.js";
+import { denialOf } from "./denial.js";
 
 /* ---------------- DOM ---------------- */
 /* نص تقني (إنجليزي/معرّف/إيميل/رقم) بيتعزل اتجاهه جوه السياق العربي */
@@ -150,7 +151,7 @@ export function skeletonRows(n = 6) {
   return h("div", { style: { padding: "14px" } }, ...Array.from({ length: n }, () => h("div", { class: "skel skel--row" })));
 }
 
-export function emptyState({ icon: ic = "inbox", title = "مفيش حاجة للعرض هنا", text = "لو ده مش متوقع، حدّث الصفحة أو جرّب تاني.", action } = {}) {
+export function emptyState({ icon: ic = "inbox", title = "مفيش بيانات", text = "", action } = {}) {
   return h("div", { class: "empty" },
     h("div", { class: "empty__icon", html: icon(ic, 24) }),
     h("h4", {}, title),
@@ -159,13 +160,28 @@ export function emptyState({ icon: ic = "inbox", title = "مفيش حاجة لل
   );
 }
 
+/* كشف رفض الصلاحية اتنقل لملف ورقة (denial.js) عشان يبقى مستقل عن الواجهة،
+   وبنعيد تصديره من هنا فكل اللي بيستورده من ui.js يفضل شغال. */
+export { denialOf };
+
+/* كارت الصلاحية: بيقول صلاحية ناقصة صريح، ومش بيتوهّم إنه «مفيش بيانات» */
+export function permissionCard({ permission = "", title = "مش مسموح لك تشوف البيانات دي", text = "" } = {}) {
+  return h("div", { class: "empty empty--denied" },
+    h("div", { class: "empty__icon", html: icon("shield", 24) }),
+    h("h4", {}, title),
+    permission ? h("p", { class: "small", dir: "ltr", style: { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" } }, permission) : null,
+    h("p", { class: "small" }, text || "الحساب اللي داخل مش معاه الصلاحية دي، فمفيش أي بيانات بتتحمّل."),
+    h("p", { class: "small muted" }, "دي مش «مفيش بيانات» — دي صلاحية ناقصة. كلّم مدير النظام لو المفروض تكون معاك.")
+  );
+}
+
 export function errorState(err, retry) {
-  const isAuth = err?.status === 401 || err?.code === "42501" || /permission denied/i.test(err?.message || "");
+  const dn = denialOf(err);
+  if (dn) return permissionCard({ permission: dn.permission, text: dn.message });
   return h("div", { class: "empty" },
     h("div", { class: "empty__icon", html: icon("alert", 24) }),
-    h("h4", {}, isAuth ? "مش مسموح لك تشوف البيانات دي" : "حصلت مشكلة في تحميل البيانات"),
+    h("h4", {}, "حصلت مشكلة في تحميل البيانات"),
     h("p", { class: "small" }, err?.message || "خطأ غير معروف"),
-    isAuth ? h("p", { class: "small muted" }, "الحساب ده مش عليه دور إدارة، أو صلاحياته مش كافية.") : null,
     retry ? h("button", { class: "btn btn--ghost", style: { marginTop: "12px" }, onclick: retry }, "جرّب تاني") : null
   );
 }

@@ -2,9 +2,10 @@
 import { RPCS } from "../config.js";
 import { rpc, select, uploadCatalogImage, checkImage } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, clear, errorState, icon } from "../lib/ui.js";
-import { kpiCard, sectionCard } from "../lib/parts.js";
+import { kpiCard, sectionCard, failureBody } from "../lib/parts.js";
 import { money, num } from "../lib/format.js";
 import { can } from "../lib/me.js";
+import { softData } from "../lib/soft.js";
 
 
 /* حالة القسم المعروضة: hidden = is_hidden && is_active، archived = is_hidden && !is_active */
@@ -164,8 +165,8 @@ export default {
     async function loadPlaces() {
       if (state.places) return state.places;
       const [villages, areas] = await Promise.all([
-        select("svc_villages", { columns: "id,name_ar,area_id,sort", order: "sort.asc", limit: 1000 }).then((r) => r.rows).catch(() => []),
-        select("svc_areas", { columns: "id,name_ar,sort", order: "sort.asc", limit: 500 }).then((r) => r.rows).catch(() => []),
+        softData(select("svc_villages", { columns: "id,name_ar,area_id,sort", order: "sort.asc", limit: 1000 }).then((r) => r.rows), []),
+        softData(select("svc_areas", { columns: "id,name_ar,sort", order: "sort.asc", limit: 500 }).then((r) => r.rows), []),
       ]);
       const areaName = Object.fromEntries(areas.map((a) => [a.id, a.name_ar]));
       state.places = { villages, areas, areaName };
@@ -389,14 +390,21 @@ export default {
       }
 
       async function areasPane(pane, svc) {
+        let areasErr = null;
         const [places, overrides] = await Promise.all([
           loadPlaces(),
-          rpc(RPCS.serviceAreas, { p_service: svc.id }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []),
+          rpc(RPCS.serviceAreas, { p_service: svc.id })
+            .then((r) => (Array.isArray(r) ? r : []))
+            .catch((e) => { areasErr = e; return []; }),
         ]);
         const byVillage = {};
         for (const o of overrides) byVillage[o.village_id || o.village] = o;
 
         clear(pane);
+        if (areasErr) {
+          pane.append(failureBody(areasErr, "catalog.read", "تغطية الخدمة مش بتتحمّل للحساب ده — مش إن مفيش تجاوزات."));
+          return;
+        }
         pane.append(h("p", { class: "small muted" },
           "التجاوزات بس بتتسجل هنا. المنطقة اللي ملهاش تجاوز بتاخد الحالة الافتراضية من إعدادات المنصة."));
         const rows = places.villages.slice(0, 400);
@@ -429,8 +437,15 @@ export default {
       }
 
       async function docsPane(pane, svc) {
-        const rows = await rpc(RPCS.serviceRequirements, { p_service: svc.id }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []);
+        let rowsErr = null;
+        const rows = await rpc(RPCS.serviceRequirements, { p_service: svc.id })
+          .then((r) => (Array.isArray(r) ? r : []))
+          .catch((e) => { rowsErr = e; return []; });
         clear(pane);
+        if (rowsErr) {
+          pane.append(failureBody(rowsErr, "catalog.read", "مستندات الخدمة مش بتتحمّل للحساب ده — مش إن مفيش مستندات مطلوبة."));
+          return;
+        }
         const add = () => {
           const kind = selectEl(DOC_KINDS.map((k) => ({ ...k })));
           const req = h("input", { type: "checkbox", checked: true });
@@ -472,8 +487,15 @@ export default {
       }
 
       async function specsPane(pane, svc) {
-        const rows = await rpc(RPCS.specializations, { p_service: svc.id }).then((r) => (Array.isArray(r) ? r : [])).catch(() => []);
+        let rowsErr = null;
+        const rows = await rpc(RPCS.specializations, { p_service: svc.id })
+          .then((r) => (Array.isArray(r) ? r : []))
+          .catch((e) => { rowsErr = e; return []; });
         clear(pane);
+        if (rowsErr) {
+          pane.append(failureBody(rowsErr, "catalog.read", "تخصصات الخدمة مش بتتحمّل للحساب ده — مش إن مفيش تخصصات."));
+          return;
+        }
         const add = () => {
           const name = input({ placeholder: "فني كهرباء" });
           const slug = input({ dir: "ltr", placeholder: "electrician" });

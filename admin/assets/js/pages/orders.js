@@ -6,6 +6,7 @@ import { sectionCard, listController, kvList } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { loadCatalog, loadPlaces, serviceName, villageName, allVillages } from "../lib/refs.js";
 import { money, date, relTime, num, pct } from "../lib/format.js";
+import { softData, recordSoftFailure } from "../lib/soft.js";
 import { can } from "../lib/me.js";
 
 const TABS = [
@@ -132,7 +133,7 @@ const INTERVENE_BLOCKED = ["completed", "cancelled", "expired"];
 
 export async function openOrderDetail(o) {
   let detail = null;
-  try { detail = await rpc(RPCS.orderDetail, { p_order: o.id }); } catch { detail = null; }
+  try { detail = await rpc(RPCS.orderDetail, { p_order: o.id }); } catch (e) { recordSoftFailure(e); detail = null; }
   const src = detail?.order || detail || {};
   const merged = { ...o, ...Object.fromEntries(Object.entries(src).filter(([, v]) => v !== null && v !== undefined)) };
   const quotes = asArray(detail?.quotes || detail?.offers || o.quotes, ["quotes", "offers"]);
@@ -218,7 +219,7 @@ export default {
   title: "الطلبات والعروض",
   subtitle: "كل طلب من لحظة نشره لحد إتمامه",
   async render() {
-    await Promise.all([loadCatalog().catch(() => {}), loadPlaces().catch(() => {})]);
+    await Promise.all([softData(loadCatalog(), null), softData(loadPlaces(), null)]);
     let active = "all";
     let areaFilter = "";
     let serviceFilter = "";

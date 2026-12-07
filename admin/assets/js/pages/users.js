@@ -2,7 +2,7 @@
 import { RPCS, STATUS, statusOf } from "../config.js";
 import { rpc } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, icon, clear } from "../lib/ui.js";
-import { listController, kvList, sectionCard } from "../lib/parts.js";
+import { listController, kvList, sectionCard, failureBody } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num, phone } from "../lib/format.js";
 import { can } from "../lib/me.js";
@@ -155,12 +155,12 @@ export default {
   async render() {
     let role = "";
     let query = "";
-    let roles = [];
+    let roles = [], rolesErr = null;
 
     try {
       const r = await rpc(RPCS.rolesList, {});
       roles = asArray(r.roles || r, ["roles"]);
-    } catch { roles = []; }
+    } catch (e) { rolesErr = e; }
 
     const tabs = h("div", { class: "seg", style: { marginBottom: "14px", flexWrap: "wrap" } },
       ...ROLE_TABS.map((t) => h("button", {
@@ -223,7 +223,7 @@ export default {
         h("div", {},
           field("الدور", roleSel),
           field("درجة الإدارة", levelSel),
-          roles.length ? h("div", { class: "field" }, h("span", { class: "field__label" }, "صلاحيات إدارية (أدوار)"), ...roleChecks.map((r) => r.el)) : null,
+          roles.length ? h("div", { class: "field" }, h("span", { class: "field__label" }, "صلاحيات إدارية (أدوار)"), ...roleChecks.map((r) => r.el)) : (rolesErr ? failureBody(rolesErr, "users.roles", "قايمة الأدوار مش بتتحمّل للحساب ده.") : null),
           field("ملاحظة", note)
         ),
         historyBox
