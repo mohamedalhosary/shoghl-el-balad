@@ -1,7 +1,7 @@
 -- 171 — سياسات svc_device_tokens + حالة صف الـoutbox
 select * from (
   select 'policy' as item,
-         coalesce((select string_agg(p.polname || '[' || p.polcmd || '] ' || coalesce(pg_get_expr(p.polqual, p.polrelid),'-') || ' / with check: ' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid),'-'), ' | ')
+         coalesce((select string_agg(p.polname || '[' || p.polcmd::text || '] ' || coalesce(pg_get_expr(p.polqual, p.polrelid),'-') || ' / with check: ' || coalesce(pg_get_expr(p.polwithcheck, p.polrelid),'-'), ' | ')
                      from pg_policy p where p.polrelid = 'public.svc_device_tokens'::regclass), 'مفيش سياسات') as v
   union all
   select 'rls', (select relrowsecurity::text from pg_class where oid = 'public.svc_device_tokens'::regclass)
