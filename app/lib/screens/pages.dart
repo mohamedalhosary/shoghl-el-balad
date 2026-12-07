@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../app_mode.dart';
+import '../app_version.dart';
 import '../data/api.dart';
 import '../push.dart';
 import '../theme.dart';
@@ -388,6 +389,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Map<String, dynamic> _prefs = {};
+  Map<String, String> _push = {};
   bool _saving = false;
 
   static const _labels = {
@@ -402,7 +404,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _load();
+    _loadPush();
   }
+
+  /// حالة الإشعارات على الجهاز: الإذن، أول ١٠ حروف من التوكن، آخر خطأ، النسخة.
+  Future<void> _loadPush() async {
+    final st = await pushDiagnostics();
+    if (!mounted) return;
+    setState(() => _push = st);
+  }
+
+  Future<void> _retryPush() async {
+    setState(() => _push = {..._push, 'token': 'بيحاول…'});
+    // ensurePushReady بتعيش في main.dart؛ هنا بنستخدم اللي في push.dart عشان
+    // ما نعملش import دائري بين main والشاشات.
+    await ensureNotificationChannel();
+    await maybeAskPushPermission();
+    await _loadPush();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تمت إعادة المحاولة')),
+    );
+  }
+
+  Widget _pushRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.gray)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                value,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      );
 
   Future<void> _load() async {
     try {
@@ -455,6 +497,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           FilledButton(
             onPressed: _saving ? null : _save,
             child: Text(_saving ? 'جاري الحفظ…' : 'حفظ الإشعارات'),
+          ),
+          const SizedBox(height: 22),
+          const Text('حالة الإشعارات على الجهاز', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: Column(children: [
+              _pushRow('الإذن', _push['permission'] ?? '…'),
+              _pushRow('التوكن', _push['token'] ?? '…'),
+              _pushRow('النسخة', _push['version'] ?? kAppVersion),
+              if ((_push['error'] ?? '').isNotEmpty) _pushRow('آخر خطأ', _push['error']!),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.refresh, color: AppColors.orange),
+                title: const Text('إعادة المحاولة',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                onTap: _retryPush,
+              ),
+            ]),
           ),
           const SizedBox(height: 22),
           const Text('اللغة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),

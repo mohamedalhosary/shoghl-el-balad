@@ -117,6 +117,7 @@ Future<void> ensurePushReady() async {
   const t = Duration(seconds: 10);
   try {
     await ensureFirebase().timeout(t);
+    await ensureNotificationChannel();
     await maybeAskPushPermission();
     await syncPushToken();
   } catch (e) {
@@ -131,6 +132,7 @@ Future<void> _initPush() async {
   try {
     await ensureFirebase().timeout(t);
     FirebaseMessaging.onBackgroundMessage(_pushBackgroundHandler);
+    await ensureNotificationChannel();
     final messaging = FirebaseMessaging.instance;
     await messaging.subscribeToTopic('all').timeout(t);
     final token = await messaging.getToken().timeout(t);

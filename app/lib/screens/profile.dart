@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../push.dart';
 import '../app_mode.dart';
+import '../app_version.dart';
 import '../role.dart';
 import 'provider.dart';
 import '../theme.dart';
@@ -255,6 +256,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyReportsScreen()));
             }),
             const SizedBox(height: 12),
+            Center(
+              child: Text('الإصدار $kAppVersion',
+                  style: const TextStyle(fontSize: 11, color: AppColors.gray)),
+            ),
+            const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () async {
                 await signOutWithPushCleanup();

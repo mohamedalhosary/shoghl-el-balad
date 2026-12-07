@@ -1,7 +1,9 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter/material.dart';
 
+import 'app_version.dart';
 import 'data/api.dart';
 import 'screens/orders.dart';
 
@@ -25,6 +27,61 @@ void handlePushTap(Map<String, dynamic> data) {
   nav.push(MaterialPageRoute(
     builder: (_) => OrderDetailScreen(orderId: orderId, orderCode: code.isEmpty ? null : code),
   ));
+}
+
+
+/// قناة الإشعارات على أندرويد 8+ — لازم تتنشئ قبل أي إشعار،
+/// والاسم لازم يطابق الـmeta-data
+/// com.google.firebase.messaging.default_notification_channel_id في المانيفست.
+const String pushChannelId = 'shoghl_notifications';
+const String pushChannelName = 'إشعارات شغل البلد';
+const String pushChannelDesc = 'تحديثات الطلبات والعروض والرسايل وأخبار البلد';
+
+Future<void> ensureNotificationChannel() async {
+  if (kIsWeb) return;
+  try {
+    final plugin = FlutterLocalNotificationsPlugin();
+    await plugin.initialize(const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    ));
+    final android = plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(const AndroidNotificationChannel(
+      pushChannelId,
+      pushChannelName,
+      description: pushChannelDesc,
+      importance: Importance.high,
+    ));
+    debugPrint('PUSH_CHANNEL_OK $pushChannelId');
+  } catch (e) {
+    debugPrint('PUSH_CHANNEL_ERROR $e');
+  }
+}
+
+/// حالة الإشعارات على الجهاز — بتتعرض في «الإعدادات» عشان أي فشل يبقى ظاهر
+/// بالنص بدل ما يفضل صامت. أول ١٠ حروف من التوكن بس، مش التوكن كامل.
+Future<Map<String, String>> pushDiagnostics() async {
+  var permission = 'مش معروف';
+  var token = 'مفيش';
+  try {
+    final s = await FirebaseMessaging.instance.getNotificationSettings();
+    permission = switch (s.authorizationStatus) {
+      AuthorizationStatus.authorized => 'مقبول',
+      AuthorizationStatus.denied => 'مرفوض',
+      AuthorizationStatus.provisional => 'مقبول مؤقتًا',
+      AuthorizationStatus.notDetermined => 'لسه ما اتسألش',
+    };
+    final t = await FirebaseMessaging.instance.getToken();
+    if (t != null && t.isNotEmpty) token = '${t.substring(0, 10)}…';
+  } catch (e) {
+    permission = 'خطأ: $e';
+  }
+  return {
+    'permission': permission,
+    'token': token,
+    'error': SupabaseApi.lastPushTokenError ?? '',
+    'version': kAppVersion,
+  };
 }
 
 /// بيسجّل مستمعي فتح الإشعارات: واحد والتطبيق شغّال، وواحد والتطبيق كان مقفول

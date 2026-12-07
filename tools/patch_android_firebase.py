@@ -61,6 +61,19 @@ def patch_manifest() -> None:
             '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application',
             1,
         )
+    # قناة الإشعارات الافتراضية: لازم تطابق اللي التطبيق بينشئه في push.dart
+    # (shoghl_notifications) عشان الإشعار يطلع بالشكل والـimportance الصح.
+    if "default_notification_channel_id" not in s:
+        meta = (
+            '        <meta-data\n'
+            '            android:name="com.google.firebase.messaging.default_notification_channel_id"\n'
+            '            android:value="shoghl_notifications" />\n'
+        )
+        if "</application>" in s:
+            s = s.replace("</application>", meta + "    </application>", 1)
+        else:
+            print("manifest: no </application> tag found", file=sys.stderr)
+            sys.exit(1)
     if HOST not in s:
         intent = (
             "            <intent-filter>\n"
