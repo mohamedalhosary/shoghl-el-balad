@@ -216,6 +216,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,[type=checkbox]:
 
 /* ---------- Grid helpers ---------- */
 .grid{display:grid;gap:16px}
+.grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .grid--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .grid--main{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
@@ -357,6 +358,34 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .kv span{color:var(--muted)}
 .kv b{font-weight:700;font-variant-numeric:tabular-nums}
 
+/* ---------- الإشعارات: معاينة الموبايل ---------- */
+.phonePreview{display:grid;justify-items:center;gap:10px;padding:4px 0 0}
+.phonePreview__screen{
+  width:min(320px,100%);min-height:420px;border-radius:30px;padding:16px 14px 12px;display:flex;flex-direction:column;gap:12px;
+  background:linear-gradient(170deg,#1B2440 0%,#16203A 60%,#101830 100%);
+  box-shadow:0 18px 40px rgba(27,36,64,.26);overflow:hidden;
+}
+.phonePreview__status{display:flex;justify-content:space-between;color:#9FB0D0;font-size:11px;padding:0 6px}
+.phonePreview__app{display:flex;align-items:center;gap:8px;color:#C9D2E8;font-size:12px}
+.pushCard__logo{width:20px;height:20px;border-radius:6px;background:var(--orange);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.pushCard{background:#fff;border-radius:16px;padding:12px;display:grid;gap:6px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.pushCard__head{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.pushCard__icon{width:18px;height:18px;border-radius:50%;background:var(--orange-soft);display:grid;place-items:center;font-size:10px}
+.pushCard__app{font-weight:600;color:var(--navy)}
+.pushCard__time{margin-inline-start:auto}
+.pushCard__title{font-size:13.5px;color:var(--text);line-height:1.5}
+.pushCard__body{margin:0;font-size:12.5px;color:var(--text-2);line-height:1.65;overflow-wrap:anywhere}
+.pushCard__foot{display:flex;gap:6px}
+.pushCard__cat{font-size:10.5px;color:var(--orange);background:var(--orange-soft);padding:2px 8px;border-radius:99px}
+.phonePreview__hint{font-size:10.5px;color:#9FB0D0;text-align:center;margin-top:auto}
+
+/* ---------- منتقي المستخدم ---------- */
+.picker{display:grid;gap:6px;max-height:190px;overflow:auto}
+.picker__item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);background:#fff;border-radius:var(--radius-sm);cursor:pointer;text-align:start;font:inherit;color:var(--text)}
+.picker__item:hover{background:#F7F9FC}
+.picker__picked{margin:6px 0}
+.picker__chip{display:inline-flex;align-items:center;gap:8px;background:var(--line-2);border-radius:99px;padding:4px 10px;font-size:12.5px}
+
 /* ---------- Responsive ---------- */
 @media (min-width:901px){
   .login__form{grid-column:1;grid-row:1}
@@ -365,12 +394,15 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 @media (max-width:1080px){
   .grid--main{grid-template-columns:1fr}
   .grid--3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid--4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:900px){
   .login{grid-template-columns:1fr}
   .login__brand{padding:34px 24px 30px}
   .login__brandInner h1{font-size:32px}
   .login__points{display:none}
+  .phonePreview__screen{min-height:340px}
+  .grid--4{grid-template-columns:1fr}
   .app{grid-template-columns:1fr}
   .sidebar{position:fixed;inset-block:0;inset-inline-start:0;width:280px;transform:translateX(-100%);transition:transform .24s ease}
   html[dir=rtl] .sidebar{transform:translateX(100%)}
@@ -468,3 +500,7 @@ bdi{unicode-bidi:isolate}
 .table .num, .num, .mono{unicode-bidi:isolate;direction:ltr;text-align:start}
 .grid--catalog{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:900px){.grid--catalog{grid-template-columns:1fr}}
+
+/* الإشعارات: سجل عريض بيتحرك أفقيًا على الموبايل بدل ما يتزنق */
+.pushLog .tableWrap{overflow-x:auto}
+.pushLog .table{min-width:640px}

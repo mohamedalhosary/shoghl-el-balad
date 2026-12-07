@@ -14,6 +14,7 @@ import orders from "./pages/orders.js";
 import jobs from "./pages/jobs.js";
 import finance from "./pages/finance.js";
 import payments from "./pages/payments.js";
+import notifications from "./pages/notifications.js";
 import community from "./pages/community.js";
 import moderation from "./pages/moderation.js";
 import audit from "./pages/audit.js";
@@ -26,7 +27,7 @@ import suggestions from "./pages/place-suggestions.js";
 import errorsPage from "./pages/errors.js";
 import { setMe } from "./lib/me.js";
 
-const PAGES = { dashboard, users, providers, docs, catalog, locations, orders, jobs, finance, payments, community, moderation, audit, errors: errorsPage, reports, settings, cms, retention, analytics, suggestions };
+const PAGES = { dashboard, users, providers, docs, catalog, locations, orders, jobs, finance, payments, notifications, community, moderation, audit, errors: errorsPage, reports, settings, cms, retention, analytics, suggestions };
 
 export const state = {
   admin: null,      // { id, name, email, role }
