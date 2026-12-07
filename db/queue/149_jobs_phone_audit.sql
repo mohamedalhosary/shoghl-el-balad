@@ -20,7 +20,9 @@ select 20, 'pg_stat', 'seq_scan', coalesce(seq_scan::text,'—') from pg_stat_us
 union all
 select 21, 'pg_stat', 'idx_scan', coalesce(idx_scan::text,'—') from pg_stat_user_tables where schemaname='public' and relname='svc_job_listings'
 union all
-select 22, 'pg_stat', 'n_tup_read', coalesce(n_tup_returned::text,'—') from pg_stat_user_tables where schemaname='public' and relname='svc_job_listings';
+select 22, 'pg_stat', 'seq_tup_read', coalesce(seq_tup_read::text,'—') from pg_stat_user_tables where schemaname='public' and relname='svc_job_listings'
+union all
+select 23, 'pg_stat', 'idx_tup_fetch', coalesce(idx_tup_fetch::text,'—') from pg_stat_user_tables where schemaname='public' and relname='svc_job_listings';
 
 do $$
 declare n int; v_err text;
