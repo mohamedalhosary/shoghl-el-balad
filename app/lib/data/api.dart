@@ -1624,3 +1624,24 @@ class SupabaseApi implements Api {
 }
 
 late Api api;
+
+/// نطاق المكان من بروفايل المستخدم: المركز/المدينة، والقرية لو مفيش مركز.
+/// null معناه مفيش نطاق محفوظ — السيرفر بيعرض الكل.
+String? placeScopeOf(Map<String, dynamic> prof) {
+  for (final k in const ['area_id', 'village_id']) {
+    final v = prof[k];
+    if (v is String && v.isNotEmpty) return v;
+  }
+  return null;
+}
+
+/// نفس النطاق، بس بقراءة البروفايل من السيرفر — للشاشات اللي مش بتقرأه أصلاً.
+Future<String?> catalogScope() async {
+  try {
+    final d = await api.me();
+    final prof = (d['profile'] as Map?)?.cast<String, dynamic>() ?? d;
+    return placeScopeOf(prof);
+  } catch (_) {
+    return null;
+  }
+}

@@ -35,19 +35,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     try {
-      final cats = await api.catalogTree();
+      // نطاق المستخدم: بنقرا البروفايل مرة واحدة ونطلع منه المكان وعدد الإشعارات.
+      String? scope;
+      var unread = _unread;
+      try {
+        final me = await api.me();
+        final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ?? me;
+        scope = placeScopeOf(prof);
+        unread = ((me['unread_notifications'] as num?) ?? 0).toInt();
+      } catch (_) {}
+      final cats = await api.catalogTree(villageId: scope);
       List<Map<String, dynamic>> popular = [];
       try {
-        popular = await api.popularCategories();
+        popular = await api.popularCategories(villageId: scope);
       } catch (_) {
         popular = cats.where((c) => c['status'] == 'active').toList();
       }
       final top = await api.searchProviders();
-      var unread = _unread;
-      try {
-        final me = await api.me();
-        unread = ((me['unread_notifications'] as num?) ?? 0).toInt();
-      } catch (_) {}
       if (!mounted) return;
       setState(() { _cats = cats; _popular = popular; _top = top; _unread = unread; _loading = false; });
     } catch (_) {

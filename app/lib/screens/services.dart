@@ -117,7 +117,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
         return;
       }
       _needsArea = false;
-      final v = await api.catalogTree();
+      final v = await api.catalogTree(villageId: await catalogScope());
       if (!mounted) return;
       setState(() {
         _cats = v;
