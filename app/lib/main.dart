@@ -103,12 +103,34 @@ Future<void> _initCrashlytics() async {
   }
 }
 
+/// هندلر الرسائل والتطبيق في الخلفية — لازم يكون top-level ومعلّم بـvm:entry-point.
+@pragma('vm:entry-point')
+Future<void> _pushBackgroundHandler(RemoteMessage m) async {
+  debugPrint('PUSH_BG ${m.messageId}');
+}
+
+/// جاهزية الإشعارات بعد أي دخول: نطلب الإذن (مرة واحدة) ونسجّل التوكن.
+/// النداء من هنا مش من شاشة معيّنة — قبل كده كان بيتنادى من «طلباتي» بس،
+/// فالمستخدم اللي مابيفتحهاش عمره ما شاف طلب الإذن وعمره ما اتسجل توكنه.
+Future<void> ensurePushReady() async {
+  if (kIsWeb || !api.isSignedIn) return;
+  const t = Duration(seconds: 10);
+  try {
+    await ensureFirebase().timeout(t);
+    await maybeAskPushPermission();
+    await syncPushToken();
+  } catch (e) {
+    debugPrint('PUSH_READY_ERROR $e');
+  }
+}
+
 /// تهيئة الإشعارات (FCM). لو Firebase مش مضبوط على المنصة، التطبيق يشتغل عادي.
 Future<void> _initPush() async {
   if (kIsWeb) return;
   const t = Duration(seconds: 8);
   try {
     await ensureFirebase().timeout(t);
+    FirebaseMessaging.onBackgroundMessage(_pushBackgroundHandler);
     final messaging = FirebaseMessaging.instance;
     await messaging.subscribeToTopic('all').timeout(t);
     final token = await messaging.getToken().timeout(t);
@@ -130,6 +152,7 @@ class ShoghlApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: pushNavigatorKey,
+      scaffoldMessengerKey: pushScaffoldMessengerKey,
       title: AppMode.title,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
@@ -174,8 +197,8 @@ class _RootGateState extends State<RootGate> {
         if (!mounted) return;
         if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.tokenRefreshed) {
           _boot();
-          // بعد أي دخول ناجح (جوجل/إيميل/رقم) بنسجّل توكن الإشعارات من جديد.
-          unawaited(syncPushToken());
+          // بعد أي دخول ناجح (جوجل/إيميل/رقم): نطلب إذن الإشعارات ونسجّل التوكن.
+          unawaited(ensurePushReady());
         }
       });
     }
@@ -237,8 +260,8 @@ class _RootGateState extends State<RootGate> {
       }
     }
     if (mounted) setState(() => _loading = false);
-    // الجلسة موجودة من الأول (فتح التطبيق وانت داخل) — نتأكد إن التوكن مسجّل.
-    unawaited(syncPushToken());
+    // الجلسة موجودة من الأول (فتح التطبيق وانت داخل) — نتأكد إن الإذن والتوكن تمام.
+    unawaited(ensurePushReady());
   }
 
   @override

@@ -9,6 +9,11 @@ import 'screens/orders.dart';
 /// جوّه شجرة الشاشات (التطبيق ممكن يكون مقفول أو في الخلفية).
 final GlobalKey<NavigatorState> pushNavigatorKey = GlobalKey<NavigatorState>();
 
+/// مفتاح الـScaffoldMessenger العام — بنستخدمه نعرض الإشعار والتطبيق مفتوح،
+/// لأن أندرويد مش بيعرض إشعار النظام والتطبيق في المقدمة.
+final GlobalKey<ScaffoldMessengerState> pushScaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 /// يفتح الشاشة اللي الإشعار بيتكلم عنها. البيانات بتيجي من الـEdge Function
 /// (order_id / kind)، ولو مفيش حاجة مفهومة بنسيب المستخدم في مكانه.
 void handlePushTap(Map<String, dynamic> data) {
@@ -29,6 +34,13 @@ Future<void> wirePushTaps() async {
   try {
     FirebaseMessaging.onMessageOpenedApp.listen((m) {
       handlePushTap(m.data);
+    });
+    // والتطبيق مفتوح: أندرويد مش بيعرض إشعار النظام، فبنعرض بانر جوه التطبيق.
+    FirebaseMessaging.onMessage.listen((m) {
+      final n = m.notification;
+      final title = (n?.title ?? m.data['title'] ?? 'شغل البلد').toString();
+      final body = (n?.body ?? m.data['body'] ?? '').toString();
+      showInAppPushBanner(title, body, m.data);
     });
     final first = await FirebaseMessaging.instance.getInitialMessage();
     if (first != null) {
@@ -74,4 +86,29 @@ Future<void> signOutWithPushCleanup() async {
     debugPrint('PUSH_SIGNOUT_ERROR $e');
   }
   await api.signOut();
+}
+
+
+/// بانر بسيط للإشعار اللي بييجي والتطبيق مفتوح.
+void showInAppPushBanner(String title, String body, Map<String, dynamic> data) {
+  final messenger = pushScaffoldMessengerKey.currentState;
+  if (messenger == null) return;
+  messenger.showSnackBar(
+    SnackBar(
+      duration: const Duration(seconds: 5),
+      behavior: SnackBarBehavior.floating,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+          if (body.isNotEmpty) Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+      action: SnackBarAction(
+        label: 'افتح',
+        onPressed: () => handlePushTap(data),
+      ),
+    ),
+  );
 }
