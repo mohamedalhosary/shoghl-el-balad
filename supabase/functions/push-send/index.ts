@@ -166,7 +166,9 @@ Deno.serve(async (req) => {
 
   const secret = req.headers.get("x-push-secret") ?? "";
   const bearerIsService = (req.headers.get("authorization") ?? "") === `Bearer ${SERVICE_KEY}`;
-  if (WEBHOOK_SECRET && secret !== WEBHOOK_SECRET && !bearerIsService) {
+  // fail-closed: لو الإعداد ناقص، الدالة بترفض — مش بتقبل أي حد.
+  if (!WEBHOOK_SECRET) return json(500, { ok: false, error: "misconfigured: PUSH_WEBHOOK_SECRET مش متعرّف" });
+  if (secret !== WEBHOOK_SECRET && !bearerIsService) {
     return json(401, { ok: false, error: "التوقيع غلط" });
   }
 
