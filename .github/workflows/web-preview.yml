@@ -31,9 +31,12 @@ jobs:
           SB_URL: ${{ vars.SUPABASE_URL }}
           SB_KEY: ${{ vars.SUPABASE_KEY }}
         run: |
+          VERSION=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//' | cut -d+ -f1 | tr -d '[:space:]')
+          echo "web build version: $VERSION"
           flutter build web --release \
             --dart-define=SUPABASE_URL=$SB_URL --dart-define=SUPABASE_KEY=$SB_KEY \
-            --build-name=0.18.0-web
+            --dart-define=APP_VERSION=$VERSION-web \
+            --build-name=$VERSION-web
       - uses: actions/upload-artifact@v4
         with:
           name: shoghl-web
