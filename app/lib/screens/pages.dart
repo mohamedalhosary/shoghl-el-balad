@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../app_mode.dart';
 import '../app_version.dart';
@@ -446,6 +447,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
+  /// الخطأ كامل من غير قطع + زرار نسخ، عشان يتقري ويتشخص من غير سكرين شوت.
+  Widget _errorBox(String text) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Expanded(
+              child: Text('الخطأ كامل',
+                  style: TextStyle(
+                      fontSize: 12, color: Color(0xFF9B3417), fontWeight: FontWeight.w800)),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: text));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('اتنسخ')));
+              },
+              icon: const Icon(Icons.copy, size: 16),
+              label: const Text('انسخ الخطأ', style: TextStyle(fontSize: 12)),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          SelectableText(text,
+              style: const TextStyle(fontSize: 12, height: 1.6, fontFamily: 'monospace')),
+        ]),
+      );
+
   Future<void> _load() async {
     try {
       final p = await api.notificationPrefs();
@@ -474,7 +503,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final keys = _prefs.keys.isEmpty ? _labels.keys.toList() : _prefs.keys.toList();
+    // بنعرض مفاتيح إشعارات حقيقية بس (bool). أي عمود داتابيز راجع من السيرفر
+    // زي updated_at كان بيظهر للمستخدم كأنه إعداد — ده كان عيب.
+    final boolKeys = _prefs.entries.where((e) => e.value is bool).map((e) => e.key).toList();
+    final keys = boolKeys.isEmpty ? _labels.keys.toList() : boolKeys;
     return Scaffold(
       appBar: AppBar(title: const Text('الإعدادات')),
       body: ListView(
@@ -507,7 +539,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _pushRow('الإذن', _push['permission'] ?? '…'),
               _pushRow('التوكن', _push['token'] ?? '…'),
               _pushRow('النسخة', _push['version'] ?? kAppVersion),
-              if ((_push['error'] ?? '').isNotEmpty) _pushRow('آخر خطأ', _push['error']!),
+              if ((_push['error'] ?? '').isNotEmpty) _errorBox(_push['error']!),
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.refresh, color: AppColors.orange),

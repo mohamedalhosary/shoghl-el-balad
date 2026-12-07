@@ -63,6 +63,9 @@ Future<void> ensureNotificationChannel() async {
 Future<Map<String, String>> pushDiagnostics() async {
   var permission = 'مش معروف';
   var token = 'مفيش';
+  final errs = <String>[];
+  // الإذن والتوكن بيتقاسوا في بلوكين منفصلين — عشان سطر «الإذن» ما يقولش
+  // «خطأ» لما الفشل أصلًا في التوكن، والعكس.
   try {
     final s = await FirebaseMessaging.instance.getNotificationSettings();
     permission = switch (s.authorizationStatus) {
@@ -71,15 +74,28 @@ Future<Map<String, String>> pushDiagnostics() async {
       AuthorizationStatus.provisional => 'مقبول مؤقتًا',
       AuthorizationStatus.notDetermined => 'لسه ما اتسألش',
     };
-    final t = await FirebaseMessaging.instance.getToken();
-    if (t != null && t.isNotEmpty) token = '${t.substring(0, 10)}…';
   } catch (e) {
-    permission = 'خطأ: $e';
+    permission = 'خطأ';
+    errs.add('الإذن: $e');
   }
+  try {
+    final t = await FirebaseMessaging.instance.getToken();
+    if (t == null || t.isEmpty) {
+      token = 'مفيش';
+      errs.add('التوكن: فايربيز رجّع null من غير استثناء');
+    } else {
+      token = '${t.substring(0, 10)}…';
+    }
+  } catch (e) {
+    token = 'خطأ';
+    errs.add('التوكن: $e');
+  }
+  final last = SupabaseApi.lastPushTokenError ?? '';
+  if (last.isNotEmpty) errs.add('آخر خطأ من التسجيل على السيرفر: $last');
   return {
     'permission': permission,
     'token': token,
-    'error': SupabaseApi.lastPushTokenError ?? '',
+    'error': errs.join('\n'),
     'version': kAppVersion,
   };
 }
