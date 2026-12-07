@@ -20,14 +20,14 @@
 <main>
 <div class="card">
   <h1>حذف الحساب</h1>
-  <p>لو عايز تحذف حسابك في «شغل البلد»، اكتب رقم الموبايل اللي سجلت بيه. هنقفل الحساب فورًا وبنحدد موعد الحذف النهائي بعد 30 يوم، وبنقطع الجلسات المفتوحة.</p>
+  <p>لو عايز تحذف حسابك في «شغل البلد»، اكتب رقم الموبايل اللي سجلت بيه. بنقفل الحساب على طول، وبنحدد ميعاد الحذف النهائي بعد 30 يوم، وبنقطع أي جلسة مفتوحة.</p>
   <p class="muted">لو غيّرت رأيك قبل ميعاد الحذف، سجّل دخول من التطبيق واختار «إلغاء طلب الحذف». وكمان تقدر تلغي من التطبيق في أي وقت قبل التنفيذ.</p>
   <form id="f">
     <label for="phone">رقم الموبايل</label>
     <input id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required>
     <label for="note">ملاحظة (اختياري)</label>
     <textarea id="note" name="note" rows="3" placeholder="أي تفاصيل تحب تضيفها"></textarea>
-    <div style="margin-top:16px"><button class="btn" id="send" type="submit">أرسل طلب الحذف</button></div>
+    <div style="margin-top:16px"><button class="btn" id="send" type="submit">ابعت طلب الحذف</button></div>
   </form>
   <div id="msg"></div>
 </div>
@@ -57,7 +57,7 @@ document.getElementById('f').addEventListener('submit', async function(ev){
     document.getElementById('f').reset();
   } catch(e) {
     msg.innerHTML = '<div class="err">' + legal.esc(e.message) + '</div>';
-  } finally { btn.disabled = false; btn.textContent = 'أرسل طلب الحذف'; }
+  } finally { btn.disabled = false; btn.textContent = 'ابعت طلب الحذف'; }
 });
 </script>
 </body>
