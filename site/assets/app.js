@@ -54,7 +54,9 @@
       document.title = p.title_ar + ' — شغل البلد';
       document.getElementById('title').textContent = p.title_ar;
       const upd = legal.fmtDate(p.updated_at);
-      if (upd) document.getElementById('updated').textContent = 'آخر تحديث: ' + upd;
+      const updBox = document.getElementById('updated');
+      if (upd && !/آخر تحديث/.test(p.body || '')) updBox.textContent = 'آخر تحديث: ' + upd;
+      else updBox.textContent = '';
       box.innerHTML = '<div class="pre">' + legal.esc(p.body) + '</div>';
     } catch (e) {
       box.innerHTML = '<p class="muted">' + legal.esc(e.message) + '</p>';
