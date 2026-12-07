@@ -32,19 +32,19 @@
   </div>
 
   <div class="login__form">
-    <form id="login-form" class="card login__card" novalidate autocomplete="off">
+    <form id="login-form" class="card login__card" novalidate>
       <h2>تسجيل الدخول</h2>
       <p class="muted">الدخول لحسابات الإدارة فقط. لو حسابك مش مفعّل، كلّم مدير النظام.</p>
 
       <label class="field">
         <span class="field__label">البريد الإلكتروني</span>
-        <input id="login-email" name="admin_login_email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="name@example.com" dir="ltr" />
+        <input id="login-email" name="username" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="name@example.com" dir="ltr" />
       </label>
 
       <label class="field">
         <span class="field__label">كلمة المرور</span>
         <span class="field__pw">
-          <input id="login-password" name="admin_login_pass" type="password" autocomplete="new-password" required placeholder="اكتب كلمة المرور" />
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="اكتب كلمة المرور" />
           <button type="button" class="iconbtn" id="pw-toggle" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">👁</button>
         </span>
       </label>

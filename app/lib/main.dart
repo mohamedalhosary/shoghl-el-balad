@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -13,6 +14,7 @@ import 'theme.dart';
 import 'screens/auth.dart';
 import 'screens/home.dart';
 import 'screens/provider.dart';
+import 'screens/role_pick.dart';
 import 'screens/terms_flow.dart';
 import 'screens/pages.dart';
 import 'screens/phone_gate.dart';
@@ -186,6 +188,10 @@ class _RootGateState extends State<RootGate> {
   bool _needPlace = false;
   bool _needPhone = false;
   bool _needNewPassword = false;
+  // الدور اللي المستخدم اختاره من شاشة «خدمات البلد» (محفوظ لكل حساب).
+  String? _picked;
+  // إذن الإشعارات بيُطلب مرة واحدة بعد ما نوصل للرئيسية، مش في المدخل.
+  bool _pushReady = false;
 
   StreamSubscription<AuthState>? _authSub;
 
@@ -199,8 +205,6 @@ class _RootGateState extends State<RootGate> {
         if (!mounted) return;
         if (s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.tokenRefreshed) {
           _boot();
-          // بعد أي دخول ناجح (جوجل/إيميل/رقم): نطلب إذن الإشعارات ونسجّل التوكن.
-          unawaited(ensurePushReady());
         }
       });
     }
@@ -226,7 +230,9 @@ class _RootGateState extends State<RootGate> {
       if (mounted) setState(() => _loading = false);
       return;
     }
+    await TermsState.loadGuest();
     await TermsState.load(api.userId ?? 'guest');
+    _picked = await _loadRolePick(api.userId ?? '');
     // بعد التسجيل الجديد الجلسة بتتفتح قبل ما svc_ensure_profile تخلص، فالقراءة الأولى
     // بترجع بروفايل من غير رقم. بنحاول تاني شوية بدل ما نفتح شاشة «خطوة واحدة ونخلص» بلا داعي.
     for (var attempt = 0; attempt < 3; attempt++) {
@@ -262,8 +268,24 @@ class _RootGateState extends State<RootGate> {
       }
     }
     if (mounted) setState(() => _loading = false);
-    // الجلسة موجودة من الأول (فتح التطبيق وانت داخل) — نتأكد إن الإذن والتوكن تمام.
-    unawaited(ensurePushReady());
+  }
+
+  /// اختيار الدور محفوظ على الجهاز لكل حساب — مش بنسأل كل مرة.
+  Future<String?> _loadRolePick(String uid) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return p.getString('role_pick_v1.$uid');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _saveRolePick(String role) async {
+    setState(() => _picked = role);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('role_pick_v1.${api.userId ?? ''}', role);
+    } catch (_) {}
   }
 
   @override
@@ -275,13 +297,7 @@ class _RootGateState extends State<RootGate> {
       if (!_onboarded) {
         return OnboardingScreen(onDone: () => setState(() => _onboarded = true));
       }
-      // الشروط التفاعلية قبل التسجيل — الحساب الجديد بيبدأ عميل دايماً.
-      if (!TermsState.acceptedFor(RoleState.intent)) {
-        return TermsFlowScreen(
-          role: RoleState.intent,
-          onAccept: () => setState(() {}),
-        );
-      }
+      // المدخل: سبليش/تعريف ← تسجيل الدخول. مفيش شروط ولا إذن إشعارات قبل الدخول.
       return const AuthScreen();
     }
     if (_needPhone) {
@@ -289,6 +305,26 @@ class _RootGateState extends State<RootGate> {
     }
     if (_needNewPassword) {
       return ChangePasswordScreen(onDone: () => setState(() => _needNewPassword = false));
+    }
+    // ٣) اختيار الدور «خدمات البلد» — بعد الدخول وقبل الشروط.
+    // الحساب اللي دوره مزوّد أو عنده ملف مزوّد مش بنسأله تاني.
+    final picked = _picked ??
+        (RoleState.isProvider || RoleState.hasProviderProfile ? RoleState.role.value : null);
+    if (picked == null) {
+      return RolePickScreen(onPick: (r) => _saveRolePick(r));
+    }
+    // ٤) الشروط على حسب الاختيار: شروط عميل أو شروط مزوّد، مش الاتنين.
+    if (!TermsState.acceptedForAnywhere(picked)) {
+      return TermsFlowScreen(role: picked, onAccept: () => setState(() {}));
+    }
+    // ٥) البيانات على حسب الاختيار: المزوّد يمشي على نموذج التسجيل.
+    if (picked == RoleState.provider && !RoleState.hasProviderProfile) {
+      return ProviderRegisterScreen(
+        onDone: () async {
+          await _boot();
+          if (mounted) setState(() {});
+        },
+      );
     }
     // بوابة إجبارية: عميل داخل من غير قرية — مفيش أي شاشة تانية قبل ما يحدد مكانه.
     if (_needPlace) {
@@ -303,6 +339,13 @@ class _RootGateState extends State<RootGate> {
           } catch (_) {}
         },
       );
+    }
+    // ٦) الرئيسية. وإذن الإشعارات يُطلب مرة واحدة هنا — مش خطوة في المدخل.
+    if (!_pushReady) {
+      _pushReady = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(ensurePushReady());
+      });
     }
     return ValueListenableBuilder<String>(
       valueListenable: RoleState.role,

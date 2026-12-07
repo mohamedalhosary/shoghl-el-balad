@@ -39,6 +39,27 @@ class TermsState {
   static bool acceptedFor(String role) =>
       role == RoleState.provider ? _provider : _client;
 
+  // موافقة قديمة اتاخدت قبل الدخول (مفتاح guest). بنحتاجها عشان الترتيب
+  // الجديد بينقل الشروط لبعد الدخول بمفتاح الحساب، فمن غير كده أي حساب قديم
+  // كان هيشوف الشروط تاني بعد التحديث من غير داعي.
+  static bool _guestClient = false;
+  static bool _guestProvider = false;
+
+  static bool acceptedForAnywhere(String role) =>
+      acceptedFor(role) || (role == RoleState.provider ? _guestProvider : _guestClient);
+
+  /// بتقرا موافقة الضيف من غير ما تلمس مفتاح الحساب الحالي.
+  static Future<void> loadGuest() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      _guestClient = p.getBool('$_prefix.guest.client') ?? false;
+      _guestProvider = p.getBool('$_prefix.guest.provider') ?? false;
+    } catch (_) {
+      _guestClient = false;
+      _guestProvider = false;
+    }
+  }
+
   static Future<void> load(String userKey) async {
     _userKey = userKey;
     try {
