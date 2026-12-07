@@ -30,7 +30,7 @@ begin
 
   -- الترايجار svc_push_on_target بيحط صف في svc_push_outbox للمزوّد
   insert into public.svc_order_targets (order_id, provider_id, status, sent_at)
-  values (v_new, v_provider, 'sent', now());
+  values (v_new, v_provider, 'pending', now());
 
   raise notice 'seed order % → provider %', v_new, v_provider;
 end $$;
