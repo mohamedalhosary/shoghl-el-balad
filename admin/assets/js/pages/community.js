@@ -106,7 +106,7 @@ export default {
           onclick: async () => {
             try {
               await rpc(RPCS.localPostStatus, { p_id: p.id, p_status: status, p_note: note.value || null });
-              toast("تم التحديث", "ok"); m.close(); render();
+              toast("اتحدّث", "ok"); m.close(); render();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, L.btn)],
@@ -217,7 +217,7 @@ export default {
         class: "btn btn--danger btn--sm",
         onclick: async () => {
           const target = testRows.filter((p) => p.status !== "archived");
-          if (!target.length) { toast("مفيش محتوى تجريبي ظاهر", "ok"); return; }
+          if (!target.length) { toast("مفيش محتوى تجريبي ظاهر.", "ok"); return; }
           const ok = await confirmDialog({
             title: "أرشفة كل المحتوى التجريبي",
             message: `${num(target.length)} منشور تجريبي هيختفي من التطبيق فورًا. المسح النهائي من القاعدة محتاج دالة مسح من الباك اند.`,
@@ -262,7 +262,7 @@ export default {
             try {
               const res = await rpcAny([RPCS.purgeTestContent], { p_confirm: true, p_dry_run: false });
               if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
-              toast("اتمسح المحتوى التجريبي — افتكر تمسح ملفات التخزين من اللوحة", "ok", 9000);
+              toast("المحتوى التجريبي اتمسح. افتكر تمسح ملفات التخزين من اللوحة.", "ok", 9000);
               pm.close(); render();
             } catch (e) { toast(e.message, "error", 8000); go.disabled = false; }
           });

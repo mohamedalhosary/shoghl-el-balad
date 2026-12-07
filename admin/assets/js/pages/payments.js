@@ -170,7 +170,7 @@ export default {
           created_at: p.created_at,
           paid_at: p.paid_at || "",
         }));
-        if (!rows.length) { toast("مفيش بيانات للتصدير", "error"); return; }
+        if (!rows.length) { toast("مفيش بيانات تتصدّر.", "error"); return; }
         downloadCsv("payments.csv", toCsv(rows, [
           { key: "code", label: "كود الطلب" },
           { key: "provider", label: "المزوّد" },

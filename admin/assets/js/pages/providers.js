@@ -119,7 +119,7 @@ function requestDocFor(providerId) {
         if (note.value.trim().length < 3) { toast("اكتب المطلوب", "error"); return; }
         try {
           await rpc(RPCS.docRequest, { p_provider: providerId, p_kind: kind.value, p_note: note.value.trim() });
-          toast("تم إرسال الطلب للمزوّد", "ok"); m.close();
+          toast("الطلب اتبعت للمزوّد", "ok"); m.close();
         } catch (e) { toast(e.message, "error", 6000); }
       },
     }, "إرسال")],
@@ -194,7 +194,7 @@ export default {
               e.currentTarget.disabled = true;
               try {
                 await review(p, true, noteBox.value);
-                toast("تم اعتماد المزوّد", "ok");
+                toast("المزوّد اتاعتمد", "ok");
                 m.close(); reload();
               } catch (err) { showErr(err.message || "الاعتماد مرفوض"); }
               finally { e.currentTarget.disabled = false; }
@@ -206,7 +206,7 @@ export default {
               e.currentTarget.disabled = true;
               try {
                 await review(p, false, noteBox.value);
-                toast("تم رفض المزوّد", "ok");
+                toast("المزوّد اترفض", "ok");
                 m.close(); reload();
               } catch (err) { showErr(err.message || "الرفض مش نافع دلوقتي"); }
               finally { e.currentTarget.disabled = false; }

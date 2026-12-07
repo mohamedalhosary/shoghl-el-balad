@@ -25,7 +25,7 @@ function jobInterveneDialog(j, parentModal) {
           if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
           try {
             await rpc(RPCS.jobIntervene, { p_job: j.id, p_action: "cancel", p_reason: note });
-            toast("تم إلغاء الشغلانة", "ok");
+            toast("الشغلانة اتلغت", "ok");
             m.close();
             parentModal?.close?.();
             window.dispatchEvent(new HashChangeEvent("hashchange"));

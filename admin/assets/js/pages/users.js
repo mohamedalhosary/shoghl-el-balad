@@ -65,7 +65,7 @@ function blockDialog(u, parentModal) {
         if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
         try {
           await rpc(RPCS.userSet, { p_user: u.user_id, p_block: blocking, p_note: note });
-          toast(blocking ? "تم حظر الحساب" : "تم فك الحظر", "ok");
+          toast(blocking ? "الحساب اتحظر" : "الحظر اتفك", "ok");
           m.close();
           parentModal?.close?.();
           location.hash === "#/users" ? window.dispatchEvent(new HashChangeEvent("hashchange")) : null;
@@ -106,7 +106,7 @@ function resetPasswordDialog(u, parentModal) {
               h("div", { style: { fontFamily: "monospace", fontSize: "20px", fontWeight: 800, letterSpacing: "1px", direction: "ltr" } }, r.temp_password || "—"),
               h("div", { class: "small muted", style: { marginTop: "8px" } },
                 "المستخدم هيُطلب منه يغيّرها أول ما يدخل. لو قفلت النافذة مش هتقدر تشوفها تاني — لازم تعمل إعادة تعيين جديدة.")));
-            toast("اتعملت إعادة تعيين — انقل الباسورد للمستخدم دلوقتي", "ok", 8000);
+            toast("اتعملت إعادة تعيين. انقل الباسورد للمستخدم دلوقتي.", "ok", 8000);
           } catch (e) {
             toast(e.message, "error", 6000);
           } finally {

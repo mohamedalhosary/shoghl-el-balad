@@ -232,7 +232,7 @@ export default {
             if (reason.value.trim().length < 5) { toast("سبب العكس إلزامي", "error"); return; }
             try {
               await rpc(RPCS.collectionReverse, { p_collection: c.id, p_reason: reason.value.trim() });
-              toast("تم عكس التحصيل والعمولة رجعت مستحقة", "ok");
+              toast("التحصيل اتعكس، والعمولة رجعت مستحقة", "ok");
               m.close(); reset("collections"); reset("commissions"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 8000); }
           },
@@ -258,7 +258,7 @@ export default {
             if (note.value.trim().length < 5) { toast("اكتب السبب الأول", "error"); return; }
             try {
               await rpc(RPCS.commissionStatus, { p_id: c.id, p_status: status, p_note: note.value.trim() });
-              toast(waive ? "تم إعفاء الالتزام" : "الالتزام رجع مستحق", "ok");
+              toast(waive ? "الالتزام اتعفى" : "الالتزام رجع مستحق", "ok");
               m.close(); reset("commissions"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
@@ -271,7 +271,7 @@ export default {
       let jobs = [];
       try {
         jobs = await rpc(RPCS.jobs, { p_status: "all", p_limit: 200 }).then((x) => asArray(x, ["jobs"]));
-      } catch (e) { toast("مش قادر أجيب الشغلانات دلوقتي", "error"); return; }
+      } catch (e) { toast("مش قادرين نجيب الشغلانات دلوقتي.", "error"); return; }
       const open = jobs.filter((j) => String(j.commission_status || "pending") === "pending" && Number(j.commission || 0) > 0);
       if (!open.length) { toast("مفيش شغلانات عليها عمولة مستحقة", "info"); return; }
 
@@ -353,7 +353,7 @@ export default {
           onclick: async () => {
             try {
               await rpc(RPCS.collectionReview, { p_id: c.id, p_approve: approve, p_note: note.value || null });
-              toast(approve ? "تم اعتماد التحصيل" : "تم رفض التحصيل", "ok");
+              toast(approve ? "التحصيل اتاعتمد" : "التحصيل اترفض", "ok");
               m.close(); reset("collections"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
@@ -403,7 +403,7 @@ export default {
             if (reason.value.trim().length < 5) { toast("اكتب سبب القرار (٥ حروف على الأقل)", "error"); return; }
             try {
               await rpc(RPCS.payoutSet, { p_id: p.id, p_status: status, p_reference: ref.value.trim() || null, p_reason: reason.value.trim() });
-              toast("تم التحديث", "ok"); m.close(); reset("payouts"); renderTab();
+              toast("اتحدّث", "ok"); m.close(); reset("payouts"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -551,7 +551,7 @@ export default {
               if (reason.value.trim().length < 5) { toast("اكتب السبب", "error"); return; }
               try {
                 await rpc(RPCS.commissionSettleReverse, { p_settlement: st.id, p_reason: reason.value.trim() });
-                toast("تم عكس التسوية", "ok"); m.close(); loadSettlements(pid); reset("summary");
+                toast("التسوية اتعكست", "ok"); m.close(); loadSettlements(pid); reset("summary");
               } catch (e) { toast(e.message, "error", 7000); }
             },
           }, "عكس")],

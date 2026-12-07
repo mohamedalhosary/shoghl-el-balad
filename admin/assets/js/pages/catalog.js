@@ -48,7 +48,7 @@ function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange
       await rpc(setRpc, { [arg]: id, p_kind: kind, p_value: res.publicUrl, p_reason: "رفع وربط صورة من لوحة الإدارة" });
       img.src = res.publicUrl; state.textContent = "تم الرفع والربط";
       del.style.display = "";
-      toast("تم رفع الصورة وربطها", "ok");
+      toast("الصورة اترفعت واتربطت", "ok");
       up.textContent = "رفع وربط"; file.value = "";
       if (onChange) onChange();
     } catch (e) {
@@ -62,7 +62,7 @@ function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange
       await rpc(clearRpc, { [arg]: id, p_kind: kind });
       img.style.display = "none"; img.removeAttribute("src");
       state.textContent = "مفيش صورة"; del.style.display = "none";
-      toast("تم إزالة الربط", "ok");
+      toast("الربط اتشال", "ok");
       if (onChange) onChange();
     } catch (e) { toast(e.message, "error", 7000); }
   });
@@ -571,7 +571,7 @@ export default {
                 is_active: statusSel.value === "archived" ? false : active.checked,
                 requires_verification: needsVerify.checked,
               }, p_reason: reason.value.trim() || null });
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -613,7 +613,7 @@ export default {
                 needs_license: lic.checked,
                 is_active: active.checked,
               }, p_reason: reason.value.trim() || null });
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -659,7 +659,7 @@ export default {
                 applies_to: applies.value,
                 sort: Number(sort.value) || 0,
               }, p_reason: null });
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],

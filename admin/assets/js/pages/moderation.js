@@ -133,7 +133,7 @@ export default {
             if (body.value.trim().length < 3) { toast("اكتب الرد الأول", "error"); return; }
             try {
               await rpc(RPCS.reportReply, { p_id: r.id, p_body: body.value.trim() });
-              toast("تم إرسال الرد للمُبلّغ", "ok"); m.close();
+              toast("الرد اتبعت للمُبلّغ", "ok"); m.close();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "إرسال")],

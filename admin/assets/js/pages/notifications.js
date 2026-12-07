@@ -245,7 +245,7 @@ export default {
         syncPreview();
         await loadLog();
       } catch (e) {
-        toast(e?.message || "الإرسال فشل", "error", 8000);
+        toast(e?.message || "الإرسال مافشلش.", "error", 8000);
       } finally {
         sendBtn.disabled = !allowed;
         sendBtn.textContent = oldText;

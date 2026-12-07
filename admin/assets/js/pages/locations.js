@@ -230,7 +230,7 @@ export default {
                 is_active: row ? row.is_active !== false : true,
                 ...(row ? {} : { is_test: isTest.checked }),
               }});
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -431,7 +431,7 @@ export default {
             const res = await rpcAny([RPCS.areasAutoclose], { p_dry_run: true });
             if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
             const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || res.data?.closed || []);
-            toast("دي معاينة بس — مفيش أي حاجة اتقفلت", "ok");
+            toast("دي معاينة بس، ومفيش حاجة اتقفلت.", "ok");
             autoBox.append(genericTable(rows, "مفيش مراكز هتتقفل"));
           } catch (e) { toast(e.message, "error", 7000); }
         },

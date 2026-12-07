@@ -66,7 +66,7 @@ export default {
       try {
         data = await rpc(RPCS.retentionRun, { p_dry_run: true });
         draw();
-        toast("المعاينة تمت — مفيش حاجة اتمسحت", "ok");
+        toast("المعاينة خلصت، ومفيش حاجة اتمسحت.", "ok");
       } catch (e) { toast(e.message, "error", 7000); }
       dryBtn.removeAttribute("disabled"); dryBtn.textContent = "معاينة";
     } }, "معاينة");

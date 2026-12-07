@@ -259,7 +259,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل صفحة محتوى من لوحة الإدارة",
               });
-              toast("تم الحفظ", "ok"); m.close(); renderTab();
+              toast("اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -323,7 +323,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل بانر من لوحة الإدارة",
               });
-              toast("تم الحفظ", "ok"); m.close(); renderTab();
+              toast("اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -381,7 +381,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل سؤال شائع من لوحة الإدارة",
               });
-              toast("تم الحفظ", "ok"); m.close(); renderTab();
+              toast("اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -418,7 +418,7 @@ export default {
                     if (!why || why.trim().length < 3) { toast("سبب التغيير مطلوب", "error"); return; }
                     try {
                       await rpc(RPCS.featureFlagSet, { p_key: f.key, p_enabled: !f.is_enabled, p_reason: why.trim() });
-                      toast("تم التحديث", "ok"); renderTab();
+                      toast("اتحدّث", "ok"); renderTab();
                     } catch (e) { toast(e.message, "error", 7000); }
                   },
                 }, f.is_enabled ? "إيقاف" : "تشغيل")))))))

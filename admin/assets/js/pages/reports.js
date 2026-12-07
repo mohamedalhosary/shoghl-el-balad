@@ -163,7 +163,7 @@ export default {
           const dateKey = (r) => r.created_at || r.issued_at || r.completed_at;
           if (fromEl.value) rows = rows.filter((r) => dateKey(r) && new Date(dateKey(r)) >= new Date(fromEl.value));
           if (toEl.value) rows = rows.filter((r) => dateKey(r) && new Date(dateKey(r)) <= new Date(toEl.value + "T23:59:59"));
-          if (!rows.length) { toast("مفيش بيانات في الفلتر ده", "error"); return; }
+          if (!rows.length) { toast("مفيش بيانات في الفلتر ده.", "error"); return; }
           const cols = def.cols.map(([key, label]) => ({ key, label }));
           downloadCsv(`${what.value}-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows, cols));
           toast(`تم تصدير ${num(rows.length)} صف`, "ok");

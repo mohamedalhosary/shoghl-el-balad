@@ -111,7 +111,7 @@ export default {
       const f = fromEl.value, t = toEl.value;
       if (!f || !t) { toast("اختار تاريخ البداية والنهاية", "error", 5000); return; }
       const from = new Date(f + "T00:00:00"), to = new Date(t + "T23:59:59");
-      if (from > to) { toast("تاريخ البداية بعد النهاية", "error", 5000); return; }
+      if (from > to) { toast("تاريخ البداية بعد النهاية. راجع التواريخ.", "error", 5000); return; }
       custom = { p_from: from.toISOString(), p_to: to.toISOString() };
       [...seg.children].forEach((x) => x.classList.remove("is-active"));
       load();

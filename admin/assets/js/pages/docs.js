@@ -127,7 +127,7 @@ export default {
             if (!ok && n.length < 3) { toast("اكتب سبب الرفض", "error"); return; }
             try {
               await rpc(RPCS.docReview, { p_doc: d.id, p_ok: ok, p_note: n || null });
-              toast(ok ? "تم قبول المستند" : "تم رفض المستند", "ok");
+              toast(ok ? "المستند اتقبل" : "المستند اترفض", "ok");
               m.close(); list.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
@@ -150,7 +150,7 @@ export default {
             if (note.value.trim().length < 3) { toast("اكتب المطلوب", "error"); return; }
             try {
               await rpc(RPCS.docRequest, { p_provider: providerId, p_kind: kind.value, p_note: note.value.trim() });
-              toast("تم إرسال الطلب للمزوّد", "ok"); m.close(); list.reload();
+              toast("الطلب اتبعت للمزوّد", "ok"); m.close(); list.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "إرسال الطلب")],
@@ -172,7 +172,7 @@ export default {
             if (!ok && !note) { toast("اكتب سبب الرفض", "error"); return; }
             try {
               await rpc(RPCS.providerReview, { p_provider: d.provider_id, p_ok: ok, p_note: note || null });
-              toast(ok ? "تم اعتماد المزوّد" : "تم رفض المزوّد", "ok");
+              toast(ok ? "المزوّد اتاعتمد" : "المزوّد اترفض", "ok");
               m.close(); list.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
