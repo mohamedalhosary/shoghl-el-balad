@@ -126,7 +126,7 @@ class _ReportSheetState extends State<ReportSheet> {
       if (!mounted) return;
       setState(() => _error = rejected.isEmpty
           ? null
-          : 'مقدرناش نضيف: ${rejected.join('، ')}. المسموح صور أو PDF لحد 10 ميجا للملف.');
+          : 'مقدرناش نضيف: ${rejected.join('، ')} — المسموح صور أو PDF لحد ١٠ ميجا للملف.');
     } catch (e) {
       setState(() => _error = friendlyError(e));
     }
@@ -176,7 +176,7 @@ class _ReportSheetState extends State<ReportSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('اتسجل البلاغ$photoNote. تقدر تتابعه من «بلاغاتي».')));
+          content: Text('اتسجل البلاغ$photoNote — تقدر تتابعه من «بلاغاتي».')));
     } catch (e) {
       if (!mounted) return;
       setState(() { _error = friendlyError(e); _busy = false; });
