@@ -1,25 +1,16 @@
--- 158c — إثبات النتيجة: كام تسوية اتكونت للعمولة دي وكام بند
+-- 158c — إثبات: كام تسوية وكام بند اتكونوا للعمولة دي
 select * from (
-  select 'commission' as item, c.id::text as k,
-         'status=' || c.status || ' settled_amount=' || c.settled_amount::text || ' amount=' || c.amount::text as v
-    from public.svc_commissions c join public.svc_jobs j on j.id = c.job_id
-   where j.is_test and c.base_amount = 200.00
+  select 'commission' as item, c.status as k,
+         'settled_amount=' || c.settled_amount::text || ' amount=' || c.amount::text || ' base=' || c.base_amount::text as v
+    from public.svc_commissions c where c.id = 'aaaaaaaa-0000-4000-8000-000000000001'::uuid
   union all
-  select 'settlement', s.id::text,
-         'no=' || s.settlement_no || ' status=' || s.status || ' amount=' || s.amount::text || ' ref=' || coalesce(s.reference,'-') || ' note=' || coalesce(s.note,'-')
+  select 'settlement', s.settlement_no,
+         'status=' || s.status || ' amount=' || s.amount::text || ' ref=' || coalesce(s.reference,'-') || ' note=' || coalesce(s.note,'-')
     from public.svc_commission_settlements s
-   where s.id in (select i.settlement_id from public.svc_commission_settlement_items i
-                    join public.svc_commissions c on c.id = i.commission_id
-                    join public.svc_jobs j on j.id = c.job_id
-                   where j.is_test and c.base_amount = 200.00)
+   where s.id in (select i.settlement_id from public.svc_commission_settlement_items i where i.commission_id = 'aaaaaaaa-0000-4000-8000-000000000001'::uuid)
   union all
-  select 'item_count', 'settlements=' || (select count(*)::text from public.svc_commission_settlements s
-                    where s.id in (select i.settlement_id from public.svc_commission_settlement_items i
-                                     join public.svc_commissions c on c.id = i.commission_id
-                                     join public.svc_jobs j on j.id = c.job_id
-                                    where j.is_test and c.base_amount = 200.00)),
-         'items=' || (select count(*)::text from public.svc_commission_settlement_items i
-                        join public.svc_commissions c on c.id = i.commission_id
-                        join public.svc_jobs j on j.id = c.job_id
-                       where j.is_test and c.base_amount = 200.00)
+  select 'counts', 'settlements=' || (select count(*)::text from public.svc_commission_settlements s
+                                        where s.id in (select i.settlement_id from public.svc_commission_settlement_items i
+                                                        where i.commission_id = 'aaaaaaaa-0000-4000-8000-000000000001'::uuid)),
+         'items=' || (select count(*)::text from public.svc_commission_settlement_items i where i.commission_id = 'aaaaaaaa-0000-4000-8000-000000000001'::uuid)
 ) t;
