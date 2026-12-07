@@ -30,3 +30,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/
+    # خطوط عربية مضمّنة: من غيرها google_fonts بيحاول ينزّلها وقت التشغيل،
+    # وفشل التنزيل بيسيب النص بخط افتراضي أو بيرمي في الاختبارات.
+    - assets/fonts/

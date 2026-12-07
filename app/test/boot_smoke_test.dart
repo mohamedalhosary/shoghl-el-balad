@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shoghl_el_balad/main.dart';
 
@@ -10,6 +11,12 @@ import 'package:shoghl_el_balad/main.dart';
 ///   flutter test test/boot_smoke_test.dart \
 ///     --dart-define=SUPABASE_URL= --dart-define=SUPABASE_ANON_KEY=
 void main() {
+  setUpAll(() {
+    // الاختبار مفيهوش نت: من غير كده google_fonts بيحاول ينزّل الخط ويرمي استثناء،
+    // والاستثناء ده بتاع بيئة الاختبار مش التطبيق. بنوقفه فيقع على الخط الافتراضي.
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
   testWidgets('التطبيق بيفتح ويعدّي أول frame من غير استثناء', (tester) async {
     final errors = <Object>[];
 
