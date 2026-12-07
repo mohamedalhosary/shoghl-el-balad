@@ -572,6 +572,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final to = _statusName(e['to_status']);
     final reason = (e['cancel_reason'] ?? '').toString().trim();
     switch ((e['event_type'] ?? '').toString()) {
+      case 'created':
+        return 'اتعمل';
       case 'status_changed':
       case 'status_snapshot':
         if (to == 'ملغي' || (e['to_status'] ?? '') == 'cancelled') {
