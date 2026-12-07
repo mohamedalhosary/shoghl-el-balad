@@ -130,6 +130,9 @@ def patch_signing() -> None:
                 '            storePassword = System.getenv("KEYSTORE_PASSWORD")\n'
                 '            keyAlias = System.getenv("KEY_ALIAS")\n'
                 '            keyPassword = System.getenv("KEY_PASSWORD")\n'
+                '            enableV1Signing = true\n'
+                '            enableV2Signing = true\n'
+                '            enableV3Signing = true\n'
                 "        }\n    }\n",
                 1,
             )
@@ -161,6 +164,9 @@ def patch_signing() -> None:
             "            storePassword System.getenv('KEYSTORE_PASSWORD')\n"
             "            keyAlias System.getenv('KEY_ALIAS')\n"
             "            keyPassword System.getenv('KEY_PASSWORD')\n"
+            "            enableV1Signing true\n"
+            "            enableV2Signing true\n"
+            "            enableV3Signing true\n"
             "        }\n    }\n",
             1,
         )
