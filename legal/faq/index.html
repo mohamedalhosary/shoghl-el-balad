@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسئلة شائعة — شغل البلد</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <a href="../">شغل البلد</a>
+  <nav>
+    <a href="../privacy/">الخصوصية</a>
+    <a href="../terms/">الشروط</a>
+    <a href="../retention/">الاحتفاظ بالبيانات</a>
+    <a href="../faq/">أسئلة شائعة</a>
+    <a href="../delete-account/">حذف الحساب</a>
+  </nav>
+</div></header>
+<main>
+<div class="card">
+  <h1>أسئلة شائعة</h1>
+  <div id="list" style="margin-top:12px"><p class="muted">جاري التحميل…</p></div>
+</div>
+<div class="links">
+  <a href="../privacy/">سياسة الخصوصية</a>
+  <a href="../terms/">شروط الاستخدام</a>
+  <a href="../delete-account/">حذف حسابي</a>
+</div></main>
+<footer>
+  شغل البلد — خدمات محلية في فاقوس والشرقية. صفحة عامة متاحة بدون تسجيل دخول.
+</footer>
+<script src="../assets/config.js"></script>
+<script src="../assets/app.js"></script>
+<script>
+(async function(){
+  const box = document.getElementById('list');
+  try {
+    const rows = await legal.faqs();
+    if (!rows.length) { box.innerHTML = '<p class="muted">مفيش أسئلة منشورة لحد الآن.</p>'; return; }
+    box.innerHTML = rows.map(function(r){
+      return '<h2>' + legal.esc(r.question_ar) + '</h2><div class="pre">' + legal.esc(r.answer_ar) + '</div>';
+    }).join('');
+  } catch(e) { box.innerHTML = '<p class="muted">' + legal.esc(e.message) + '</p>'; }
+})();
+</script>
+</body>
+</html>
