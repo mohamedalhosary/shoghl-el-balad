@@ -38,7 +38,7 @@ bool isOfflineError(Object e) {
 
 String friendlyError(Object e) {
   if (isOfflineError(e)) {
-    return 'مفيش اتصال بالسيرفر. اتأكد من النت وجرب تاني.';
+    return 'مفيش اتصال بالسيرفر. اتأكد من النت وجرّب تاني.';
   }
   final s = e.toString();
   final l = s.toLowerCase();
@@ -46,13 +46,21 @@ String friendlyError(Object e) {
     return 'الرقم أو كلمة المرور مش صح.';
   }
   if (l.contains('user already registered') || l.contains('already been registered')) {
-    return 'الرقم ده متسجل قبل كده — جرب تدخل بيه.';
+    return 'الرقم ده متسجل قبل كده — جرّب تدخل بيه.';
   }
   if (l.contains('password should be at least') || l.contains('weak password')) {
     return 'كلمة المرور قصيرة — خليها ٦ حروف على الأقل.';
   }
   if (l.contains('rate limit') || l.contains('too many requests')) {
-    return 'جربت كتير في وقت قصير — استنى دقيقة وجرب تاني.';
+    return 'جرّبت كتير في وقت قصير — استنى دقيقة وجرّب تاني.';
+  }
+  // 75: إيميل مش صالح — دي غلطة المستخدم، مش عطل في السيرفر.
+  if (l.contains('invalid format') ||
+      l.contains('unable to validate email') ||
+      l.contains('email address is invalid') ||
+      l.contains('invalid email') ||
+      l.contains('invalid_email')) {
+    return 'الإيميل ده مش صحيح — اكتبه بالشكل: example@mail.com';
   }
   // أخطاء قاعدة البيانات بترجع نص زي: PostgrestException(message: ..., code: P0001, ...)
   final m = RegExp(r'message:\s*([^,]+)').firstMatch(s);
@@ -64,7 +72,7 @@ String friendlyError(Object e) {
     if (hasArabic && msg.isNotEmpty && !msg.startsWith('Could not find')) return msg;
   }
   // سقوط آمن: رسالة عربية واحدة معروفة + طريق للتواصل — مش نص الاستثناء الخام
-  return 'حصلت مشكلة مؤقتة. جرّب تاني، ولو فضلت كلّم الدعم من «حسابي ← الدعم».';
+  return 'حصلت مشكلة مؤقتة. جرّب تاني، ولو فضلت المشكلة كلّمنا من «حسابي ← المساعدة».';
 }
 
 /// رسائل قواعد العمل اللي بتتقال كنص عادي مش كخطأ تقني.

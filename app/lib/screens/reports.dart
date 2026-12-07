@@ -78,7 +78,8 @@ class ReportSheet extends StatefulWidget {
 
 class _ReportSheetState extends State<ReportSheet> {
   final _body = TextEditingController();
-  /// صور أو PDF — الحد 10 ميجا للملف الواحد، و5 ملفات للبلاغ.
+  /// صور أو PDF — ٥ ملفات للبلاغ، و١٠ ميجا للملف الواحد.
+  /// نفس الأرقام بالحرف في شاشة الطلب (orders.dart).
   static const maxFiles = 5;
   static const maxFileBytes = 10 * 1024 * 1024;
   static const allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
@@ -95,7 +96,7 @@ class _ReportSheetState extends State<ReportSheet> {
 
   Future<void> _addPhotos() async {
     if (_photos.length >= maxFiles) {
-      setState(() => _error = 'أقصى عدد ملفات $maxFiles.');
+      setState(() => _error = 'أقصى عدد ملفات ٥.');
       return;
     }
     try {
@@ -108,7 +109,7 @@ class _ReportSheetState extends State<ReportSheet> {
       for (final f in picked) {
         final size = await f.length() ?? 0;
         if (_photos.length >= maxFiles) {
-          rejected.add('${f.name} (زيادة عن $maxFiles ملفات)');
+          rejected.add('${f.name} (زيادة عن ٥ ملفات)');
           continue;
         }
         final ext = (f.extension ?? f.name.split('.').last).toLowerCase();
@@ -117,7 +118,7 @@ class _ReportSheetState extends State<ReportSheet> {
           continue;
         }
         if (size > maxFileBytes) {
-          rejected.add('${f.name} (أكبر من 10 ميجا)');
+          rejected.add('${f.name} (أكبر من ١٠ ميجا)');
           continue;
         }
         if (!mounted) return;
@@ -233,7 +234,8 @@ class _ReportSheetState extends State<ReportSheet> {
             const SizedBox(height: 14),
             Row(children: [
               const Expanded(
-                  child: Text('صور أو PDF (لحد 5)', style: TextStyle(fontWeight: FontWeight.w800))),
+                  child: Text('صور أو PDF — لحد ٥ ملفات، و١٠ ميجا للملف',
+                      style: TextStyle(fontWeight: FontWeight.w800))),
               TextButton.icon(
                 onPressed: _busy ? null : _addPhotos,
                 icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),

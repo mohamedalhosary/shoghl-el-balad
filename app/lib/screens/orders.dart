@@ -59,6 +59,10 @@ class CreateOrderScreen extends StatefulWidget {
 }
 
 class _CreateOrderScreenState extends State<CreateOrderScreen> {
+  /// حدود المرفقات في التطبيق كله: ٥ ملفات للطلب، و١٠ ميجا للملف.
+  /// نفس أرقام شاشة الإبلاغ بالحرف — رقم واحد في كل مكان.
+  static const maxFiles = 5;
+  static const maxFileBytes = 10 * 1024 * 1024;
   final _desc = TextEditingController();
   final _addr = TextEditingController();
   final _est = TextEditingController();
@@ -114,12 +118,25 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       final picked = await _picker.pickMultiImage(imageQuality: 75, maxWidth: 1280);
       if (picked.isEmpty) return;
       final loaded = <PickedPhoto>[];
+      final rejected = <String>[];
       for (final p in picked) {
-        if (_photos.length + loaded.length >= 6) break;
-        loaded.add(PickedPhoto(p, await p.readAsBytes()));
+        if (_photos.length + loaded.length >= maxFiles) {
+          rejected.add('${p.name} (زيادة عن ٥ ملفات)');
+          continue;
+        }
+        final bytes = await p.readAsBytes();
+        if (bytes.length > maxFileBytes) {
+          rejected.add('${p.name} (أكبر من ١٠ ميجا)');
+          continue;
+        }
+        loaded.add(PickedPhoto(p, bytes));
       }
       if (!mounted) return;
-      setState(() => _photos.addAll(loaded));
+      setState(() {
+        _photos.addAll(loaded);
+        _error = rejected.isEmpty ? null : 'مقدرناش نضيف: ${rejected.join('، ')} — المسموح صور لحد ٥ ملفات، و١٠ ميجا للملف.';
+        _info = true;
+      });
     } catch (e) {
       setState(() { _error = 'مش قادرين نفتح الصور. جرّب تاني.'; _info = true; });
     }
@@ -305,7 +322,8 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             ..._fields.map(_fieldInput),
           ],
           const SizedBox(height: 14),
-          const Text('صور (اختياري — لحد 6)', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('صور — لحد ٥ ملفات، و١٠ ميجا للملف',
+              style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             ..._photos.asMap().entries.map((e) => Container(
@@ -326,7 +344,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     ),
                   ]),
                 )),
-            if (_photos.length < 6)
+            if (_photos.length < maxFiles)
               InkWell(
                 onTap: _pickPhotos,
                 borderRadius: BorderRadius.circular(12),
@@ -1144,6 +1162,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         const ['agreed', 'on_way', 'arrived', 'started', 'provider_done']
             .contains('${o['status']}');
     if (pay == null && !canPay) return const SizedBox.shrink();
+    // بوابة الدفع الإلكتروني مقفولة في V1: مفيش كارت دفع ولا زرار «ادفع أونلاين»
+    // في وش المستخدم. لو فيه دفعة قديمة مسجلة، بنعرضها للعلم بس.
+    if (!kOnlinePaymentEnabled && pay == null) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.all(16),
@@ -1175,9 +1196,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Text('اتدفعت: ${_fmtDate(pay['paid_at'])}',
                 style: const TextStyle(color: AppColors.gray, fontSize: 12)),
         ] else
-          const Text('لسه متدفعش — تقدر تدفع أونلاين من هنا، أو كاش للمزوّد وقت الشغل.',
+          const Text('لسه متدفعش — الدفع بيتم مباشرة للمزوّد، والتطبيق بيصدر إيصال رقمي بعد الإتمام.',
               style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6)),
-        if (canPay) ...[
+        if (canPay && kOnlinePaymentEnabled) ...[
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,

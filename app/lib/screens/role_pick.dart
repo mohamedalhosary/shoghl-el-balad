@@ -70,7 +70,7 @@ class _RolePickScreenState extends State<RolePickScreen> {
             ),
             const SizedBox(height: 18),
             const Text(
-              'الدور بيتحدد من اختيارك ده، ولو غيّرت رأيك بعدين كلم الدعم من «حسابي».',
+              'الدور بيتحدد من اختيارك ده، ولو غيّرت رأيك بعدين كلّمنا من «حسابي ← المساعدة».',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5, color: AppColors.gray, height: 1.7),
             ),

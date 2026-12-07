@@ -76,7 +76,8 @@ Future<Map<String, String>> pushDiagnostics() async {
     };
   } catch (e) {
     permission = 'خطأ';
-    errs.add('الإذن: $e');
+    debugPrint('PUSH_DIAG_PERMISSION_ERROR $e');
+    errs.add('الإذن: النظام ماردّش — جرّب تقفل الإشعارات وتفتحها من إعدادات الجهاز.');
   }
   try {
     final t = await FirebaseMessaging.instance.getToken();
@@ -88,10 +89,14 @@ Future<Map<String, String>> pushDiagnostics() async {
     }
   } catch (e) {
     token = 'خطأ';
-    errs.add('التوكن: $e');
+    debugPrint('PUSH_DIAG_TOKEN_ERROR $e');
+    errs.add('التوكن: فشل التسجيل في خدمة الإشعارات — جرّب تاني بعد شوية.');
   }
   final last = SupabaseApi.lastPushTokenError ?? '';
-  if (last.isNotEmpty) errs.add('آخر خطأ من التسجيل على السيرفر: $last');
+  if (last.isNotEmpty) {
+    debugPrint('PUSH_DIAG_SERVER_ERROR $last');
+    errs.add('آخر محاولة تسجيل على السيرفر فشلت — جرّب تاني بعد شوية.');
+  }
   return {
     'permission': permission,
     'token': token,

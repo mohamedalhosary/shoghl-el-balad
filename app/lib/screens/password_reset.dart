@@ -18,7 +18,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _sent = false;
   String? _error;
 
+  /// إيميل بالشكل الصح — بنرفضه هنا قبل ما نروح للسيرفر، عشان الرسالة
+  /// تقول للمستخدم إنه هو اللي كتب حاجة غلط، مش إن السيرفر عطلان.
+  static bool _validEmail(String v) =>
+      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(v.trim());
+
   Future<void> _send() async {
+    if (!_validEmail(_email.text)) {
+      setState(() => _error = 'الإيميل ده مش صحيح — اكتبه بالشكل: example@mail.com');
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       await api.sendPasswordReset(_email.text);

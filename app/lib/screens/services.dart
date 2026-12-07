@@ -369,7 +369,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                     const SizedBox(height: 6),
                     Text(
-                      'القسم ده مفتوح في التطبيق بس الخدمات جواه لسه بتتضاف. لو محتاج شغلانة معينة فيه، كلّم الدعم وهنوصلها بأسرع وقت.',
+                      'القسم ده مفتوح في التطبيق بس الخدمات جواه لسه بتتضاف. لو محتاج شغلانة معينة فيه، كلّمنا من «حسابي ← المساعدة» وهنوصلها بأسرع وقت.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6),
                     ),

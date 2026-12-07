@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 
+/// بوابة الدفع الإلكتروني **مقفولة في V1**: الدفع بين الطرفين بره التطبيق.
+/// الكود كامل ومقفول بالعلم ده — مش بيتشال، بيتفتح لما يتقرر.
+const bool kOnlinePaymentEnabled = false;
+
 /// الدفع في التطبيق مبني على واجهة واحدة (provider-agnostic):
 /// أي مزوّد (Paymob دلوقتي، Fawry بعدين) بيترجم لنفس النتيجة.
 class PaymentOutcome {
@@ -14,6 +18,12 @@ class PaymentOutcome {
 /// بيبدأ عملية دفع للطلب. لو الدفع مش مفعّل على السيرفر (مفاتيح مش متحطة)
 /// بيرجّع started=false مع رسالة واضحة — مفيش أي زر بيفضل يدور على الفاضي.
 Future<PaymentOutcome> startPayment(String orderId) async {
+  if (!kOnlinePaymentEnabled) {
+    return const PaymentOutcome(
+      started: false,
+      message: 'الدفع بيتم مباشرة للمزوّد — التطبيق مش بياخد فلوس في النسخة دي.',
+    );
+  }
   final r = await api.paymentStart(orderId);
   if (r['enabled'] != true) {
     return const PaymentOutcome(

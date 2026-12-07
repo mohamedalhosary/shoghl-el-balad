@@ -37,7 +37,7 @@ Future<GoogleAuthResult> googleSignIn() async {
     if (e.code == GoogleSignInExceptionCode.canceled) {
       return const GoogleAuthResult(canceled: true);
     }
-    return GoogleAuthResult(error: 'جوجل رفض الطلب (${e.code.name}). اتأكد إن الحساب متسجل على الجهاز.');
+    return GoogleAuthResult(error: 'جوجل رفض الطلب. اتأكد إن الحساب متسجل على الجهاز وجرّب تاني.');
   } catch (e) {
     return GoogleAuthResult(error: 'مشكلة في الاتصال بجوجل. جرّب تاني.');
   }
