@@ -60,7 +60,7 @@ export default {
       ]);
       const roleSel = selectEl([
         { value: "resident", label: "العملاء" },
-        { value: "provider", label: "المزوّدون" },
+        { value: "provider", label: "المزوّدين" },
         { value: "admin", label: "الإدارة" },
       ]);
       const villageSel = selectEl(allVillages().map((v) => ({ value: v.id, label: v.name_ar || v.name })));
@@ -98,7 +98,7 @@ export default {
             cb.addEventListener("change", () => { cb.checked ? testPicked.add(u.user_id) : testPicked.delete(u.user_id); });
             box.append(h("label", { class: "row", style: { gap: "6px", fontSize: "13px" } }, cb, u.full_name || u.user_id.slice(0, 8)));
           }
-        } catch (e) { clear(box); box.append(h("span", { class: "small muted" }, "مش قادر أجيب الحسابات الاختبارية.")); }
+        } catch (e) { clear(box); box.append(h("span", { class: "small muted" }, "مش قادرين نجيب الحسابات الاختبارية.")); }
       }
 
       function buildAudience() {
@@ -238,7 +238,7 @@ export default {
       const m = modal({
         title: p ? "تعديل صفحة" : "صفحة جديدة",
         body: h("div", {},
-          h("div", { class: "grid grid--2" }, field("الرابط (slug)", slug, "إلزامي — بالإنجليزي من غير مسافات."), field("جدولة النشر", publishAt, "اختياري — فاضية معناها نشر فوري.")),
+          h("div", { class: "grid grid--2" }, field("الرابط في المتصفح", slug, "إلزامي — بالإنجليزي من غير مسافات."), field("جدولة النشر", publishAt, "اختياري — فاضية معناها نشر فوري.")),
           field("العنوان", title),
           field("المحتوى", body),
           h("label", { class: "row", style: { gap: "8px", margin: "8px 0" } }, published, "منشورة"),
@@ -302,7 +302,7 @@ export default {
         body: h("div", {},
           field("العنوان", title),
           field("العنوان الفرعي", subtitle),
-          field("مسار الصورة", image, "مسار جوه Storage (مش رابط كامل) — الرفع نفسه من الباك اند."),
+          field("مسار الصورة", image, "مسار الملف في التخزين (مش رابط كامل). الرفع نفسه من النظام."),
           field("اللينك", link),
           h("div", { class: "grid grid--2" }, field("الترتيب", sort),
             h("label", { class: "row", style: { gap: "8px", marginTop: "22px" } }, active, "ظاهر")),

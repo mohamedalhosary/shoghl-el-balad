@@ -47,7 +47,7 @@ function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange
       const res = await uploadCatalogImage(f, { prefix, slug });
       up.textContent = "بيربط…";
       await rpc(setRpc, { [arg]: id, p_kind: kind, p_value: res.publicUrl, p_reason: "رفع وربط صورة من لوحة الإدارة" });
-      img.src = res.publicUrl; state.textContent = "تم الرفع والربط";
+      img.src = res.publicUrl; state.textContent = "اترفع واتربط";
       del.style.display = "";
       toast("الصورة اترفعت واتربطت", "ok");
       up.textContent = "رفع وربط"; file.value = "";
@@ -139,7 +139,7 @@ export default {
     const mayWriteCatalog = can("catalog.write");
     if (!mayWriteCatalog) {
       wrap.append(h("div", { class: "note" },
-        "الشاشة دي للقراءة بس على حسابك — التعديل محتاج صلاحية catalog.write."));
+        "الشاشة دي للقراءة بس على حسابك. التعديل محتاج صلاحية من مدير النظام."));
     }
     const state = { mains: [], active: null, tab: "data", open: {}, places: null };
     const kpiBox = h("div", { class: "kpis" });
@@ -181,7 +181,7 @@ export default {
         kpiCard({ label: "أقسام رئيسية", value: num(state.mains.length), icon: "layers", tone: "blue" }),
         kpiCard({ label: "أقسام فرعية", value: num(subs), icon: "layers", tone: "purple" }),
         kpiCard({ label: "خدمات", value: num(services), icon: "wrench", tone: "amber" }),
-        kpiCard({ label: "مزوّدون", value: num(providers), icon: "users", tone: "green", foot: "على كل الأقسام" }),
+        kpiCard({ label: "مزوّدين", value: num(providers), icon: "users", tone: "green", foot: "على كل الأقسام" }),
       );
       renderTree();
       renderDetail();
@@ -282,7 +282,7 @@ export default {
 
     function subsTable(subs) {
       const head = h("tr", {},
-        h("th", {}, "الاسم"), h("th", {}, "خدمات"), h("th", {}, "مزوّدون"),
+        h("th", {}, "الاسم"), h("th", {}, "خدمات"), h("th", {}, "مزوّدين"),
         h("th", {}, "طلبات"), h("th", {}, "الحالة"), h("th", {}, ""));
       const trs = subs.map((k) => h("tr", {},
         h("td", {}, h("b", {}, k.name_ar)),
@@ -301,7 +301,7 @@ export default {
     function servicesTab(cat) {
       const subs = cat.subs || [];
       if (subs.length) {
-        const head = h("tr", {}, h("th", {}, "القسم الفرعي"), h("th", {}, "خدمات"), h("th", {}, "مزوّدون"), h("th", {}, "طلبات"), h("th", {}, ""));
+        const head = h("tr", {}, h("th", {}, "القسم الفرعي"), h("th", {}, "خدمات"), h("th", {}, "مزوّدين"), h("th", {}, "طلبات"), h("th", {}, ""));
         const trs = subs.map((k) => h("tr", {},
           h("td", {}, h("b", {}, k.name_ar)),
           h("td", { class: "num" }, num(k.services_count ?? (k.services || []).length)),
@@ -522,7 +522,7 @@ export default {
           h("button", { class: "btn btn--primary btn--sm", onclick: add }, "+ تخصص")));
 
         if (!rows.length) { pane.append(h("div", { class: "note" }, "مفيش تخصصات للخدمة دي.")); return; }
-        const head = h("tr", {}, h("th", {}, "التخصص"), h("th", {}, "المعرّف"), h("th", {}, "ترتيب"), h("th", {}, "مزوّدون"), h("th", {}, "الحالة"));
+        const head = h("tr", {}, h("th", {}, "التخصص"), h("th", {}, "المعرّف"), h("th", {}, "ترتيب"), h("th", {}, "مزوّدين"), h("th", {}, "الحالة"));
         const trs = rows.map((r) => h("tr", {},
           h("td", {}, h("b", {}, r.name_ar)),
           h("td", { class: "small muted", dir: "ltr" }, r.slug),
@@ -570,7 +570,7 @@ export default {
           field("القسم الأب", parentSel),
           field("الترتيب", sort),
           field("الحالة", statusSel, "«مخفي مؤقتًا» بيخفي من التطبيق من غير مسح أي بيانات."),
-          h("label", { class: "row", style: { marginBottom: "8px" } }, hidden, "مخفي تمامًا (is_hidden)"),
+          h("label", { class: "row", style: { marginBottom: "8px" } }, hidden, "مخفي تمامًا عن التطبيق"),
           h("label", { class: "row", style: { marginBottom: "8px" } }, needsVerify, "محتاج توثيق للمزوّدين"),
           h("label", { class: "row", style: { marginBottom: "8px" } }, active, "مفعّل"),
           field("سبب التغيير", reason)),
@@ -593,7 +593,7 @@ export default {
                 is_active: statusSel.value === "archived" ? false : active.checked,
                 requires_verification: needsVerify.checked,
               }, p_reason: reason.value.trim() || null });
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -635,7 +635,7 @@ export default {
                 needs_license: lic.checked,
                 is_active: active.checked,
               }, p_reason: reason.value.trim() || null });
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -681,7 +681,7 @@ export default {
                 applies_to: applies.value,
                 sort: Number(sort.value) || 0,
               }, p_reason: null });
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],

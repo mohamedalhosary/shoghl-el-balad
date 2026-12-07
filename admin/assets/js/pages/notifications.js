@@ -80,7 +80,7 @@ export default {
     const audienceSel = selectEl(AUDIENCES, { value: "all" });
     const roleSel = selectEl([
       { value: "customer", label: "العملاء" },
-      { value: "provider", label: "المزوّدون" },
+      { value: "provider", label: "المزوّدين" },
     ]);
     const areaSel = selectEl([{ value: "", label: "بنجيب المناطق…" }]);
     const userSearch = input({ placeholder: "دوّر بالاسم أو الموبايل", dir: "rtl" });
@@ -174,7 +174,7 @@ export default {
             u.is_test ? pill("test", { test: { label: "اختباري", tone: "gray" } }) : null)));
         } catch (e) {
           if (seq !== searchSeq) return;
-          userResults.replaceChildren(h("p", { class: "small muted" }, "مش قادر أجيب المستخدمين دلوقتي."));
+          userResults.replaceChildren(h("p", { class: "small muted" }, "مش قادرين نجيب المستخدمين دلوقتي. جرّب تاني."));
         }
       }, 320);
     });
@@ -246,7 +246,7 @@ export default {
         syncPreview();
         await loadLog();
       } catch (e) {
-        toast(e?.message || "الإرسال مافشل. جرّب تاني.", "error", 8000);
+        toast(e?.message || "الإرسال مابعتش. جرّب تاني.", "error", 8000);
       } finally {
         sendBtn.disabled = !allowed;
         sendBtn.textContent = oldText;
@@ -342,7 +342,7 @@ export default {
         areaSel.replaceChildren(...opts.map((o) => h("option", { value: o.value }, o.label)));
         form.area_id = areaSel.value;
       } catch (e) {
-        areaSel.replaceChildren(h("option", { value: "" }, "مش قادر أجيب المناطق"));
+        areaSel.replaceChildren(h("option", { value: "" }, "مش قادرين نجيب المناطق. جرّب تاني."));
       }
     })();
 

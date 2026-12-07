@@ -10,7 +10,7 @@ import { can } from "../lib/me.js";
 const ROLE_TABS = [
   { key: "", label: "الكل" },
   { key: "resident", label: "عملاء" },
-  { key: "provider", label: "مزوّدون" },
+  { key: "provider", label: "مزوّدين" },
   { key: "admin", label: "إدارة" },
 ];
 
@@ -44,7 +44,7 @@ async function loadHistory(u, box) {
     }));
   } catch (e) {
     clear(box);
-    box.append(h("div", { class: "note" }, "مش قادر أجيب سجل الحساب دلوقتي."));
+    box.append(h("div", { class: "note" }, "مش قادرين نجيب سجل الحساب دلوقتي."));
   }
 }
 
@@ -150,7 +150,7 @@ function testToggleDialog(u, parentModal) {
 }
 
 export default {
-  title: "المستخدمون",
+  title: "المستخدمين",
   subtitle: "الحسابات، والتوثيق، والحظر، والصلاحيات.",
   async render() {
     let role = "";

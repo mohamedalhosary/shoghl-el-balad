@@ -40,7 +40,7 @@ async function loadSpecializations(p, box) {
     const dn = denialOf(e);
     box.append(dn
       ? permissionBody(dn.permission || "", { text: "تخصصات المزوّد مش بتتحمّل للحساب ده — مش إنه ملوش تخصصات." })
-      : h("div", { class: "small muted" }, "مش قادر أجيب التخصصات دلوقتي."));
+      : h("div", { class: "small muted" }, "مش قادرين نجيب التخصصات دلوقتي."));
     return;
   }
   if (!all.length) {

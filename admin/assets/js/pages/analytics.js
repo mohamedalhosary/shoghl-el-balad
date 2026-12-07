@@ -69,16 +69,16 @@ export default {
           kpiCard({ label: "معدل تحويل العروض", value: rate(pick(of, "conversion_rate", "conversion")), icon: "check", tone: "green" }),
           kpiCard({ label: "معدل القبول", value: rate(pick(of, "accept_rate", "acceptance_rate")), icon: "check", tone: "green" }),
           kpiCard({ label: "معدل الإتمام", value: rate(pick(jb, "completion_rate", "complete_rate")), icon: "check", tone: "green" }),
-          kpiCard({ label: "معدل النزاعات", value: rate(pick(ds, "dispute_rate", "rate")), icon: "shield", tone: "red" }),
+          kpiCard({ label: "معدل الشكاوى", value: rate(pick(ds, "dispute_rate", "rate")), icon: "shield", tone: "red" }),
           kpiCard({ label: "متوسط زمن أول عرض (دقيقة)", value: n(pick(tm, "avg_first_offer_minutes", "first_offer_minutes")), icon: "clock", tone: "" }),
           kpiCard({ label: "متوسط الإتمام (ساعة)", value: n(pick(tm, "avg_completion_hours", "completion_hours")), icon: "clock", tone: "" })),
-        sectionCard({ title: "المستخدمون والمزوّدون", body: h("div", { class: "kpis", style: { padding: "12px" } },
+        sectionCard({ title: "المستخدمين والمزوّدين", body: h("div", { class: "kpis", style: { padding: "12px" } },
           kpiCard({ label: "عملاء", value: n(u.customers), icon: "users", tone: "blue", foot: `جدد في الفترة: ${n(u.new_customers)}` }),
-          kpiCard({ label: "مزوّدون", value: n(u.providers), icon: "users", tone: "purple", foot: `جدد في الفترة: ${n(u.new_providers)}` }),
-          kpiCard({ label: "مزوّدون موثّقون", value: n(u.providers_verified), icon: "check", tone: "green" }),
-          kpiCard({ label: "مزوّدون نشطون", value: n((d.provider_activity || {}).active_providers), icon: "users", tone: "", foot: `بشغلانات: ${n((d.provider_activity || {}).providers_with_jobs)}` }),
+          kpiCard({ label: "مزوّدين", value: n(u.providers), icon: "users", tone: "purple", foot: `جدد في الفترة: ${n(u.new_providers)}` }),
+          kpiCard({ label: "مزوّدين موثّقين", value: n(u.providers_verified), icon: "check", tone: "green" }),
+          kpiCard({ label: "مزوّدين نشطين", value: n((d.provider_activity || {}).active_providers), icon: "users", tone: "", foot: `بشغلانات: ${n((d.provider_activity || {}).providers_with_jobs)}` }),
           kpiCard({ label: "شغلانات مكتملة", value: n(jb.completed), icon: "check", tone: "green", foot: `ملغية: ${n(jb.cancelled)}` }),
-          kpiCard({ label: "نزاعات مفتوحة الآن", value: n(ds.open_now), icon: "shield", tone: "red", foot: `إجمالي: ${n(ds.total)}` })) }),
+          kpiCard({ label: "شكاوى مفتوحة دلوقتي", value: n(ds.open_now), icon: "shield", tone: "red", foot: `إجمالي: ${n(ds.total)}` })) }),
         sectionCard({ title: "المال", subtitle: "كل رقم من السيرفر، من غير حساب في الشاشة", body: h("div", { class: "kpis", style: { padding: "12px" } },
           kpiCard({ label: "المحصّل فعليًا", value: money(pick(mn, "collected_service_value", "collected", "collected_amount"), { suffix: false }), icon: "wallet", tone: "green" }),
           kpiCard({ label: "العمولة المحتسبة", value: money(pick(mn, "commission_charged", "commission_calculated"), { suffix: false, decimals: 2 }), icon: "wallet", tone: "" }),
@@ -91,7 +91,7 @@ export default {
           topList("أعلى الأقسام طلبًا", rq.by_category || rq.top_categories, ["category", "name_ar", "name"]),
           topList("أعلى الأماكن طلبًا", rq.by_place || rq.top_places, ["place", "name_ar", "name", "village"])),
         topList("الطلبات حسب الحالة", statusRows, ["name", "status"]),
-        topList("المزوّدون النشطون حسب المنطقة", d.providers_by_area, ["name_ar", "area", "name", "village"]));
+        topList("المزوّدين النشطين حسب المنطقة", d.providers_by_area, ["name_ar", "area", "name", "village"]));
     }
 
     for (const r of RANGES) {

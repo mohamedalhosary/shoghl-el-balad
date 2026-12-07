@@ -43,7 +43,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
       case 'rejected':
         return 'مرفوضة';
       default:
-        return (s == null || s.isEmpty) ? '—' : 'قيد المتابعة';
+        return (s == null || s.isEmpty) ? '—' : 'تحت المتابعة';
     }
   }
 
@@ -62,7 +62,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('شكاوى ونزاعات')),
+      appBar: AppBar(title: const Text('الشكاوى')),
       body: _loading
           ? const SkeletonList(count: 4)
           : _error != null
@@ -174,7 +174,7 @@ class DisputeDetailScreen extends StatelessWidget {
               Text('رقم الطلب: ${d['order_id']?.toString().substring(0, 8) ?? ''}',
                   style: const TextStyle(color: Colors.white70, fontSize: 12)),
               if (d['resolution_amount'] != null)
-                Text('مبلغ التسوية: ${d['resolution_amount']} ج',
+                Text('مبلغ التسوية: ${d['resolution_amount']} ج.م',
                     style: const TextStyle(color: Colors.white70, fontSize: 12)),
             ]),
           ),

@@ -30,7 +30,7 @@ Future<GoogleAuthResult> googleSignIn() async {
     final auth = account.authentication;
     if (auth.idToken == null || auth.idToken!.isEmpty) {
       return const GoogleAuthResult(
-          error: 'جوجل رجّع حساب من غير توكن. إعداد جوجل ناقص (serverClientId/الحزمة/SHA-1) — كلمنا.');
+          error: 'مش قادرين نكمّل الدخول بجوجل. جرّب تاني، ولو فضلت المشكلة كلّمنا.');
     }
     return GoogleAuthResult(idToken: auth.idToken);
   } on GoogleSignInException catch (e) {

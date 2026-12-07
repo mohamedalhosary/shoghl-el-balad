@@ -82,7 +82,7 @@ Future<Map<String, String>> pushDiagnostics() async {
     final t = await FirebaseMessaging.instance.getToken();
     if (t == null || t.isEmpty) {
       token = 'مفيش';
-      errs.add('التوكن: فايربيز رجّع null من غير استثناء');
+      errs.add('التوكن: مفيش توكن راجع من فايربيز.');
     } else {
       token = '${t.substring(0, 10)}…';
     }

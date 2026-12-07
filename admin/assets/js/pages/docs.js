@@ -96,7 +96,7 @@ export default {
             h("div", { class: "kv" }, h("span", {}, "ملف المزوّد"), h("b", {}, p.verification_status ? statusOf(STATUS.verification, p.verification_status).label : "—"))),
           url
             ? h("a", { class: "btn btn--soft", href: url, target: "_blank", rel: "noopener" }, "فتح المستند في تاب جديد")
-            : h("div", { class: "note" }, `مش قادر أفتح الملف مباشرة. مساره: ${d.file_path || "—"}`)),
+            : h("div", { class: "note" }, "مش قادرين نفتح الملف هنا. نزّله على جهازك وشوفه.")),
         footer: [
           h("button", {
             class: "btn btn--danger",

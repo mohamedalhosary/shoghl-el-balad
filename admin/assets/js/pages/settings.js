@@ -52,7 +52,7 @@ export default {
     const saveBtn = h("button", {
       class: "btn btn--primary",
       disabled: mayWriteSettings ? null : "disabled",
-      title: mayWriteSettings ? "" : "محتاج صلاحية settings.write",
+      title: mayWriteSettings ? "" : "محتاج صلاحية من مدير النظام عشان تعدّل الإعدادات.",
       onclick: async () => {
         saveBtn.disabled = true; saveBtn.textContent = "بنحفظ…";
         const perDay = Math.min(100, Math.max(1, Number(f.max_orders_per_day.value) || 10));

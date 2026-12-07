@@ -446,9 +446,9 @@ class MockApi implements Api {
     return {
       ...p,
       'services': [
-        {'name': 'كشف وتحديد العطل', 'price': '50 ج', 'note': 'خلال نفس اليوم'},
-        {'name': 'إصلاح تسريب', 'price': '100 – 250 ج', 'note': 'ضمان أسبوع'},
-        {'name': 'تركيب سخان', 'price': '200 ج', 'note': 'ضمان شهر'},
+        {'name': 'كشف وتحديد العطل', 'price': '50 ج.م', 'note': 'خلال نفس اليوم'},
+        {'name': 'إصلاح تسريب', 'price': '100 – 250 ج.م', 'note': 'ضمان أسبوع'},
+        {'name': 'تركيب سخان', 'price': '200 ج.م', 'note': 'ضمان شهر'},
       ],
       'reviews_list': [
         {'name': 'أم يوسف', 'stars': 5, 'when': 'الأسبوع الماضي', 'text': 'شغل نظيف ووجه في ميعاده وسعره عادل.'},
@@ -618,7 +618,7 @@ class MockApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> notifications() async => [
-        {'title': 'وصلك عرض سعر', 'body': 'عرض بـ 180 ج على طلب السباكة', 'created_at': DateTime.now().toIso8601String()},
+        {'title': 'وصلك عرض سعر', 'body': 'عرض بـ 180 ج.م على طلب السباكة', 'created_at': DateTime.now().toIso8601String()},
       ];
 
   @override
@@ -1073,7 +1073,7 @@ class SupabaseApi implements Api {
       if (c.contains('audience') || c.contains('aud')) {
         throw ApiException('إعداد جوجل مش متطابق. كلمنا وهنظبطه.');
       }
-      throw ApiException('جوجل رجّع توكن بس السيرفر رفضه (${e.code ?? e.message}). جرّب تاني أو كلمنا.');
+      throw ApiException('جوجل رفض الجلسة. جرّب تاني أو كلّمنا.');
     } catch (_) {
       throw ApiException('مشكلة في الاتصال. جرّب تاني.');
     }

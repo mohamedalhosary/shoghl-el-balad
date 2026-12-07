@@ -12,10 +12,10 @@ import { permissionState } from "../lib/parts.js";
 const TABS = [
   { key: "all", label: "الكل" },
   { key: "paid", label: "مدفوع" },
-  { key: "pending", label: "قيد التأكيد" },
-  { key: "created", label: "اتفتح" },
-  { key: "failed", label: "فشل" },
-  { key: "refunded", label: "مسترد" },
+  { key: "pending", label: "بانتظار التأكيد" },
+  { key: "created", label: "مستني الدفع" },
+  { key: "failed", label: "الدفع مامشيش" },
+  { key: "refunded", label: "اترد" },
 ];
 
 const PROVIDER_AR = { paymob: "Paymob", fawry: "فوري" };
@@ -103,7 +103,7 @@ export default {
     const kpis = h("div", { class: "kpis" },
       kpiCard({ label: "إجمالي المدفوع", value: money(sum(paid, "amount")), icon: "wallet", tone: "green",
         foot: `${num(paid.length)} عملية مكتملة` }),
-      kpiCard({ label: "قيد التأكيد", value: money(sum(waiting, "amount")), icon: "clock", tone: "amber",
+      kpiCard({ label: "بانتظار التأكيد", value: money(sum(waiting, "amount")), icon: "clock", tone: "amber",
         foot: `${num(waiting.length)} عملية مستنية رد المزوّد` }),
       kpiCard({ label: "عمولة التطبيق المدفوعة", value: money(sum(paid, "commission")), icon: "chart", tone: "",
         foot: "من العمليات المدفوعة" }),
@@ -201,7 +201,7 @@ export default {
     const codeNote = idx.failed
       ? sectionCard({
           title: codeDenial ? "كود الطلب مقفول عليك — صلاحية ناقصة" : "كود الطلب مش متاح دلوقتي",
-          subtitle: "قراءة الطلبات رجعت خطأ — البيانات نفسها معروضة زي ما هي",
+          subtitle: "مش قادرين نقرا الطلبات. الأرقام معروضة، وأسماء الطلبات لأ.",
           body: h("div", { class: "card__body" },
             h("p", { class: "small", style: { margin: "0 0 6px", lineHeight: "1.8" } },
               "كود الطلب مش هيظهر لحد ما قراءة الطلبات ترجع تشتغل. مش معناها إن الدفعة ناقصة."),

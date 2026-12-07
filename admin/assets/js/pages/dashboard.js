@@ -59,20 +59,20 @@ export default {
 
     /* ---- مؤشرات ---- */
     wrap.append(h("div", { class: "kpis kpis--4" },
-      kpiCard({ label: "المستخدمون", value: num(d.users), icon: "users", tone: "blue", foot: `${num(d.residents)} عميل · ${num(d.providers)} مزوّد` }),
+      kpiCard({ label: "المستخدمين", value: num(d.users), icon: "users", tone: "blue", foot: `${num(d.residents)} عميل · ${num(d.providers)} مزوّد` }),
       kpiCard({ label: "الطلبات", value: num(d.orders), icon: "inbox", tone: "purple", foot: `${num(d.orders_open)} مفتوح دلوقتي` }),
       kpiCard({ label: "الشغلانات", value: num(d.jobs), icon: "check", tone: "", foot: `${num(d.jobs_completed)} مكتملة · ${num(jobsCancelled)} ملغية` }),
       kpiCard({ label: "معدل الإتمام", value: pct(d.completion_rate || 0), icon: "trend", tone: "green", foot: "من إجمالي الشغلانات" }),
       kpiCard({ label: "حجم التعاملات", value: money(d.gmv, { suffix: false }), icon: "trend", tone: "amber", foot: "قيمة الشغلانات" }),
       kpiCard({ label: "العمولات المستحقة", value: money(d.commission_accrued, { suffix: false }), icon: "wallet", tone: "", foot: `${money(d.commission_pending, { suffix: false })} لسه معلّقة` }),
       kpiCard({ label: "العمولات المحصّلة", value: money(d.commission_collected, { suffix: false }), icon: "wallet", tone: "green", foot: `نسبة العمولة ${pct((d.commission_rate || 0) * 100, { decimals: 0 })}` }),
-      kpiCard({ label: "نزاعات مفتوحة", value: num(d.disputes_open), icon: "alert", tone: d.disputes_open ? "" : "green", foot: `${num(d.reports_open)} بلاغ مفتوح` }),
+      kpiCard({ label: "شكاوى مفتوحة", value: num(d.disputes_open), icon: "alert", tone: d.disputes_open ? "" : "green", foot: `${num(d.reports_open)} بلاغ مفتوح` }),
     ));
 
     wrap.append(h("div", { class: "kpis" },
       kpiCard({ label: "طلبات توثيق معلّقة", value: num(d.providers_pending), icon: "doc", tone: d.providers_pending ? "amber" : "green", foot: "مزوّدين بانتظار الاعتماد" }),
       kpiCard({ label: "شغلانات جارية", value: num(jobsActive), icon: "clock", tone: "blue", foot: "متفق عليها أو جاري تنفيذها" }),
-      kpiCard({ label: "شغلانات عليها نزاع", value: num(jobsDisputed), icon: "alert", tone: jobsDisputed ? "" : "green", foot: `${num(d.disputes_open)} نزاع مفتوح` }),
+      kpiCard({ label: "شغلانات عليها شكوى", value: num(jobsDisputed), icon: "alert", tone: jobsDisputed ? "" : "green", foot: `${num(d.disputes_open)} شكوى مفتوحة` }),
       kpiCard({
         label: "أخطاء التطبيق",
         value: Number.isFinite(errTotal) ? num(errTotal) : "—",
@@ -80,7 +80,7 @@ export default {
         tone: Number.isFinite(errTotal) && errTotal > 0 ? "red" : "green",
         foot: Number.isFinite(errTotal)
           ? `آخر ٢٤ ساعة · ${num(errHour)} آخر ساعة · ${num(errPrev)} قبلها`
-          : (errCallFailed ? "مش قادر أحمّل مؤشر الأخطاء — جرّب تحديث الصفحة" : "المصدر لسه مش نازل"),
+          : (errCallFailed ? "مش قادرين نحمّل مؤشر الأخطاء. حدّث الصفحة." : "مصدر الأخطاء نفسه مش متاح دلوقتي."),
         onclick: () => navigate("errors"),
       }),
     ));
@@ -89,7 +89,7 @@ export default {
     const alerts = [];
     if (d.collections_pending) alerts.push({ text: `${num(d.collections_pending)} تحصيل بانتظار المراجعة`, route: "finance", tone: "warn" });
     if (d.refunds_pending) alerts.push({ text: `${num(d.refunds_pending)} طلب استرداد محتاج قرار`, route: "finance", tone: "err" });
-    if (d.disputes_open) alerts.push({ text: `${num(d.disputes_open)} نزاع محتاج قرار`, route: "finance", tone: "err" });
+    if (d.disputes_open) alerts.push({ text: `${num(d.disputes_open)} شكوى محتاجة قرار`, route: "finance", tone: "err" });
     if (d.providers_pending) alerts.push({ text: `${num(d.providers_pending)} مزوّد بانتظار الاعتماد`, route: "providers", tone: "warn" });
     if (d.posts_pending) alerts.push({ text: `${num(d.posts_pending)} منشور بانتظار المراجعة`, route: "community", tone: "warn" });
     if (d.listings_pending) alerts.push({ text: `${num(d.listings_pending)} فرصة عمل بانتظار المراجعة`, route: "community", tone: "warn" });
@@ -177,7 +177,7 @@ export default {
       body: h("div", { class: "card__body" },
         h("div", { class: "kv" }, h("span", {}, "طلبات مفتوحة"), h("b", {}, num(d.orders_open))),
         h("div", { class: "kv" }, h("span", {}, "شغلانات مكتملة"), h("b", {}, num(d.jobs_completed))),
-        h("div", { class: "kv" }, h("span", {}, "مزوّدون معتمدون"), h("b", {}, num(d.providers))),
+        h("div", { class: "kv" }, h("span", {}, "مزوّدين معتمدين"), h("b", {}, num(d.providers))),
         h("div", { class: "kv" }, h("span", {}, "معدل الإتمام"), h("b", {}, pct(d.completion_rate || 0)))
       ),
     });
@@ -228,8 +228,8 @@ export default {
     const KEY_AR = {
       gmv: "حجم التعاملات", orders: "الطلبات", jobs: "الشغلانات", jobs_completed: "شغلانات مكتملة",
       commission_accrued: "عمولات مستحقة", commission_collected: "عمولات محصّلة", commission_pending: "عمولات معلّقة",
-      completion_rate: "معدل الإتمام", users: "المستخدمون", residents: "عملاء", providers: "مزوّدون",
-      disputes_open: "نزاعات", reports_open: "بلاغات", collections_pending: "تحصيلات", refunds_pending: "استردادات",
+      completion_rate: "معدل الإتمام", users: "المستخدمين", residents: "عملاء", providers: "مزوّدين",
+      disputes_open: "شكاوى", reports_open: "بلاغات", collections_pending: "تحصيلات", refunds_pending: "استردادات",
       posts_pending: "منشورات", listings_pending: "فرص عمل", providers_pending: "توثيق", orders_open: "طلبات مفتوحة",
       commission_rate: "نسبة العمولة",
     };
@@ -288,7 +288,7 @@ export default {
       }
 
       const note = filteredKeys.length
-        ? `الأرقام دي من السيرفر ومفلترة على الفترة: ${filteredKeys.map((k) => KEY_AR[k] || k).join(" · ")}`
+        ? `الأرقام دي من السيرفر ومفلترة على الفترة: ${filteredKeys.map((k) => KEY_AR[k] || "مؤشر مش معروف").join(" · ")}`
         : (rangeServer
           ? "السيرفر رجّع الفترة من غير مؤشرات مفلترة — الأرقام محسوبة من أحدث السجلات."
           : "فلتر الفترة لسه مش متاح. الأرقام محسوبة من أحدث ٥٠٠ سجل.");
