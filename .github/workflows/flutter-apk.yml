@@ -59,8 +59,16 @@ jobs:
           GR=android/app/build.gradle.kts
           [ -f "$GR" ] || GR=android/app/build.gradle
           sed -i 's/JavaVersion.VERSION_11/JavaVersion.VERSION_17/g' "$GR"
-          sed -i '0,/compileOptions {/s//compileOptions {\n        isCoreLibraryDesugaringEnabled = true/' "$GR"
-          printf '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"\n}\n' >> "$GR"
+          case "$GR" in
+            *.kts)
+              sed -i '0,/compileOptions {/s//compileOptions {\n        isCoreLibraryDesugaringEnabled = true/' "$GR"
+              printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n' >> "$GR"
+              ;;
+            *)
+              sed -i '0,/compileOptions {/s//compileOptions {\n        coreLibraryDesugaringEnabled true/' "$GR"
+              printf "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n" >> "$GR"
+              ;;
+          esac
           grep -n "compileOptions" -A4 "$GR" | head -12
           tail -4 "$GR"
       - name: Pub get
