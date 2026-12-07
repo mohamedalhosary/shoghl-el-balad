@@ -1,6 +1,6 @@
 select 'أ: net._http_response' as section, id::text as item,
        coalesce(status_code::text,'—') || ' · ' || coalesce(created::text,'—') || ' · ' || coalesce(error_msg,'—') as detail
-  from net._http_response order by created
+  from net._http_response
 union all
 select 'ب: عدّاد الطابور', 'net.http_request_queue', count(*)::text from net.http_request_queue
 union all
