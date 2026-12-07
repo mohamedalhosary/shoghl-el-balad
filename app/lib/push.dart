@@ -132,7 +132,11 @@ Future<void> maybeAskPushPermission() async {
   try {
     final messaging = FirebaseMessaging.instance;
     final s = await messaging.getNotificationSettings();
-    if (s.authorizationStatus != AuthorizationStatus.notDetermined) return;
+    // قبل كده كنا بنرجع هنا لو الإذن مش notDetermined، فالمستخدم اللي رفض
+    // مرة كان بيقفل عليه الباب خلاص. دلوقتي بنحاول دايمًا إلا لو الإذن ممنوح:
+    // أندرويد نفسه هو اللي بيحدد إذا كان يسمح بسؤال تاني ولا لأ.
+    if (s.authorizationStatus == AuthorizationStatus.authorized ||
+        s.authorizationStatus == AuthorizationStatus.provisional) return;
     final r = await messaging.requestPermission(alert: true, badge: true, sound: true);
     debugPrint('PUSH_PERMISSION ${r.authorizationStatus}');
     if (r.authorizationStatus == AuthorizationStatus.authorized) {

@@ -106,21 +106,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// إيصالاتي: شيت بعنوان ظاهر وحالة فاضية واضحة.
+  /// قبل كده لو النداء رجع فاضي، الشيت كان بيتفتح بارتفاع صفر ويبان
+  /// كأنه صفحة بيضا فاضية — والخطأ في النداء كان بيتبلع من غير رسالة.
   Future<void> _receipts() async {
-    final items = await api.myReceipts();
+    List<Map<String, dynamic>> items;
+    try {
+      items = await api.myReceipts();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+      return;
+    }
     if (!mounted) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (_) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: items.isEmpty
-            ? [const Padding(padding: EdgeInsets.all(20), child: Text('مفيش إيصالات لسه', style: TextStyle(color: AppColors.gray)))]
-            : items.map((r) => ListTile(
-                  title: Text('${r['receipt_no'] ?? ''}'),
-                  subtitle: Text('${r['amount'] ?? ''} ج · ${r['order_code'] ?? ''}'),
-                )).toList(),
-      ),
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        final maxH = MediaQuery.of(ctx).size.height * 0.8;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 240, maxHeight: maxH),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                child: Row(children: [
+                  const Expanded(
+                      child: Text('إيصالاتي',
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                  IconButton(
+                    iconSize: 20,
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close),
+                  ),
+                ]),
+              ),
+              const Divider(height: 1),
+              if (items.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.gray),
+                    SizedBox(height: 12),
+                    Text('مفيش إيصالات لسه',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    SizedBox(height: 8),
+                    Text('أول ما يخلص طلب وتدفع، الإيصال بيظهر هنا.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.gray, fontSize: 12.5, height: 1.7)),
+                  ]),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final r = items[i];
+                      final amount = r['amount'];
+                      final when = (r['issued_at'] ?? '').toString();
+                      final date = when.length >= 10 ? when.substring(0, 10) : '';
+                      return ListTile(
+                        leading: const Icon(Icons.receipt_outlined, color: AppColors.navy),
+                        title: Text('${r['service'] ?? r['order_code'] ?? 'إيصال'}',
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text([
+                          if ((r['receipt_no'] ?? '').toString().isNotEmpty) '${r['receipt_no']}',
+                          if (date.isNotEmpty) date,
+                        ].join(' · '), style: const TextStyle(fontSize: 11.5)),
+                        trailing: Text('${amount ?? ''} ج',
+                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                      );
+                    },
+                  ),
+                ),
+            ]),
+          ),
+        );
+      },
     );
   }
 

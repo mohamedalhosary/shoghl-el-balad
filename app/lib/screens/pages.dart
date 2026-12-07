@@ -405,7 +405,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _load();
-    _loadPush();
+    if (kDebugMode) _loadPush();
   }
 
   /// حالة الإشعارات على الجهاز: الإذن، أول ١٠ حروف من التوكن، آخر خطأ، النسخة.
@@ -530,6 +530,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: _saving ? null : _save,
             child: Text(_saving ? 'جاري الحفظ…' : 'حفظ الإشعارات'),
           ),
+          // بلوك تشخيص الإشعارات: نسخ التجربة بس. مش بيتبني في نسخة الإنتاج.
+          if (kDebugMode) ...[
           const SizedBox(height: 22),
           const Text('حالة الإشعارات على الجهاز', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 8),
@@ -549,6 +551,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           ),
+          ],
           const SizedBox(height: 22),
           const Text('اللغة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 8),
