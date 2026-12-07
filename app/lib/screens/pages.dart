@@ -349,6 +349,7 @@ class TermsScreen extends StatelessWidget {
   static const _privacy = '''
 • بنجمع: الاسم، رقم الموبايل، مكانك (محافظة/مركز/قرية)، وتفاصيل الطلبات.
 • بنستخدم البيانات لتوصيل طلبك لمزوّدين قريبين وإدارة الشغلانة والعمولة.
+• وللأمان (منع الحسابات المزيفة ومراجعة التوثيق والنزاعات) وللتحسين (إصلاح الأخطاء وقياس الأداء).
 • رقمك مش بيتعرض للمزوّد في شاشات التطبيق — الاتفاق والدفع بينكم مباشرة، وتبادل الأرقام بيحصل بينكم بموافقتك.
 • العنوان التفصيلي اللي بتكتبه بيشوفه المزوّدين اللي بيوصلهم طلبك، عشان يعرفوا المسافة ويبعتوا عرض.
 • مش بنبيع بياناتك لأي طرف تالت.
@@ -365,16 +366,29 @@ class TermsScreen extends StatelessWidget {
           bottom: const TabBar(tabs: [Tab(text: 'الشروط'), Tab(text: 'الخصوصية')]),
         ),
         body: TabBarView(children: [
-          _text(_terms),
-          _text(_privacy),
+          _text(_terms, url: _termsUrl, label: 'اقرأ الشروط الكاملة'),
+          _text(_privacy, url: _privacyUrl, label: 'اقرأ السياسة الكاملة'),
         ]),
       ),
     );
   }
 
-  Widget _text(String s) => ListView(
+  /// الصفحات القانونية الكاملة على الويب — الملخص هنا مش بديل عنها.
+  static const _termsUrl = 'https://shoghl-legal.surge.sh/terms/';
+  static const _privacyUrl = 'https://shoghl-legal.surge.sh/privacy/';
+
+  Widget _text(String s, {required String url, required String label}) => ListView(
         padding: const EdgeInsets.all(18),
-        children: [Text(s, style: const TextStyle(height: 2, fontSize: 13))],
+        children: [
+          Text(s, style: const TextStyle(height: 2, fontSize: 13)),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: Text(label),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+          ),
+        ],
       );
 }
 
