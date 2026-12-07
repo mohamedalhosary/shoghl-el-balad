@@ -1,0 +1,13 @@
+name: Admin imports gate
+on:
+  push:
+    paths: ["admin/**", "scripts/check_admin_imports.py", ".github/workflows/admin-imports.yml"]
+  pull_request:
+    paths: ["admin/**", "scripts/check_admin_imports.py"]
+jobs:
+  imports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every relative import resolves to a real file
+        run: python3 scripts/check_admin_imports.py
