@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
+import '../push.dart';
 import '../app_mode.dart';
 import '../role.dart';
 import 'provider.dart';
@@ -256,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () async {
-                await api.signOut();
+                await signOutWithPushCleanup();
                 if (!context.mounted) return;
                 Navigator.of(context).pushAndRemoveUntil(
                     MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);

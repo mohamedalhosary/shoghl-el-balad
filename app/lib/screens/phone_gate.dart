@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
+import '../push.dart';
 import '../theme.dart';
 
 /// شاشة بتظهر مرة واحدة بعد الدخول بجوجل: بناخد رقم الموبايل والاسم بس،
@@ -100,7 +101,7 @@ class _PhoneGateScreenState extends State<PhoneGateScreen> {
             ),
             const SizedBox(height: 12),
             TextButton(
-              onPressed: _busy ? null : () async { await api.signOut(); },
+              onPressed: _busy ? null : () async { await signOutWithPushCleanup(); },
               child: const Text('تسجيل خروج', style: TextStyle(color: AppColors.gray)),
             ),
           ],

@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:ui' show PlatformDispatcher;
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'push.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'data/api.dart';
 import 'theme.dart';
@@ -45,6 +46,7 @@ void main() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     _initPush();
     _initCrashlytics();
+    wirePushTaps();
   });
 }
 
@@ -108,7 +110,6 @@ Future<void> _initPush() async {
   try {
     await ensureFirebase().timeout(t);
     final messaging = FirebaseMessaging.instance;
-    await messaging.requestPermission(alert: true, badge: true, sound: true).timeout(t);
     await messaging.subscribeToTopic('all').timeout(t);
     final token = await messaging.getToken().timeout(t);
     if (token != null && api.isSignedIn) {
@@ -128,6 +129,7 @@ class ShoghlApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: pushNavigatorKey,
       title: AppMode.title,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),

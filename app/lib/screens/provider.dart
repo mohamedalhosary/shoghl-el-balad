@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
+import '../push.dart';
 import 'chat.dart';
 import 'notifications.dart';
 import 'auth.dart';
@@ -600,7 +601,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
 
           OutlinedButton.icon(
             onPressed: () async {
-              await api.signOut();
+              await signOutWithPushCleanup();
               if (!context.mounted) return;
               Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);

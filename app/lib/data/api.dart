@@ -79,6 +79,9 @@ abstract class Api {
 
   /// حفظ توكن الإشعارات للجهاز عشان نقدر نبعتله
   Future<void> registerPushToken(String token, String platform);
+
+  /// بيمسح توكن الجهاز من السيرفر عند تسجيل الخروج.
+  Future<void> removePushToken(String token);
   Future<void> signUp(String name, String phone, String password);
   Future<void> signOut();
 
@@ -322,6 +325,9 @@ class MockApi implements Api {
 
   @override
   Future<void> registerPushToken(String token, String platform) async {}
+
+  @override
+  Future<void> removePushToken(String token) async {}
 
   @override
   Future<List<Map<String, dynamic>>> places() async => [
@@ -969,6 +975,17 @@ class SupabaseApi implements Api {
       // بنسجّل الخطأ بدل ما نبلعه. في وضع التطوير بيظهر كمان للمطوّر.
       debugPrint('PUSH_TOKEN_ERROR $e');
       if (kDebugMode) rethrow;
+    }
+  }
+
+  @override
+  Future<void> removePushToken(String token) async {
+    if (token.isEmpty) return;
+    try {
+      await _c.from('svc_device_tokens').delete().eq('token', token);
+      debugPrint('PUSH_TOKEN_REMOVED');
+    } catch (e) {
+      debugPrint('PUSH_TOKEN_REMOVE_ERROR $e');
     }
   }
 

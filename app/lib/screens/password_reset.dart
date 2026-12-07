@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/api.dart';
+import '../push.dart';
 import '../theme.dart';
 import 'auth.dart';
 
@@ -174,7 +175,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             onPressed: _busy
                 ? null
                 : () async {
-                    await api.signOut();
+                    await signOutWithPushCleanup();
                     if (!mounted) return;
                     Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(builder: (_) => const AuthScreen()), (_) => false);

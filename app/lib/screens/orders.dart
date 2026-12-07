@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import '../data/api.dart';
+import '../push.dart';
 import 'chat.dart';
 import '../theme.dart';
 import '../ui/states.dart';
@@ -1104,6 +1105,8 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
 
   @override
   void initState() {
+    // طلب إذن الإشعارات هنا (سياق مفهوم) — مش عند أول فتح للتطبيق.
+    WidgetsBinding.instance.addPostFrameCallback((_) => maybeAskPushPermission());
     super.initState();
     _load();
   }
