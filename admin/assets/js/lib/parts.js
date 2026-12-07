@@ -1,6 +1,8 @@
 /* أجزاء مشتركة: بطاقات مؤشر، قوائم بجداول وفلاتر */
 import { h, table, pager, emptyState, errorState, skeletonRows, icon, selectEl, pill } from "./ui.js";
+import { denialOf } from "./denial.js";
 import { num } from "./format.js";
+import { refsFallbackNotes } from "./refs.js";
 
 export function kpiCard({ label, value, icon: ic = "chart", tone = "", foot, trend, onclick }) {
   return h("div", { class: `kpi ${tone ? "kpi--" + tone : ""}`, onclick, style: onclick ? { cursor: "pointer" } : null },
@@ -127,15 +129,43 @@ export function emptyBlock(title, text) { return emptyState({ title, text }); }
 
 /* بوابة صلاحية على مستوى الشاشة: الشاشة المقفولة بتقول إنها مقفولة،
    مش بتوري أصفار وتخلّي المستخدم يفتكر إن مفيش بيانات. */
+export function permissionBody(perms, { text } = {}) {
+  const list = (Array.isArray(perms) ? perms : [perms]).filter(Boolean);
+  return h("div", { class: "card__body" },
+    list.length
+      ? h("p", { class: "small", dir: "ltr", style: { margin: "0 0 6px", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" } }, list.join(" / "))
+      : null,
+    h("p", { class: "small", style: { margin: "0 0 6px", lineHeight: "1.9" } },
+      text || "الحساب اللي داخل مش معاه الصلاحية دي، فمفيش أي بيانات بتتحمّل هنا."),
+    h("p", { class: "small muted", style: { margin: 0, lineHeight: "1.9" } },
+      "دي مش «مفيش بيانات» — دي صلاحية ناقصة. كلّم مدير النظام لو المفروض تكون معاك."));
+}
+
+/* جسم فشل جاهز لأي قسم: رفض صلاحية → كارت صلاحية باسم الصلاحية،
+   أي فشل تاني (شبكة/٥٠٠) → «حصلت مشكلة» + «جرّب تاني» والجلسة بتفضل. */
+export function failureBody(err, perm, text) {
+  const dn = denialOf(err);
+  if (dn) return permissionBody(dn.permission || perm, { text });
+  return h("div", { class: "card__body" }, errorState(err, () => location.reload()));
+}
+
 export function permissionState(perms, { title = "مش عندك صلاحية للشاشة دي", text } = {}) {
-  const list = Array.isArray(perms) ? perms : [perms];
   return sectionCard({
     title,
-    subtitle: "الشاشة مقفولة على مستوى الصلاحية",
-    body: h("div", { class: "card__body" },
-      h("p", { class: "small", style: { margin: "0 0 6px", lineHeight: "1.9" } },
-        text || `الحساب اللي داخل مش معاه الصلاحية (${list.join(" / ")})، فمفيش أي بيانات بتتحمّل هنا.`),
-      h("p", { class: "small muted", style: { margin: 0, lineHeight: "1.9" } },
-        "دي مش «مفيش بيانات» — دي صلاحية ناقصة. كلّم مدير النظام لو المفروض تكون معاك.")),
+    subtitle: "الشاشة مقفولة — صلاحية ناقصة، مش بيانات فاضية",
+    body: permissionBody(perms, { text }),
   });
+}
+
+/* =========================================================
+   القراءة من الجداول بدل الدالة مش حالة عادية — لازم تبان
+   بسببها. بترجع null لو مفيش مسار بديل حصل.
+   ========================================================= */
+export function refsNotice() {
+  const notes = refsFallbackNotes();
+  if (!notes.length) return null;
+  return h("div", { class: "alert alert--warn", style: { marginBottom: "10px" } },
+    h("b", {}, "القراءة مباشرة من الجداول — النداء الأساسي فشل."),
+    h("div", { class: "small", style: { marginTop: "4px" } },
+      ...notes.map((n) => h("div", {}, `${n.source}: ${n.reason}${n.detail ? " — " + n.detail : ""}`))));
 }

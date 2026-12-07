@@ -4,6 +4,9 @@ import { session, signIn, signOut, rpc, select } from "./lib/api.js";
 import { $, $$, h, clear, toast, mountIcons, errorState, icon } from "./lib/ui.js";
 import { initials } from "./lib/format.js";
 import { VERSION } from "./version.js";
+import { resetSoftDenials, takeSoftDenials } from "./lib/soft.js";
+import { refsNotice } from "./lib/parts.js";
+import { denialOf } from "./lib/denial.js";
 
 import dashboard from "./pages/dashboard.js";
 import users from "./pages/users.js";
@@ -40,6 +43,9 @@ export const state = {
 function showLogin(message) {
   $("#app-view").hidden = true;
   $("#login-view").hidden = false;
+  /* زرار الخروج بيرجع لحالته لو دخلنا تاني */
+  const lb = $("#logout-btn");
+  if (lb) { lb.disabled = false; lb.textContent = "تسجيل الخروج"; }
   if (message) {
     const box = $("#login-error");
     box.textContent = message;
@@ -53,7 +59,12 @@ function showApp() {
 }
 
 /* ٤٠١/٤٠٣/٤٢٥٠١ = المستخدم مش من حقه يكون هنا → امسح الجلسة.
-   أي حاجة تانية (شبكة، ٥٠٠، timeout) = معرفناش نسأل → سيب الجلسة زي ما هي. */
+   أي حاجة تانية (شبكة، ٥٠٠، timeout) = معرفناش نسأل → سيب الجلسة زي ما هي.
+
+   ملاحظة مقصودة: ٤٠٠ مش في القايمة دي، ومش هتتضاف.
+   الدالة دي بتشتغل على نداء RPC (svc_me) — والـ٤٠٠ هناك معناها الطلب نفسه غلط،
+   مش إن التوكن ميت. مسح الجلسة عليه يطرد واحد توكنه سليم.
+   الـ٤٠٠ مكانه في refreshSession (lib/api.js) لأن هناك ٤٠٠ = refresh token بايظ فعلًا. */
 function isAuthFailure(e) {
   const st = Number(e?.status || 0);
   if (st === 401 || st === 403) return true;
@@ -82,6 +93,11 @@ async function bootSession() {
       state.admin = null;
       return { ok: false };
     }
+    /* رفض صلاحية مش فشل شبكة: لو السيرفر قال «مش عندك صلاحية»، الرسالة
+       لازم تقول كده — مش «مش قادر أوصل للسيرفر» اللي بتخلي اللي بيصلّح
+       يدوّر في المكان الغلط. */
+    const dn = denialOf(e);
+    if (dn) return { ok: false, denied: dn };
     /* فشل مواصلات: القشرة لسه مقفولة، بس الجلسة بتفضل مكانها عشان
        ما نطردش الأدمن على شبكة وحشة. */
     return { ok: false, error: e };
@@ -104,7 +120,12 @@ function showTransient(message) {
 async function loadMe() {
   const me = await rpc(RPCS.me, {});
   if (!me) throw new Error("no me");
-  return normalizeMe(me);
+  const norm = normalizeMe(me);
+  /* setMe هنا مش في مكان النداء: أي مسار بيعمل دخول لازم يحدّث صلاحيات الواجهة.
+     زمان كانت بتتنادى في bootSession بس، فالدخول الجديد كان بيسيب me.current فاضي،
+     وكل بوابة can() تفضل مقفولة لحد ما الصفحة تتعمل لها إعادة تحميل. */
+  setMe(norm);
+  return norm;
 }
 
 function normalizeMe(x) {
@@ -139,9 +160,13 @@ function renderVersion() {
   const when = VERSION.committed_at ? new Date(VERSION.committed_at) : null;
   const whenTxt = when && !isNaN(when)
     ? when.toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })
-    : "—";
-  box.textContent = `${release || "بدون اسم نشرة"} · ${whenTxt}`;
-  box.title = `release (tag): ${release || "—"}\ncommitted_at: ${VERSION.committed_at || "—"}`;
+    : "";
+  // لو وقت الكوميت مش مسجّل، بنعرض اسم النشرة بس. مفيش وقت مزوّف ومفيش شرطة
+  // بتوحي إن فيه رقم، لأن المرجع لازم يكون قابل للإثبات.
+  box.textContent = whenTxt
+    ? `${release || "بدون اسم نشرة"} · ${whenTxt}`
+    : (release || "بدون اسم نشرة");
+  box.title = `release (tag): ${release || "—"}\ncommitted_at: ${VERSION.committed_at || "مش مسجّل"}`;
 }
 
 function roleLabel(role) {
@@ -185,10 +210,24 @@ async function renderRoute() {
   view.append(h("div", { class: "skel skel--row", style: { height: "120px" } }));
   view.append(h("p", { class: "small muted", style: { marginTop: "10px", textAlign: "center" } }, "بنجهّز الصفحة…"));
 
+  resetSoftDenials();
   try {
     const node = await page.render({ state, navigate });
     clear(view);
     view.append(node);
+    /* قوايم مساعدة فشلت في صمت؟ لازم تبان — مفيش «فاضي» بيغطي على رفض */
+    let soft = [];
+    try { soft = takeSoftDenials(); } catch { soft = []; }
+    if (soft.length) {
+      const perms = [...new Set(soft.map((d) => d.permission).filter(Boolean))];
+      view.prepend(h("div", { class: "alert alert--warn", style: { marginBottom: "10px" } },
+        perms.length
+          ? `قوايم مساعدة في الشاشة دي مش اتحمّلت — صلاحية ناقصة: ${perms.join(" / ")}. البيانات الأساسية معروضة زي ما هي.`
+          : "بعض القوايم المساعدة مش اتحمّلت. البيانات الأساسية معروضة زي ما هي."));
+    }
+    /* القراءة من الجداول بدل الدالة مش «عادي» — لازم تبان بسببها */
+    const rf = refsNotice();
+    if (rf) view.prepend(rf);
   } catch (e) {
     clear(view);
     view.append(errorState(e, () => renderRoute()));
@@ -222,6 +261,18 @@ async function ping() {
   }
 }
 
+/* الخروج بيقفل الجلسة فورًا في الصفحة، وبعدين يبلّغ السيرفر في الخلفية.
+   الزرار مابيستناش شبكة: الضغطة الأولى بتخرج، مش التانية. */
+function logoutNow(btn) {
+  const token = session.token;
+  if (btn) { btn.disabled = true; btn.textContent = "بنطلع…"; }
+  state.admin = null;
+  setMe(null);
+  session.clear();            /* فورًا — حتى لو الشبكة واقفة */
+  showLogin();
+  signOut({ token }).catch(() => {});
+}
+
 /* ---------------- تشغيل ---------------- */
 function bindGlobal() {
   $("#sidebar-open").addEventListener("click", openSidebar);
@@ -229,10 +280,10 @@ function bindGlobal() {
   $("#scrim").addEventListener("click", closeSidebar);
   $("#refresh-btn").addEventListener("click", () => renderRoute());
 
-  $("#logout-btn").addEventListener("click", async () => {
-    await signOut();
-    state.admin = null;
-    showLogin();
+  /* تفويض على مستوى المستند: الزرار بيخرج مهما كان وقت ربط المستمع */
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("#logout-btn") : null;
+    if (btn) { e.preventDefault(); logoutNow(btn); }
   });
 
   window.addEventListener("hashchange", renderRoute);
@@ -270,6 +321,7 @@ function bindGlobal() {
       }
       showApp();
       renderWhoami();
+      renderVersion();
       renderRoute();
       toast("أهلاً بيك", "ok");
     } catch (err) {
@@ -283,6 +335,8 @@ function bindGlobal() {
 }
 
 function authMessage(err) {
+  const dn = denialOf(err);
+  if (dn) return `الحساب مش مصرّح${dn.permission ? ` — صلاحية ${dn.permission}` : ""}. كلّم مدير النظام.`;
   const m = (err?.message || "").toLowerCase();
   if (m.includes("invalid login") || m.includes("invalid_grant")) return "البريد أو كلمة المرور غلط.";
   if (m.includes("email not confirmed")) return "الحساب لسه مش متأكد. كلّم مدير النظام.";
@@ -304,7 +358,9 @@ async function main() {
     renderRoute();
     return;
   }
-  if (boot.error) showTransient();
+  if (boot.denied) {
+    showTransient(`السيرفر رفض فتح اللوحة للحساب ده${boot.denied.permission ? ` — صلاحية ${boot.denied.permission}` : ""}. ده رفض صلاحية مش عطل شبكة.`);
+  } else if (boot.error) showTransient();
   else showLogin();
 }
 
