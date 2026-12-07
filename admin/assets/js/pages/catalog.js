@@ -336,7 +336,7 @@ export default {
         body: services.length
           ? h("div", { class: "tableWrap" },
               h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, ...trs)))
-          : h("div", { class: "card__body" }, emptyState({ icon: "wrench", title: "مفيش خدمات", text: "ضيف أول خدمة تحت القسم ده." })),
+          : h("div", { class: "card__body" }, emptyState({ icon: "wrench", title: "مفيش خدمات تحت القسم ده", text: "ضيف أول خدمة، وهتظهر للمستخدمين في القسم." })),
       });
     }
 

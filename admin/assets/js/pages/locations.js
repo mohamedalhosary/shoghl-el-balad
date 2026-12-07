@@ -283,7 +283,7 @@ export default {
     /* مفاتيح داخلية مش للمستخدم */
     const HIDE_COLS = new Set(["id", "area_id", "village_id", "governorate_id", "provider_id"]);
     function genericTable(rows, emptyText) {
-      if (!Array.isArray(rows) || !rows.length) return h("div", { class: "card__body" }, emptyState({ icon: "check", title: emptyText || "مفيش ملاحظات" }));
+      if (!Array.isArray(rows) || !rows.length) return h("div", { class: "card__body" }, emptyState({ icon: "check", title: emptyText || "مفيش ملاحظات على الأماكن دي" }));
       const first = rows.find((r) => r && typeof r === "object") || {};
       const keys = Object.keys(first).filter((k) => !HIDE_COLS.has(k) && (first[k] === null || typeof first[k] !== "object")).slice(0, 7);
       return h("div", { class: "tableWrap" }, h("table", { class: "table" },

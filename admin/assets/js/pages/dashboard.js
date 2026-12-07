@@ -139,7 +139,7 @@ export default {
         title: "أكثر المناطق نشاطًا",
         subtitle: "حسب عدد الطلبات",
         body: h("div", { class: "card__body" },
-          areas.length ? barList(areas.map((a) => ({ label: a.name || "—", value: Number(a.orders || 0) }))) : emptyState({ icon: "pin", title: "مفيش بيانات في الفترة دي." })),
+          areas.length ? barList(areas.map((a) => ({ label: a.name || "—", value: Number(a.orders || 0) }))) : emptyState({ icon: "pin", title: "مفيش بيانات في الفترة دي", text: "وسّع الفترة أو غيّر الفلتر." })),
       }),
       sectionCard({
         title: "الملخص المالي",

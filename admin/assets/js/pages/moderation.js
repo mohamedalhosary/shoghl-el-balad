@@ -198,7 +198,7 @@ export default {
               h("td", {}, d.code || d.order_code || "—"),
               h("td", { class: "small muted" }, date(d.created_at)),
             )))))
-        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش نزاعات مفتوحة دلوقتي." })),
+        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش نزاعات مفتوحة دلوقتي", text: "النزاع بيظهر هنا أول ما عميل أو مزوّد يفتح واحد." })),
     }));
 
     /* إخفاء/إظهار تقييم — بسبب إلزامي في سجل التدقيق، ومفيش حذف نهائي */
@@ -244,7 +244,7 @@ export default {
                 onclick: () => moderateReview(r),
               }, r.is_hidden ? "إظهار" : "إخفاء"))
             )))))
-        : h("div", { class: "card__body" }, emptyState({ icon: "star", title: "مفيش تقييمات لسه." })),
+        : h("div", { class: "card__body" }, emptyState({ icon: "star", title: "مفيش تقييمات لسه", text: "التقييمات بتظهر بعد ما الشغلانة تخلص." })),
     }));
 
     return wrap;

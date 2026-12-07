@@ -47,7 +47,7 @@ export default {
         kpiCard({ label: "سويتش التنفيذ", value: enabled ? "مفتوح" : "مقفول", icon: "shield", tone: enabled ? "green" : "amber", foot: "retention_enabled" }),
         kpiCard({ label: "هيتأثر لو اتنفّذ", value: num(data?.total_would_affect ?? 0), icon: "chart", tone: "blue", foot: data?.dry_run === false ? "" : "معاينة فقط" }),
         kpiCard({ label: "صلاحية المعاينة", value: canWrite ? "متاحة" : "غير متاحة", icon: "check", tone: canWrite ? "green" : "gray", foot: "settings.write" }));
-      if (!rows.length) { box.replaceChildren(emptyState({ title: "مفيش قواعد احتفاظ مسجلة." })); return; }
+      if (!rows.length) { box.replaceChildren(emptyState({ title: "مفيش قواعد احتفاظ", text: "ضيف قاعدة الأول عشان النظام يعرف يمسح إيه وامتى." })); return; }
       box.replaceChildren(h("div", { class: "tableWrap" }, h("table", { class: "table" },
         h("thead", {}, h("tr", {}, ...["نوع البيانات", "الجدول/المخزن", "الإجراء", "المدة", "مفعّلة", "هيتأثر", "ملاحظات"].map((t) => h("th", {}, t)))),
         h("tbody", {}, ...rows.map((r) => h("tr", {},
