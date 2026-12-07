@@ -303,7 +303,7 @@ export default {
                   p.status !== "rejected" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPostStatus(p, "rejected") }, "رفض") : null,
                   p.status !== "archived" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPostStatus(p, "archived") }, "أرشفة") : null))
               )))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "megaphone", title: "مفيش منشورات", text: "ابدأ بأول خبر أو إعلان للبلد." })),
+          : h("div", { class: "card__body" }, emptyState({ icon: "megaphone", title: "مفيش منشورات لسه", text: "ابدأ بأول خبر أو إعلان، وهيظهر للناس في منطقتهم." })),
       });
     }
 
@@ -415,7 +415,7 @@ export default {
                         },
                       }, "أرشفة"))))
               ))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "inbox", title: "مفيش فرص عمل", text: "ابدأ بأول فرصة عمل من الزرار فوق." })),
+          : h("div", { class: "card__body" }, emptyState({ icon: "inbox", title: "مفيش فرص عمل لسه", text: "ابدأ بأول فرصة عمل من الزرار فوق." })),
       });
     }
 

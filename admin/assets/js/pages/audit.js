@@ -143,7 +143,7 @@ export default {
       if (!filtered.length) {
         rowsBox.append(sectionCard({
           title: "السجل",
-          body: h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش عمليات مطابقة", text: "غيّر الفلتر أو الفترة." })),
+          body: h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش عمليات مطابقة للفلتر ده.", text: "غيّر الفلتر، أو وسّع الفترة." })),
         }));
         drawPager();
         return;

@@ -58,7 +58,7 @@ export function arabizeError(message, code = "") {
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.";
   if (/invalid login credentials/i.test(msg)) return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني.";
   if (/Email not confirmed/i.test(msg)) return "الإيميل لسه مش متأكد.";
-  return code ? `حصل خطأ غير متوقع (كود ${code}). جرّب تاني، ولو اتكرر ابعت الكود ده.` : "حصل خطأ غير متوقع. جرّب تاني.";
+  return code ? `مش عارفين إيه اللي حصل (كود ${code}). جرّب تاني، ولو كرر ابعت الكود ده للدعم.` : "مش عارفين إيه اللي حصل. جرّب تاني.";
 }
 
 /* ---------------- الجلسة ---------------- */
@@ -119,7 +119,7 @@ async function raw(path, { method = "GET", body, headers = {}, auth = true, time
   } catch (e) {
     clearTimeout(t);
     throw new ApiError(
-      e.name === "AbortError" ? "الاتصال بالسيرفر خد وقت أطول من المسموح." : "مش قادر أوصل للسيرفر. اتأكد من الإنترنت وجرّب تاني.",
+      e.name === "AbortError" ? "السيرفر اتأخر في الرد. جرّب تاني." : "مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.",
       { code: "network" }
     );
   }

@@ -167,7 +167,7 @@ export async function openOrderDetail(o) {
     sectionCard({
       title: `العروض (${num(quotes.length)})`,
       subtitle: "كل عرض بحالته وسعره",
-      body: quotes.length ? offersTable(quotes) : h("div", { class: "card__body" }, emptyState({ icon: "inbox", title: "لسه مفيش عروض", text: "الطلب ممكن يكون لسه متبعتش للمزوّدين." })),
+      body: quotes.length ? offersTable(quotes) : h("div", { class: "card__body" }, emptyState({ icon: "inbox", title: "لسه مفيش عروض", text: "الطلب لسه موصلش للمزوّدين." })),
     }),
 
     sectionCard({
@@ -269,7 +269,7 @@ export default {
         { label: "التاريخ", render: (o) => h("span", { class: "small muted", title: date(o.created_at, { withTime: true }) }, relTime(o.created_at)) },
       ],
       onRowClick: openOrderDetail,
-      empty: emptyState({ icon: "inbox", title: "مفيش طلبات في الحالة دي", text: "لما يجي طلب جديد هتلاقيه هنا فورًا." }),
+      empty: emptyState({ icon: "inbox", title: "مفيش طلبات في الحالة دي", text: "أول ما يجي طلب جديد هتلاقيه هنا." }),
     });
 
     return h("div", {},

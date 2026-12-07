@@ -71,7 +71,7 @@ export default {
       dryBtn.removeAttribute("disabled"); dryBtn.textContent = "معاينة";
     } }, "معاينة");
     if (!canWrite) dryBtn.setAttribute("disabled", "disabled");
-    const runBtn = h("button", { class: "btn btn--danger btn--sm", disabled: "disabled", title: "السويتش retention_enabled مقفول" }, "تنفيذ فعلي");
+    const runBtn = h("button", { class: "btn btn--danger btn--sm", disabled: "disabled", title: "السويتش retention_enabled مقفول" }, "تنفيذ السياسة");
 
     return h("div", { class: "stack" }, kpiBox,
       sectionCard({

@@ -32,7 +32,7 @@ async function loadHistory(u, box) {
       box.append(h("div", { class: "note" }, "مفيش إجراءات إدارية مسجّلة على الحساب ده."));
       return;
     }
-    const head = h("tr", {}, h("th", {}, "الوقت"), h("th", {}, "الموظف"), h("th", {}, "الإجراء"));
+    const head = h("tr", {}, h("th", {}, "الوقت"), h("th", {}, "اللي عملها"), h("th", {}, "الإجراء"));
     const trs = rows.map((r) => h("tr", {},
       h("td", { class: "small muted" }, date(r.created_at, { withTime: true })),
       h("td", {}, r.actor_name || "النظام"),
@@ -65,7 +65,7 @@ function blockDialog(u, parentModal) {
         if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
         try {
           await rpc(RPCS.userSet, { p_user: u.user_id, p_block: blocking, p_note: note });
-          toast(blocking ? "تم حظر الحساب" : "تم فك الحظر", "ok");
+          toast(blocking ? "الحساب اتحظر" : "الحظر اتفك", "ok");
           m.close();
           parentModal?.close?.();
           location.hash === "#/users" ? window.dispatchEvent(new HashChangeEvent("hashchange")) : null;

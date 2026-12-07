@@ -91,7 +91,7 @@ export default {
     function renderAreas() {
       clear(areaBox);
       const list = curAreas();
-      if (!list.length) { areaBox.append(emptyState({ title: "مفيش مراكز لسه. ضيف أول مركز. لسه · ضيف أول مركز عشان تبدأ تقسّم القرى." })); return; }
+      if (!list.length) { areaBox.append(emptyState({ title: "مفيش مراكز لسه · ضيف أول مركز عشان تبدأ تقسّم القرى." })); return; }
       for (const a of list) {
         const active = a.id === ui.area;
         areaBox.append(h("button", {

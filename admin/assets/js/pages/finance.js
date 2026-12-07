@@ -202,7 +202,7 @@ export default {
               ? h("button", { class: "btn btn--primary btn--sm", onclick: openManualSettlement }, "+ تسجيل تسوية يدوية")
               : null,
             h("span", { class: "small muted" },
-              pending.length ? `${num(pending.length)} تحصيل بانتظار المراجعة` : "مفيش تحصيلات بانتظار المراجعة"),
+              pending.length ? `${num(pending.length)} تحصيل بانتظار المراجعة` : "مفيش حاجة بانتظار المراجعة دلوقتي"),
             canSettleManually() ? null : h("span", { class: "small muted" }, "التسوية اليدوية متاحة لمدير عام أو مالي بس")),
         }),
         tableCard({
@@ -259,7 +259,7 @@ export default {
             if (note.value.trim().length < 5) { toast("اكتب سبب العكس الأول.", "error"); return; }
             try {
               await rpc(RPCS.commissionStatus, { p_id: c.id, p_status: status, p_note: note.value.trim() });
-              toast(waive ? "تم إعفاء الالتزام" : "الالتزام رجع مستحق", "ok");
+              toast(waive ? "الالتزام اتعفى" : "الالتزام رجع مستحق", "ok");
               m.close(); reset("commissions"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
@@ -354,7 +354,7 @@ export default {
           onclick: async () => {
             try {
               await rpc(RPCS.collectionReview, { p_id: c.id, p_approve: approve, p_note: note.value || null });
-              toast(approve ? "تم اعتماد التحصيل" : "تم رفض التحصيل", "ok");
+              toast(approve ? "التحصيل اتاعتمد" : "التحصيل اترفض", "ok");
               m.close(); reset("collections"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
