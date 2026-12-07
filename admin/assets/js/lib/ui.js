@@ -151,7 +151,7 @@ export function skeletonRows(n = 6) {
   return h("div", { style: { padding: "14px" } }, ...Array.from({ length: n }, () => h("div", { class: "skel skel--row" })));
 }
 
-export function emptyState({ icon: ic = "inbox", title = "مفيش بيانات", text = "", action } = {}) {
+export function emptyState({ icon: ic = "inbox", title = "مفيش حاجة للعرض هنا", text = "لو ده مش متوقع، حدّث الصفحة أو جرّب تاني.", action } = {}) {
   return h("div", { class: "empty" },
     h("div", { class: "empty__icon", html: icon(ic, 24) }),
     h("h4", {}, title),
