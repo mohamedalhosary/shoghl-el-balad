@@ -504,3 +504,14 @@ bdi{unicode-bidi:isolate}
 /* الإشعارات: سجل عريض بيتحرك أفقيًا على الموبايل بدل ما يتزنق */
 .pushLog .tableWrap{overflow-x:auto}
 .pushLog .table{min-width:640px}
+
+/* جدول المجتمع على الموبايل: الأعمدة تتحرك أفقيًا بدل ما تتزنق حرف حرف،
+   والوصف يفضل سطر تحت العنوان. عمودا النشر والمشاهدات بيتخفوا على الموبايل. */
+@media (max-width:900px){
+  .table--wide.table{min-width:1020px}
+  .table--wide .cellMain__text b{white-space:normal;max-width:none;text-overflow:unset;overflow:visible}
+}
+@media (max-width:600px){
+  .table--wide th:nth-child(5), .table--wide td:nth-child(5),
+  .table--wide th:nth-child(6), .table--wide td:nth-child(6){display:none}
+}
