@@ -18,6 +18,9 @@ const PROJECT_ID = Deno.env.get("FCM_PROJECT_ID") ?? "";
 const CLIENT_EMAIL = Deno.env.get("FCM_CLIENT_EMAIL") ?? "";
 const PRIVATE_KEY = (Deno.env.get("FCM_PRIVATE_KEY") ?? "").replace(/\\n/g, "\n");
 const WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
+// التدوير بفاصل صفر: بنقبل السر الحالي والسر الجاي مع بعض.
+// القيمة نفسها مش في الكود — بتيجي من secrets المشروع بس.
+const WEBHOOK_SECRET_NEXT = Deno.env.get("PUSH_WEBHOOK_SECRET_NEXT") ?? "";
 
 type OutboxRow = {
   id: string;
@@ -167,8 +170,12 @@ Deno.serve(async (req) => {
   const secret = req.headers.get("x-push-secret") ?? "";
   const bearerIsService = (req.headers.get("authorization") ?? "") === `Bearer ${SERVICE_KEY}`;
   // fail-closed: لو الإعداد ناقص، الدالة بترفض — مش بتقبل أي حد.
-  if (!WEBHOOK_SECRET) return json(500, { ok: false, error: "misconfigured: PUSH_WEBHOOK_SECRET مش متعرّف" });
-  if (secret !== WEBHOOK_SECRET && !bearerIsService) {
+  if (!WEBHOOK_SECRET && !WEBHOOK_SECRET_NEXT) {
+    return json(500, { ok: false, error: "misconfigured: مفيش أي سر متعرّف" });
+  }
+  const secretOk = (WEBHOOK_SECRET !== "" && secret === WEBHOOK_SECRET)
+    || (WEBHOOK_SECRET_NEXT !== "" && secret === WEBHOOK_SECRET_NEXT);
+  if (!secretOk && !bearerIsService) {
     return json(401, { ok: false, error: "التوقيع غلط" });
   }
 
