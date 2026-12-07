@@ -35,7 +35,7 @@ void handlePushTap(Map<String, dynamic> data) {
 /// com.google.firebase.messaging.default_notification_channel_id في المانيفست.
 const String pushChannelId = 'shoghl_notifications';
 const String pushChannelName = 'إشعارات شغل البلد';
-const String pushChannelDesc = 'تحديثات الطلبات والعروض والرسايل وأخبار البلد';
+const String pushChannelDesc = 'هنبلّغك لما يوصل عرض على طلبك، أو رسالة من مزوّد، أو خبر يخص قريتك.';
 
 Future<void> ensureNotificationChannel() async {
   if (kIsWeb) return;

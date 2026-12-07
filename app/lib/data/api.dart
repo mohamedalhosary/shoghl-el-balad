@@ -38,21 +38,21 @@ bool isOfflineError(Object e) {
 
 String friendlyError(Object e) {
   if (isOfflineError(e)) {
-    return 'مفيش اتصال بالسيرفر. اتأكد من النت وجرب تاني.';
+    return 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.';
   }
   final s = e.toString();
   final l = s.toLowerCase();
   if (l.contains('invalid login credentials') || l.contains('invalid_credentials')) {
-    return 'الرقم أو كلمة السر مش صح.';
+    return 'الرقم أو كلمة السر مش صح. راجعهم وجرّب تاني.';
   }
   if (l.contains('user already registered') || l.contains('already been registered')) {
-    return 'الرقم ده متسجل قبل كده — جرب تدخل بيه.';
+    return 'الرقم ده متسجل قبل كده. ادخل بيه، أو استخدم رقم تاني.';
   }
   if (l.contains('password should be at least') || l.contains('weak password')) {
-    return 'كلمة السر قصيرة — خليها ٦ حروف على الأقل.';
+    return 'كلمة السر قصيرة. خليها ٦ حروف على الأقل.';
   }
   if (l.contains('rate limit') || l.contains('too many requests')) {
-    return 'جربت كتير في وقت قصير — استنى دقيقة وجرب تاني.';
+    return 'جربت كتير في وقت قصير. استنى دقيقة وجرّب تاني.';
   }
   // أخطاء قاعدة البيانات بترجع نص زي: PostgrestException(message: ..., code: P0001, ...)
   final m = RegExp(r'message:\s*([^,]+)').firstMatch(s);
@@ -60,8 +60,8 @@ String friendlyError(Object e) {
     final msg = m.group(1)!.trim();
     if (msg.isNotEmpty && !msg.startsWith('Could not find')) return msg;
   }
-  // سقوط آمن: رسالة عربية واحدة معروفة + طريق للتواصل — مش نص الاستثناء الخام
-  return 'حصلت مشكلة مؤقتة. جرّب تاني، ولو فضلت كلّم الدعم من «حسابي ← الدعم».';
+  // سقوط آمن: رسالة عربية صريحة + طريق للدعم — مش نص الاستثناء الخام
+  return 'مش عارفين إيه اللي حصل. جرّب تاني، ولو كرر معاك كلّم الدعم من «حسابي» ← «المساعدة».';
 }
 
 /// رسائل قواعد العمل اللي بتتقال كنص عادي مش كخطأ تقني.
@@ -296,7 +296,7 @@ class MockApi implements Api {
   @override
   Future<void> signIn(String phone, String password) async {
     await Future.delayed(const Duration(milliseconds: 300));
-    if (password.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    if (password.length < 6) throw ApiException('كلمة السر لازم ٦ حروف على الأقل.');
     _phone = phone;
     _name = 'عميل تجريبي';
   }
@@ -304,9 +304,9 @@ class MockApi implements Api {
   @override
   Future<void> signUp(String name, String phone, String password) async {
     await Future.delayed(const Duration(milliseconds: 300));
-    if (name.trim().isEmpty) throw ApiException('اكتب اسمك');
-    if (phone.trim().length < 11) throw ApiException('اكتب رقم موبايل صحيح');
-    if (password.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    if (name.trim().isEmpty) throw ApiException('اكتب اسمك الأول.');
+    if (phone.trim().length < 11) throw ApiException('اكتب رقم موبايل صح، ١١ رقم.');
+    if (password.length < 6) throw ApiException('كلمة السر لازم ٦ حروف على الأقل.');
     _name = name.trim();
     _phone = phone.trim();
   }
@@ -322,12 +322,12 @@ class MockApi implements Api {
 
   @override
   Future<void> changePassword(String newPassword) async {
-    if (newPassword.length < 6) throw ApiException('كلمة السر لازم 6 حروف على الأقل');
+    if (newPassword.length < 6) throw ApiException('كلمة السر لازم ٦ حروف على الأقل.');
   }
 
   @override
   Future<void> sendPasswordReset(String email) async {
-    throw ApiException('استعادة كلمة السر بالإيميل محتاجة اتصال بالسيرفر.');
+    throw ApiException('استعادة كلمة السر بالإيميل محتاجة نت. اتأكد من الاتصال وجرّب تاني.');
   }
 
   @override
@@ -335,12 +335,12 @@ class MockApi implements Api {
 
   @override
   Future<void> setAccountEmail(String email) async {
-    throw ApiException('إضافة الإيميل محتاجة اتصال بالسيرفر.');
+    throw ApiException('إضافة الإيميل محتاجة نت. اتأكد من الاتصال وجرّب تاني.');
   }
 
   @override
   Future<bool> signInWithGoogle() async {
-    throw ApiException('الدخول بجوجل محتاج اتصال بالسيرفر.');
+    throw ApiException('الدخول بجوجل محتاج نت. اتأكد من الاتصال وجرّب تاني.');
   }
 
   @override
@@ -469,7 +469,7 @@ class MockApi implements Api {
     DateTime? scheduledAt,
     List<String> photos = const [],
   }) async {
-    if (estimate != null && estimate < 150) throw ApiException('أقل مبلغ للطلب 150 ج.');
+    if (estimate != null && estimate < 150) throw ApiException('أقل مبلغ للطلب 150 ج. زوّد المبلغ وجرّب تاني.');
     final svc = services.firstWhere((s) => s['id'] == serviceId, orElse: () => services.first);
     final code = 'SHB-${1000 + _orderSeq}';
     _orderSeq++;
@@ -492,7 +492,7 @@ class MockApi implements Api {
 
   @override
   Future<void> submitQuote(String orderId, num price, {String? note, int? eta}) async {
-    if (price < 150) throw ApiException('أقل مبلغ للطلب 150 ج.');
+    if (price < 150) throw ApiException('أقل مبلغ للطلب 150 ج. زوّد المبلغ وجرّب تاني.');
     final o = _orders.firstWhere((e) => e['id'] == orderId);
     (o['quotes'] as List).add({'id': 'q${_rand.nextInt(9999)}', 'provider': 'أبو إسلام', 'price': price, 'note': note, 'status': 'sent'});
     o['status'] = 'quoted';
@@ -903,20 +903,20 @@ class SupabaseApi implements Api {
     } on sb.AuthException catch (e) {
       final c = (e.code ?? '').toLowerCase();
       if (c.contains('already') || c.contains('exists') || c.contains('registered')) {
-        throw ApiException('الرقم ده مستخدم قبل كده. جرّب تدخل بيه أو استخدم رقم تاني.');
+        throw ApiException('الرقم ده متسجل قبل كده. ادخل بيه، أو استخدم رقم تاني.');
       }
       if (c.contains('weak') || c.contains('password')) {
-        throw ApiException('كلمة المرور ضعيفة. خليها ٦ حروف على الأقل.');
+        throw ApiException('كلمة السر ضعيفة. خليها ٦ حروف على الأقل.');
       }
       if (c.contains('rate') || c.contains('too many')) {
         throw ApiException('محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.');
       }
-      throw ApiException('مقدرناش نعمل الحساب دلوقتي. جرّب تاني بعد شوية.');
+      throw ApiException('مقدرناش نعمل الحساب دلوقتي. استنى شوية وجرّب تاني.');
     } catch (_) {
-      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+      throw ApiException('مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.');
     }
     if (res.session == null) {
-      throw ApiException('الحساب اتعمل بس محتاج تأكيد. كلمنا نفعّله.');
+      throw ApiException('الحساب اتعمل، بس محتاج تفعيل. كلّمنا من «المساعدة» ونفعّلهولك.');
     }
     await _c.rpc('svc_ensure_profile', params: {'p_name': name, 'p_phone': phone});
   }
@@ -950,17 +950,17 @@ class SupabaseApi implements Api {
       if (c.contains('weak') || c.contains('password')) {
         throw ApiException('كلمة السر ضعيفة. خليها ٦ حروف على الأقل.');
       }
-      if (c.contains('same')) throw ApiException('كلمة السر الجديدة لازم تختلف عن القديمة.');
-      throw ApiException('مقدرناش نحفظ كلمة السر. جرّب تاني.');
+      if (c.contains('same')) throw ApiException('كلمة السر الجديدة لازم تكون مختلفة عن القديمة.');
+      throw ApiException('مقدرناش نحفظ كلمة السر. جرّب تاني، ولو كرر معاك كلّمنا.');
     } catch (_) {
-      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+      throw ApiException('مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.');
     }
   }
 
   @override
   Future<void> sendPasswordReset(String email) async {
     final clean = email.trim();
-    if (!clean.contains('@')) throw ApiException('اكتب إيميل صحيح');
+    if (!clean.contains('@')) throw ApiException('اكتب إيميل صح، زي name@example.com.');
     try {
       await _c.auth.resetPasswordForEmail(clean,
           redirectTo: 'https://shoghl-preview.surge.sh');
@@ -968,9 +968,9 @@ class SupabaseApi implements Api {
       if ((e.code ?? '').toLowerCase().contains('rate')) {
         throw ApiException('طلبت كتير في وقت قصير. استنى شوية وجرّب تاني.');
       }
-      throw ApiException('مقدرناش نبعت الرابط دلوقتي. جرّب تاني بعد شوية.');
+      throw ApiException('مقدرناش نبعت الرابط دلوقتي. استنى شوية وجرّب تاني.');
     } catch (_) {
-      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+      throw ApiException('مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.');
     }
   }
 
@@ -987,17 +987,17 @@ class SupabaseApi implements Api {
   @override
   Future<void> setAccountEmail(String email) async {
     final clean = email.trim();
-    if (!clean.contains('@') || clean.length < 6) throw ApiException('اكتب إيميل صحيح');
+    if (!clean.contains('@') || clean.length < 6) throw ApiException('اكتب إيميل صح، زي name@example.com.');
     try {
       await _c.auth.updateUser(sb.UserAttributes(email: clean));
     } on sb.AuthException catch (e) {
       final c = (e.code ?? '').toLowerCase();
       if (c.contains('registered') || c.contains('exists')) {
-        throw ApiException('الإيميل ده مستخدم على حساب تاني.');
+        throw ApiException('الإيميل ده متسجل على حساب تاني. استخدم إيميل غيره.');
       }
-      throw ApiException('مقدرناش نحدّد الإيميل. جرّب تاني.');
+      throw ApiException('مقدرناش نحفظ الإيميل. جرّب تاني.');
     } catch (_) {
-      throw ApiException('مشكلة في الاتصال. اتأكد من النت وجرّب تاني.');
+      throw ApiException('مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.');
     }
   }
 
@@ -1068,10 +1068,10 @@ class SupabaseApi implements Api {
     } on sb.AuthException catch (e) {
       final c = (e.code ?? '').toLowerCase();
       if (c.contains('provider') || c.contains('not enabled')) {
-        throw ApiException('الدخول بجوجل مش مفعّل على السيرفر. كلمنا وهنفعّله.');
+        throw ApiException('الدخول بجوجل مش مفعّل دلوقتي. كلّمنا من «المساعدة» ونفعّلهولك.');
       }
       if (c.contains('audience') || c.contains('aud')) {
-        throw ApiException('إعداد جوجل مش متطابق. كلمنا وهنظبطه.');
+        throw ApiException('إعداد جوجل فيه مشكلة عندنا. كلّمنا من «المساعدة» ونظبطه.');
       }
       throw ApiException('جوجل رجّع توكن بس السيرفر رفضه (${e.code ?? e.message}). جرّب تاني أو كلمنا.');
     } catch (_) {
@@ -1119,13 +1119,13 @@ class SupabaseApi implements Api {
     // من 094 الدالة بترجّع {needs_area:true} لو المستخدم ملوش منطقة — بنقول
     // للمستخدم يختار منطقته بدل ما الشاشة تفضل فاضية من غير سبب.
     if (first is Map && (first['needs_area'] == true)) {
-      throw ApiException('اختار منطقتك الأول عشان نعرضلك الخدمات اللي عندك');
+      throw ApiException('اختار منطقتك الأول، عشان نعرضلك الخدمات اللي عندك.');
     }
     raw = _list(first);
     if (raw.isEmpty) {
       final second = await _c.rpc('svc_catalog', params: {'p_village': villageId});
       if (second is Map && (second['needs_area'] == true)) {
-        throw ApiException('اختار منطقتك الأول عشان نعرضلك الخدمات اللي عندك');
+        throw ApiException('اختار منطقتك الأول، عشان نعرضلك الخدمات اللي عندك.');
       }
       raw = _list(second);
     }
@@ -1255,7 +1255,7 @@ class SupabaseApi implements Api {
   Future<Map<String, dynamic>> providerSelfDetail() async {
     final pid = await myProviderId();
     if (pid == null || pid.isEmpty) {
-      throw Exception('مفيش ملف مزوّد مربوط بالحساب ده');
+      throw Exception('مفيش ملف مزوّد مربوط بالحساب ده. سجّل بياناتك من «ابقى مزوّد».');
     }
     return _json(await _c.rpc('svc_provider_detail', params: {'p_provider': pid}));
   }
@@ -1405,7 +1405,7 @@ class SupabaseApi implements Api {
   Future<String> uploadReportAttachment(String reportId, String ext, List<int> bytes,
       {String mime = 'image/jpeg'}) async {
     final uid = _c.auth.currentUser?.id;
-    if (uid == null) throw ApiException('لازم تسجل دخول الأول.');
+    if (uid == null) throw ApiException('لازم تدخل بحسابك الأول.');
     final path = '$uid/reports/$reportId/${DateTime.now().millisecondsSinceEpoch}.$ext';
     await _c.storage.from('svc-report-attachments').uploadBinary(
           path,
@@ -1523,7 +1523,7 @@ class SupabaseApi implements Api {
   @override
   Future<String> uploadOrderPhoto(String orderId, String ext, List<int> bytes) async {
     final uid = _c.auth.currentUser?.id;
-    if (uid == null) throw ApiException('لازم تسجل دخول الأول.');
+    if (uid == null) throw ApiException('لازم تدخل بحسابك الأول.');
     final path = '$uid/$orderId/${DateTime.now().millisecondsSinceEpoch}.$ext';
     const mimes = {
       'png': 'image/png',
@@ -1657,7 +1657,7 @@ class SupabaseApi implements Api {
   @override
   Future<String> uploadPublicPhoto(String ext, List<int> bytes) async {
     final uid = _c.auth.currentUser?.id;
-    if (uid == null) throw ApiException('لازم تسجل دخول الأول.');
+    if (uid == null) throw ApiException('لازم تدخل بحسابك الأول.');
     final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
     await _c.storage.from('svc-local-media').uploadBinary(
           path,

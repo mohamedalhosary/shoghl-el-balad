@@ -121,7 +121,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (!mounted) return;
       setState(() => _photos.addAll(loaded));
     } catch (e) {
-      setState(() { _error = 'مش قادر أفتح الصور. جرّب تاني.'; _info = true; });
+      setState(() { _error = 'مش قادرين نفتح الصور. جرّب تاني.'; _info = true; });
     }
   }
 
@@ -192,7 +192,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('الطلب اتبعت — بس فيه صور مش اترفعت'),
+            title: const Text('الطلب اتبعت، بس فيه صور مش اترفعت.'),
             content: Text('${failed.length} من ${_photos.length} صورة مش اترفعت. تقدر تحاول ترفعها تاني من صفحة الطلب.'),
             actions: [
               TextButton(
@@ -206,7 +206,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                     } catch (_) {}
                   }
                 },
-                child: const Text('حاول ترفعها تاني'),
+                child: const Text('ارفعها تاني'),
               ),
               FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('كمّل')),
             ],
@@ -250,7 +250,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('الدفع بيتم مباشرة للمزوّد — التطبيق بيصدر إيصال رقمي بعد الإتمام',
+            const Text('الدفع للمزوّد مباشرة. التطبيق بيسجل إيصال رقمي بعد الإتمام.',
                 textAlign: TextAlign.center, style: TextStyle(color: AppColors.gray, fontSize: 11)),
           ]),
         ),
@@ -275,7 +275,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           const SizedBox(height: 16),
           const Text('وصف الشغل', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          TextField(controller: _desc, maxLines: 4, decoration: const InputDecoration(hintText: 'اكتب المشكلة أو الشغل اللي محتاجه')),
+          TextField(controller: _desc, maxLines: 4, decoration: const InputDecoration(hintText: 'اكتب المشكلة أو الشغل اللي محتاجه بالتفصيل')),
           const SizedBox(height: 14),
           const Text('العنوان', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
@@ -305,7 +305,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
             ..._fields.map(_fieldInput),
           ],
           const SizedBox(height: 14),
-          const Text('صور (اختياري — لحد 6)', style: TextStyle(fontWeight: FontWeight.w800)),
+          const Text('صور (اختياري، لحد 6)', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             ..._photos.asMap().entries.map((e) => Container(
@@ -343,9 +343,9 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
           TextField(
               controller: _est,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'مثال: 200 — لو مش عارف سيبها فاضية')),
+              decoration: const InputDecoration(hintText: 'مثال: 200. لو مش عارف، سيبها فاضية.')),
           const SizedBox(height: 6),
-          const Text('مش إلزامية ومش بتوقف الطلب — المزوّد هو اللي بيقدّم سعره.',
+          const Text('مش إلزامية ومش بتوقف الطلب. المزوّد هو اللي بيبعت سعره.',
               style: TextStyle(color: AppColors.gray, fontSize: 11)),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -800,7 +800,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Text(
-                  'المحادثة بتتفتح بعد ما تختار مزوّد ويتثبت السعر — عشان الكلام يبقى على شغلانة حقيقية.',
+                  'المحادثة بتتفتح بعد ما تختار مزوّد ويتثبت السعر، عشان الكلام يبقى على شغلانة حقيقية.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6),
                 ),
@@ -853,7 +853,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             if (_quotes.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 10),
-                child: Text('لسه مفيش عروض — المزوّد بيرد في مدة أقصاها 15 دقيقة',
+                child: Text('لسه مفيش عروض. المزوّدين بيبعتوا سعرهم في مدة أقصاها 15 دقيقة.',
                     style: TextStyle(color: AppColors.gray, fontSize: 12)),
               ),
             ..._quotes.map((q) => Container(
@@ -893,7 +893,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AppColors.orange.withValues(alpha: 0.4))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('المزّود سجّل إنه خلّص',
+                  const Text('المزوّد سجّل إنه خلّص.',
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 6),
                   Text('المبلغ اللي حصّله: ${_order['collected_amount'] ?? _order['final_price'] ?? _order['agreed_price']} ج',
@@ -908,7 +908,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     Expanded(
                       child: FilledButton(
                         onPressed: _busy ? null : () => _run(() => api.confirmCompletion(widget.orderId)),
-                        child: const Text('المبلغ صح — أكد الإتمام'),
+                        child: const Text('المبلغ صح، أكد الإتمام.'),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1014,7 +1014,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Text(
                       _commissionLine(),
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                  Text(_isPaid ? 'اتدفع أونلاين — العملية اتأكدت من مزوّد الدفع' : 'الدفع تم كاش مباشرة للمزوّد',
+                  Text(_isPaid ? 'اتدفع أونلاين، والعملية اتأكدت من مزوّد الدفع.' : 'اتدفع كاش للمزوّد مباشرة.',
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                 ]),
               ),
@@ -1036,7 +1036,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (waived) {
       final reason = (r['commission_waived_reason'] ?? '').toString().trim();
       return reason.isEmpty
-          ? 'العمولة معفاة — أول ٣ شغلانات مجانًا (مش عليك)'
+          ? 'العمولة معفاة: أول ٣ شغلانات مجانًا (مش عليك).'
           : 'العمولة معفاة — $reason (مش عليك)';
     }
     return 'عمولة التطبيق على المزوّد: ${(rate * 100).toStringAsFixed(0)}% = $amount ج (مش عليك)';
@@ -1092,7 +1092,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Text('اتدفعت: ${_fmtDate(pay['paid_at'])}',
                 style: const TextStyle(color: AppColors.gray, fontSize: 12)),
         ] else
-          const Text('لسه متدفعش — تقدر تدفع أونلاين من هنا، أو كاش للمزوّد وقت الشغل.',
+          const Text('لسه متدفعش. تقدر تدفع أونلاين من هنا، أو كاش للمزوّد وقت الشغل.',
               style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6)),
         if (canPay) ...[
           const SizedBox(height: 10),
@@ -1147,10 +1147,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         const Divider(height: 20),
         const Text('شروط الاتفاق', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
         const SizedBox(height: 6),
-        _term('الدفع كاش للمزوّد بعد ما الشغل يخلص — التطبيق مابيمسكش فلوس.'),
+        _term('الدفع كاش للمزوّد بعد ما الشغل يخلص. التطبيق مابيمسكش فلوس.'),
         _term('عمولة التطبيق على المزوّد بس، وبتتخصم من مستحقاته، مش منك.'),
         _term('الإلغاء مجاني قبل بدء الشغل. بعد بدء الشغل، الإلغاء بيتحول لشكوى للإدارة.'),
-        _term('أكد الإتمام بعد ما تشوف الشغل بعينك — التأكيد معناه إن الشغل خلص زي ما اتفقتوا.'),
+        _term('أكد الإتمام بعد ما تشوف الشغل بعينك. التأكيد معناه إن الشغل خلص زي ما اتفقتوا.'),
         _term('أي مشكلة: افتح شكوى من نفس الصفحة، والإدارة بتراجعها.'),
       ]),
     );
@@ -1273,7 +1273,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                             SizedBox(height: 60),
                             Icon(Icons.receipt_long_outlined, size: 44, color: AppColors.gray),
                             SizedBox(height: 12),
-                            Text('لسه مفيش طلبات. اختار خدمة من الرئيسية وابعت طلبك، والمزوّدين هيبعتوا لك سعرهم.',
+                            Text('لسه مفيش طلبات. اختار الخدمة اللي محتاجها من الرئيسية، اكتب تفاصيل الشغل، وابعت. المزوّدين القريبين هيبعتوا لك سعرهم.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.gray, height: 1.7)),
                           ],

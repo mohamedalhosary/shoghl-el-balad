@@ -46,12 +46,12 @@ class _AuthScreenState extends State<AuthScreen> {
 
   String? _passCheck(String v) {
     if (v.isEmpty) return 'اكتب كلمة المرور';
-    if (v.length < 6) return 'كلمة المرور ٦ حروف على الأقل';
+    if (v.length < 6) return 'كلمة السر ٦ حروف على الأقل';
     return null;
   }
 
   bool _validate() {
-    final n = _login ? null : (_name.text.trim().isEmpty ? 'اكتب اسمك' : null);
+    final n = _login ? null : (_name.text.trim().isEmpty ? 'اكتب اسمك الأول.' : null);
     final p = _phoneCheck(_phone.text);
     final s = _passCheck(_pass.text);
     setState(() {
@@ -97,7 +97,7 @@ class _AuthScreenState extends State<AuthScreen> {
         return;
       }
       if (!api.isSignedIn) {
-        throw ApiException('جوجل رجّع توكن بس الجلسة ما اتفتحتش على السيرفر.');
+        throw ApiException('جوجل رجّع رد، بس الجلسة ما اتفتحتش. جرّب تاني، ولو كرر معاك كلّمنا.');
       }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const RootGate()));

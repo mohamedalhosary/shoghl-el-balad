@@ -19,7 +19,7 @@ class GoogleAuthResult {
 /// شيت اختيار الحساب الأصلي بتاع أندرويد (Credential Manager) — من غير متصفح.
 /// بيرجّع توكن، أو إلغاء، أو سبب فشل واضح (عشان الشاشة تعرضه للمستخدم).
 Future<GoogleAuthResult> googleSignIn() async {
-  if (kIsWeb) return const GoogleAuthResult(error: 'الدخول بجوجل على الموبايل بس دلوقتي.');
+  if (kIsWeb) return const GoogleAuthResult(error: 'الدخول بجوجل شغّال على الموبايل بس دلوقتي.');
   final gsi = GoogleSignIn.instance;
   try {
     if (!_ready) {
@@ -37,9 +37,9 @@ Future<GoogleAuthResult> googleSignIn() async {
     if (e.code == GoogleSignInExceptionCode.canceled) {
       return const GoogleAuthResult(canceled: true);
     }
-    return GoogleAuthResult(error: 'جوجل رفض الطلب (${e.code.name}). اتأكد إن الحساب متسجل على الجهاز.');
+    return GoogleAuthResult(error: 'جوجل رفض الدخول. اتأكد إن الحساب متسجل على الجهاز، أو جرّب بحساب تاني.');
   } catch (e) {
-    return GoogleAuthResult(error: 'مشكلة في الاتصال بجوجل. جرّب تاني.');
+    return GoogleAuthResult(error: 'مش قادرين نوصل لجوجل. اتأكد من النت وجرّب تاني.');
   }
 }
 

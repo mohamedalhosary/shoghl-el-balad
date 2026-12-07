@@ -99,7 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ البيانات')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اتحفظت بياناتك.')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
@@ -151,7 +151,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.receipt_long_outlined, size: 40, color: AppColors.gray),
                     SizedBox(height: 12),
-                    Text('مفيش إيصالات لسه',
+                    Text('لسه مفيش إيصالات.',
                         style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                     SizedBox(height: 8),
                     Text('أول ما يخلص طلب وتدفع، الإيصال بيظهر هنا.',
@@ -227,7 +227,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await api.setAccountEmail(ctrl.text);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('اتبعثلك رابط تأكيد على الإيميل — أكّده عشان يبقى فعّال.')));
+          content: Text('بعتنا رابط تأكيد على الإيميل. أكّده عشان يبقى فعّال.')));
       _load();
     } catch (e) {
       if (!mounted) return;
@@ -249,7 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final name = (api.userName ?? _me['full_name'] ?? 'مستخدم').toString();
+    final name = (api.userName ?? _me['full_name'] ?? 'عميل').toString();
     final phone = (api.userPhone ?? _me['phone'] ?? '').toString();
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي')),
@@ -281,7 +281,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // حساب المزوّد بس: ملفه المهني (وضع تعديل، مش تسجيل جديد).
             if (RoleState.isProvider)
               _tile(Icons.handyman_outlined, 'ملفي كمزوّد',
-                  sub: 'بياناتي ونطاق شغلي',
+                  sub: 'بياناتي ومناطق شغلي',
                   onTap: () async {
                     await Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => ProviderRegisterScreen(onDone: _load, edit: true)));
@@ -301,7 +301,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               // المسار الوحيد إن الحساب يبقى مزوّد: طلب واضح بيراجعه فريق الإدارة.
               _tile(Icons.handyman_outlined, 'ابقى مزوّد',
                   sub: RoleState.hasProviderProfile
-                      ? 'طلبك مرفوع — مستني مراجعة الإدارة'
+                      ? 'طلبك وصل، ومستني مراجعة الإدارة.'
                       : 'قدّم خدمتك واستقبل طلبات من منطقتك',
                   onTap: () async {
                     await Navigator.of(context).push(MaterialPageRoute(
@@ -312,7 +312,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
             _tile(Icons.alternate_email, 'الإيميل',
                 sub: (api.userEmail ?? '').isEmpty
-                    ? 'ضيف إيميل — بيه تقدر ترجّع كلمة السر لو نسيتها'
+                    ? 'ضيف إيميل، وبيه ترجّع كلمة السر لو نسيتها.'
                     : api.userEmail!,
                 onTap: _editEmail),
             _tile(Icons.receipt_long, 'إيصالاتي', sub: 'كل الشغلانات اللي تمت', onTap: _receipts),

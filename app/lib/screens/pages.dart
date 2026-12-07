@@ -24,7 +24,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _i = 0;
 
   static const _slides = [
-    (Icons.handyman_outlined, 'اطلب صنايعي من بلدك', 'سباك، كهربائي، تكييف، نقل، أو عمالة يومية — اطلب الخدمة وحدد مكانك وميعادك.'),
+    (Icons.handyman_outlined, 'اطلب صنايعي من بلدك', 'سباك، كهربائي، تكييف، نقل، أو عمالة يومية. اطلب الخدمة، وحدد مكانك وميعادك.'),
     (Icons.price_check, 'عروض أسعار تقارنها', 'المزوّدين القريبين منك بيبعتوا أسعارهم، وانت بتختار العرض اللي يناسبك.'),
     (Icons.verified_user_outlined, 'اتفاق موثّق وتقييم', 'السعر والميعاد بيتثبتوا في الطلب، وبعد الشغل بتقيّم المزوّد.'),
   ];
@@ -165,7 +165,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         SizedBox(height: 80),
                         Center(child: Icon(Icons.favorite_border, size: 46, color: AppColors.gray)),
                         SizedBox(height: 10),
-                        Center(child: Text('لسه مضفتش مزوّدين للمفضلة', style: TextStyle(color: AppColors.gray))),
+                        Center(child: Text('لسه مضفتش حد للمفضلة. اضغط على القلب في صفحة أي صنايعي، وهتلاقيه هنا.', style: TextStyle(color: AppColors.gray))),
                       ])
                     : ListView.separated(
                         padding: const EdgeInsets.all(16),
@@ -256,7 +256,7 @@ class _HelpScreenState extends State<HelpScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('مش قادر أفتح الرابط على الجهاز ده')));
+          .showSnackBar(const SnackBar(content: Text('مش قادرين نفتح الرابط على الجهاز ده.')));
     }
   }
 
@@ -425,7 +425,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _loadPush();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمت إعادة المحاولة')),
+      const SnackBar(content: Text('اتعملت المحاولة تاني.')),
     );
   }
 
@@ -493,7 +493,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       });
       await api.setNotificationPrefs(clean);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الحفظ')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اتحفظ.')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
@@ -529,7 +529,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 10),
           FilledButton(
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'جاري الحفظ…' : 'حفظ الإشعارات'),
+            child: Text(_saving ? 'بيتحفظ…' : 'حفظ الإشعارات'),
           ),
           // بلوك تشخيص الإشعارات: نسخ التجربة بس. مش بيتبني في نسخة الإنتاج.
           if (kDebugMode) ...[
@@ -540,7 +540,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
             child: Column(children: [
               _pushRow('الإذن', _push['permission'] ?? '…'),
-              _pushRow('التوكن', _push['token'] ?? '…'),
+              _pushRow('معرّف الإشعارات', _push['token'] ?? '…'),
               _pushRow('النسخة', _push['version'] ?? kAppVersion),
               if ((_push['error'] ?? '').isNotEmpty) _errorBox(_push['error']!),
               ListTile(
@@ -673,7 +673,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       if (!mounted) return;
       setState(() { _requested = false; _busy = false; });
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('اتلغى طلب الحذف — حسابك زي ما هو')));
+          .showSnackBar(const SnackBar(content: Text('اتلغى طلب الحذف. حسابك زي ما هو.')));
     } catch (e) {
       if (!mounted) return;
       setState(() { _error = friendlyError(e); _busy = false; });
@@ -705,10 +705,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               const Text('قبل ما تطلب الحذف',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
               const SizedBox(height: 8),
-              _bullet('الطلب بيتسجل عندنا وبيتراجع قبل التنفيذ — مش بيمسح حاجة في نفس اللحظة.'),
-              _bullet('بياناتك الشخصية بتتمسح، وحسابك بيتقفل ومش هتقدر تدخل بيه تاني.'),
-              _bullet('الشغلانات اللي لسه مفتوحة بتتقفل، ولو فيه فلوس مستحقة بتتسوى الأول.'),
-              _bullet('لو غيّرت رأيك، اضغط «إلغاء الطلب» وهيرجع حسابك زي ما هو.'),
+              _bullet('الحذف مش لحظي: الطلب بيتسجل، والإدارة بتراجعه، وبعدها بيتنفذ.'),
+              _bullet('لما يتنفذ: بياناتك الشخصية بتتمسح، وحسابك بيتقفل، ومش هتقدر تدخل بيه تاني.'),
+              _bullet('الشغلانات المفتوحة بتتقفل، وأي فلوس مستحقة بتتسوى الأول.'),
+              _bullet('غيّرت رأيك؟ «إلغاء الطلب» بيرجّع حسابك زي ما هو.'),
             ]),
           ),
           const SizedBox(height: 18),
@@ -719,7 +719,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               controller: _reason,
               maxLines: 3,
               decoration: const InputDecoration(
-                  hintText: 'لو تحب قولنا إيه اللي خلاك تطلب الحذف — بيساعدنا نصلّح'),
+                  hintText: 'لو تحب، قولنا إيه اللي خلاك تطلب الحذف. بيساعدنا نصلّح.'),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -747,7 +747,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 Text('طلبك اتسجل',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF1F7A45))),
                 SizedBox(height: 6),
-                Text('هنراجع الطلب ونبلّغك. لو غيّرت رأيك اضغط «إلغاء الطلب» تحت وهيرجع حسابك زي ما هو.',
+                Text('هنراجع الطلب ونبلّغك. لو غيّرت رأيك، «إلغاء الطلب» بيرجّع حسابك زي ما هو.',
                     style: TextStyle(fontSize: 13, height: 1.7)),
               ]),
             ),

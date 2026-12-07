@@ -149,7 +149,7 @@ class _ReportSheetState extends State<ReportSheet> {
         reasonCode: _reason!,
         body: _body.text.trim().isEmpty ? null : _body.text.trim(),
       );
-      if (reportId == null) throw ApiException('البلاغ ماتسجلش، جرّب تاني.');
+      if (reportId == null) throw ApiException('البلاغ ماتسجلش. جرّب تاني.');
 
       // المرفقات: أي صورة تفشل ماتضيّعش البلاغ نفسه.
       final paths = <String>[];
@@ -176,7 +176,7 @@ class _ReportSheetState extends State<ReportSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('اتسجل البلاغ$photoNote. تقدر تتابعه من «بلاغاتي».')));
+          content: Text('وصلنا البلاغ$photoNote. هنراجعه ونرد عليك هنا، وتقدر تتابعه من «بلاغاتي».')));
     } catch (e) {
       if (!mounted) return;
       setState(() { _error = friendlyError(e); _busy = false; });

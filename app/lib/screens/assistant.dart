@@ -90,7 +90,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || _busy) return;
     if (_remaining <= 0) {
-      _add('خلص حد المساعد النهاردة. جرب تاني بكرة إن شاء الله.', false);
+      _add('خلص حد المساعد النهاردة. جرّب تاني بكرة.', false);
       return;
     }
     _input.clear();
@@ -111,7 +111,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
       }
     } catch (e, st) {
       debugPrint('ASSISTANT_ERROR ${e.runtimeType}: $e\n$st');
-      _add('مش قادر أجيب البيانات دلوقتي. اتأكد من النت وجرب تاني.', false);
+      _add('مش قادرين نجيب البيانات دلوقتي. اتأكد من النت وجرّب تاني.', false);
     } finally {
       if (mounted) setState(() => _busy = false);
       _jump();

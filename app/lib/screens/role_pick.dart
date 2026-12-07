@@ -25,7 +25,7 @@ class RolePickScreen extends StatelessWidget {
                     fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.navy)),
             const SizedBox(height: 8),
             const Text(
-              'انت عايز إيه من التطبيق؟ اختيارك بيحدد الشروط اللي هتقراها والبيانات اللي هنطلبها.',
+              'هنا في ناس بتطلب شغل، وناس بتشتغل. اختار انت مين فيهم، والشاشات اللي هتشوفها بتتظبط على اختيارك.',
               style: TextStyle(fontSize: 13.5, height: 1.8, color: AppColors.gray),
             ),
             const SizedBox(height: 22),
@@ -34,7 +34,7 @@ class RolePickScreen extends StatelessWidget {
               role: RoleState.client,
               icon: Icons.search,
               title: 'عايز خدمة',
-              sub: 'دوّر على سباك، كهربائي، نجار، أو أي حد بيشتغل في البلد واطلب منه.',
+              sub: 'دوّر على سباك، كهربائي، نجار، أو أي حد بيشتغل في البلد، واطلب منه.',
               points: const ['تطلب خدمة وتستقبل عروض أسعار', 'تتابع الطلب وتقيّم بعد ما يخلص'],
             ),
             const SizedBox(height: 14),
@@ -48,7 +48,7 @@ class RolePickScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             const Text(
-              'الدور بيتحدد من اختيارك ده، ولو غيّرت رأيك بعدين كلم الدعم من «حسابي».',
+              'اختيارك ده هو اللي بيحدد دورك. لو غيّرت رأيك بعدين، كلّم الدعم من «حسابي».',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5, color: AppColors.gray, height: 1.7),
             ),

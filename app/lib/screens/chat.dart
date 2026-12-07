@@ -121,7 +121,7 @@ class _ChatSheetState extends State<ChatSheet> {
                     ? Center(child: Text(_error!, style: const TextStyle(color: AppColors.gray)))
                     : _msgs.isEmpty
                         ? const Center(
-                            child: Text('لسه مفيش رسائل. ابدأ الكلام واتفقوا على التفاصيل.',
+                            child: Text('لسه مفيش كلام بينكم. ابدأ واتفقوا على الميعاد والتفاصيل. الكلام هنا محفوظ، ولو حصل خلاف بنرجع له.',
                                 style: TextStyle(color: AppColors.gray, fontSize: 13)))
                         : ListView.builder(
                             controller: _scroll,
@@ -177,7 +177,7 @@ class _ChatSheetState extends State<ChatSheet> {
                       maxLines: 4,
                       style: const TextStyle(fontSize: 14),
                       decoration: const InputDecoration(
-                        hintText: 'اكتب رسالة...',
+                        hintText: 'اكتب رسالتك هنا',
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         border: OutlineInputBorder(

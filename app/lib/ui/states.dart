@@ -117,7 +117,7 @@ class NeedsAreaView extends StatelessWidget {
   final Future<void> Function()? onPicked;
   const NeedsAreaView({
     super.key,
-    this.message = 'اختار منطقتك الأول عشان نعرضلك الخدمات اللي عندك',
+    this.message = 'اختار منطقتك الأول، عشان نعرضلك الخدمات اللي عندك.',
     this.onPicked,
   });
 
@@ -175,7 +175,7 @@ class PlaceGateScreen extends StatelessWidget {
               ),
               Expanded(
                 child: NeedsAreaView(
-                  message: 'حدد منطقتك أو قريتك الأول، عشان نقدر نعرضلك الخدمات والمزوّدين اللي بيشتغلوا فيها',
+                  message: 'حدد قريتك أو منطقتك الأول، عشان نعرضلك الخدمات والمزوّدين اللي بيشتغلوا فيها.',
                   onPicked: onDone,
                 ),
               ),

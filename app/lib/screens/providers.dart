@@ -61,8 +61,8 @@ class _ProvidersScreenState extends State<ProvidersScreen> {
               : _items.isEmpty
                   ? EmptyState(
                       icon: Icons.search_off_rounded,
-                      title: 'مفيش نتايج قريبة منك',
-                      subtitle: 'جرّب تدوّر باسم تاني أو توسّع النطاق.',
+                      title: 'مفيش نتايج قريبة منك.',
+                      subtitle: 'جرّب تدوّر باسم تاني، أو وسّع البحث على القرى اللي حواليك.',
                       actionLabel: 'جرّب تاني',
                       onAction: _load,
                     )

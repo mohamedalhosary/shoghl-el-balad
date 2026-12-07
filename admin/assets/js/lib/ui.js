@@ -163,8 +163,8 @@ export function errorState(err, retry) {
   const isAuth = err?.status === 401 || err?.code === "42501" || /permission denied/i.test(err?.message || "");
   return h("div", { class: "empty" },
     h("div", { class: "empty__icon", html: icon("alert", 24) }),
-    h("h4", {}, isAuth ? "مش مسموح لك تشوف البيانات دي" : "حصلت مشكلة في تحميل البيانات"),
-    h("p", { class: "small" }, err?.message || "خطأ غير معروف"),
+    h("h4", {}, isAuth ? "مش مسموح لك تشوف البيانات دي." : "البيانات ماجتش."),
+    h("p", { class: "small" }, err?.message || "مش عارفين إيه اللي حصل. جرّب تاني."),
     isAuth ? h("p", { class: "small muted" }, "الحساب ده مش عليه دور إدارة، أو صلاحياته مش كافية.") : null,
     retry ? h("button", { class: "btn btn--ghost", style: { marginTop: "12px" }, onclick: retry }, "جرّب تاني") : null
   );

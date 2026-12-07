@@ -147,7 +147,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
           children: [
             TextField(
               decoration: const InputDecoration(
-                hintText: 'دوّر على قسم أو خدمة',
+                hintText: 'اكتب اسم القسم أو الخدمة',
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (v) => setState(() => _q = v.trim()),
@@ -168,7 +168,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
             else if (items.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(30),
-                child: Center(child: Text('مفيش قسم بالاسم ده', style: TextStyle(color: AppColors.gray))),
+                child: Center(child: Text('مفيش قسم بالاسم ده. جرّب تكتب اسم تاني.', style: TextStyle(color: AppColors.gray))),
               )
             else
               GridView.builder(
@@ -208,7 +208,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                                 decoration: BoxDecoration(
                                     color: AppColors.orange.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(10)),
-                                child: const Text('مفيش مزوّد',
+                                child: const Text('مفيش مزوّد دلوقتي',
                                     style: TextStyle(fontSize: 9, color: AppColors.orange)),
                               ),
                           ]),
@@ -220,7 +220,7 @@ class _AllServicesScreenState extends State<AllServicesScreen> {
                           const SizedBox(height: 4),
                           Text(
                               ((c['services_count'] as num?)?.toInt() ?? 0) == 0
-                                  ? 'لسه بنجهّز الخدمات هنا'
+                                  ? 'لسه بنجهّز الخدمات هنا.'
                                   : avail > 0
                                       ? '$avail خدمة متاحة من ${c['services_count'] ?? 0}'
                                       : '${c['services_count'] ?? 0} خدمة — تقدر تطلبها',
@@ -365,11 +365,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   child: Column(children: [
                     const Icon(Icons.construction_outlined, size: 34, color: AppColors.orange),
                     const SizedBox(height: 10),
-                    const Text('لسه بنجهّز الخدمات هنا',
+                    const Text('لسه بنجهّز الخدمات هنا.',
                         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                     const SizedBox(height: 6),
                     Text(
-                      'القسم ده مفتوح في التطبيق بس الخدمات جواه لسه بتتضاف. لو محتاج شغلانة معينة فيه، كلّم الدعم وهنوصلها بأسرع وقت.',
+                      'القسم ده مفتوح، بس الخدمات جواه لسه بتتضاف. محتاج شغلانة معينة فيه؟ كلّم الدعم ونوصلها بأسرع وقت.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.gray, fontSize: 12, height: 1.6),
                     ),
@@ -510,10 +510,10 @@ class _ServiceScreenState extends State<ServiceScreen> {
               const SizedBox(height: 8),
               Text(
                 state == ServiceState.soon
-                    ? 'مفيش مزوّد مسجل للخدمة دي في منطقتك دلوقتي. سجّل طلبك عادي وهيفضل مفتوح لحد ما مزوّد يستلمه، أو سجّل تنبيه وهنبلغك أول ما يتوفر.'
+                    ? 'مفيش صنايعي مسجّل للخدمة دي في منطقتك. ابعت طلبك وهيفضل مفتوح لحد ما حد يستلمه، أو سجّل تنبيه ونبلّغك أول ما يتوفر.'
                     : hasProviders
                         ? 'مزوّدين معتمدين بيقدّموا الخدمة دي. ابعت طلبك وحدد التفاصيل والميعاد، وهتستقبل عروض أسعار تقارنها.'
-                        : 'لسه مفيش مزوّد مسجل للخدمة دي في منطقتك. سجّل تنبيه وهنبلغك أول ما يتوفر.',
+                        : 'لسه مفيش صنايعي مسجّل للخدمة دي في منطقتك. سجّل تنبيه ونبلّغك أول ما يتوفر.',
                 style: const TextStyle(color: AppColors.gray, height: 1.8, fontSize: 12),
               ),
             ]),

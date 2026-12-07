@@ -83,7 +83,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             SizedBox(height: 60),
                             Icon(Icons.notifications_none, size: 44, color: AppColors.gray),
                             SizedBox(height: 12),
-                            Text('مفيش إشعارات لسه. أول ما يحصل جديد على طلباتك هتلاقيه هنا.',
+                            Text('لسه مفيش إشعارات. أول ما يوصل عرض على طلبك، أو رسالة، أو تحديث، هتلاقيه هنا.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppColors.gray, height: 1.7)),
                           ],

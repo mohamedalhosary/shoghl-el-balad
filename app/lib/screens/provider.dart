@@ -205,7 +205,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
           ]),
           const SizedBox(height: 8),
           if (open.isEmpty)
-            const Text('مفيش طلبات جديدة دلوقتي', style: TextStyle(color: AppColors.gray, fontSize: 13))
+            const Text('مفيش طلبات جديدة', style: TextStyle(color: AppColors.gray, fontSize: 13))
           else
             ...open.take(3).map(_orderCard),
         ],
@@ -282,8 +282,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
     if (open.isEmpty) {
       return EmptyState(
         icon: Icons.inbox_outlined,
-        title: 'مفيش طلبات جديدة دلوقتي',
-        subtitle: 'أول ما حد يطلب خدمة في نطاقك هتلاقي الطلب هنا وتبعتله سعرك.',
+        title: 'مفيش طلبات جديدة',
+        subtitle: 'لسه محدش طلب منك. أول ما يوصل طلب في منطقتك هيظهر هنا، وتقدر تبعت سعرك على طول.',
         actionLabel: 'حدّث',
         onAction: _load,
       );
@@ -460,7 +460,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
           const Text('العمولات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
           if (_commissions.isEmpty)
-            const Text('مفيش عمولات مسجلة لسه', style: TextStyle(color: AppColors.gray, fontSize: 13))
+            const Text('لسه مفيش عمولات مسجلة.', style: TextStyle(color: AppColors.gray, fontSize: 13))
           else
             ..._commissions.map((c) => InkWell(
                   onTap: () => _commissionSheet(c),
@@ -487,7 +487,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
           const Text('التسويات', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
           if (_payouts.isEmpty)
-            const Text('مفيش تسويات لسه', style: TextStyle(color: AppColors.gray, fontSize: 13))
+            const Text('لسه مفيش تسويات.', style: TextStyle(color: AppColors.gray, fontSize: 13))
           else
             ..._payouts.map((p) => Container(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -521,7 +521,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
               decoration: BoxDecoration(
                   color: const Color(0xFFFFF3E0), borderRadius: BorderRadius.circular(14)),
               child: const Text(
-                  'ملفك اتسجل وباقي موافقة الإدارة. أول ما يتوافق عليه هيظهر للناس في البحث وتقدر تستقبل طلبات.',
+                  'ملفك وصل، وباقي موافقة الإدارة. أول ما يتوافق عليه، هيظهر للناس في البحث وتقدر تستقبل طلبات.',
                   style: TextStyle(fontSize: 13, height: 1.7)),
             ),
           _availabilityCard(),
@@ -533,7 +533,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
               const Text('أوقات العمل', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (_hours.isEmpty)
-                const Text('مفيش أوقات مسجلة — اضغط حفظ بعد ما تحدد.', style: TextStyle(color: AppColors.gray, fontSize: 12))
+                const Text('مفيش أوقات مسجلة. حدد أوقاتك واضغط حفظ.', style: TextStyle(color: AppColors.gray, fontSize: 12))
               else
                 ..._hours.map(_hourRow),
               const SizedBox(height: 10),
@@ -554,13 +554,13 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
                 TextButton.icon(
                   onPressed: _addPortfolio,
                   icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                  label: const Text('أضف صورة'),
+                  label: const Text('ضيف صورة'),
                 ),
               ]),
               if (_portfolio.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('لسه مفيش صور — ضيف صور لشغلك القديم عشان العملاء يثقوا فيك.',
+                  child: Text('لسه مفيش صور. ضيف صور لشغلك القديم، عشان العميل يشوف بعينه قبل ما يطلب.',
                       style: TextStyle(color: AppColors.gray, fontSize: 12)),
                 )
               else
@@ -598,15 +598,15 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('نطاق العمل', style: TextStyle(fontWeight: FontWeight.w800)),
+              const Text('مناطق العمل', style: TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text(_headline.isEmpty ? 'محددش وصف مهني' : _headline,
+              Text(_headline.isEmpty ? 'مفيش وصف مهني' : _headline,
                   style: const TextStyle(color: AppColors.gray, fontSize: 13)),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => ProviderRegisterScreen(onDone: _load, edit: true))),
-                child: const Text('تعديل بياناتي ونطاقي'),
+                child: const Text('تعديل بياناتي ومناطقي'),
               ),
             ]),
           ),
@@ -828,7 +828,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('سحب العرض'),
-        content: const Text('لو سحبت عرضك مش هتقدر ترجّعه، والعميل مش هيشوفه تاني. تحب تكمل؟',
+        content: const Text('تسحب عرضك؟ العرض هيختفي من عند العميل، ومش هتقدر ترجّعه. لو السعر مش مناسب، عدّله بدل ما تسحبه.',
             style: TextStyle(height: 1.7)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
@@ -867,7 +867,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                       labelText: 'المبلغ اللي حصّلته فعلًا (ج)',
-                      helperText: 'العمولة ١٠٪ من السعر المتفق عليه — والمبلغ ده بنسجّله للمراجعة')),
+                      helperText: 'العمولة ١٠٪ من السعر المتفق عليه، والمبلغ ده بنسجّله للمراجعة.')),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: method,
@@ -1221,7 +1221,7 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
           const Text('القرى اللي بتشتغل فيها', style: TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           if (villages.isEmpty)
-            const Text('مفيش قرى متاحة', style: TextStyle(color: AppColors.gray, fontSize: 12))
+            const Text('مفيش قرى متاحة دلوقتي.', style: TextStyle(color: AppColors.gray, fontSize: 12))
           else
             Wrap(spacing: 8, runSpacing: 8, children: villages.take(40).map((v) {
               final id = v['id'] as String;
@@ -1250,7 +1250,7 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
 
   Future<void> _submit() async {
     if (widget.edit && !_loadedExisting) {
-      setState(() => _error = 'مش قادرين نحمّل بيانات ملفك الحالية، فالتعديل مقفول لحد ما التحميل ينجح.');
+      setState(() => _error = 'مش قادرين نحمّل بيانات ملفك، فالتعديل مقفول لحد ما التحميل ينجح. جرّب تحديث الصفحة.');
       return;
     }
     if (_categoryId == null || _headline.text.trim().isEmpty) {
@@ -1270,7 +1270,7 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تم التسجيل. ملفك مستني موافقة الإدارة قبل ما يظهر للناس.')));
+          content: Text('اتسجلت. ملفك مستني موافقة الإدارة قبل ما يظهر للناس.')));
       widget.onDone();
       Navigator.of(context).pop();
     } catch (e) {

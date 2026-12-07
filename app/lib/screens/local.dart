@@ -92,7 +92,7 @@ class _LocalFeedScreenState extends State<LocalFeedScreen> {
                     : _items.isEmpty
                         ? EmptyState(
                             icon: Icons.campaign_outlined,
-                            title: 'لسه مفيش حاجة في القسم ده',
+                            title: 'لسه مفيش حاجة هنا',
                             subtitle: 'أول ما ينزل خبر أو فرصة شغل في قريتك هتلاقيها هنا.',
                             actionLabel: 'حدّث',
                             onAction: _load,

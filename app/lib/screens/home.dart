@@ -162,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('محتاج إيه النهارده؟',
+                  const Text('محتاج مين النهارده؟',
                       style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 12),
                   Row(
@@ -174,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             controller: _search,
                             textInputAction: TextInputAction.search,
                             decoration: const InputDecoration(
-                              hintText: 'دوّر على صنايعي أو خدمة',
+                              hintText: 'اكتب اسم الصنايعي أو الخدمة',
                               prefixIcon: Icon(Icons.search),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -273,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             const SizedBox(height: 18),
-            const Text('الأعلى تقييماً في فاقوس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const Text('الأعلى تقييماً في منطقتك', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             ..._top.take(4).map((p) => _providerCard(context, p)),
             const SizedBox(height: 10),
