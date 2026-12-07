@@ -119,6 +119,10 @@ abstract class Api {
   Future<List<Map<String, dynamic>>> searchProviders({String? categorySlug, String? q, String? serviceId});
   Future<Map<String, dynamic>> providerDetail(String providerId);
 
+  /// الملف المهني للمزوّد نفسه — نفس رد svc_provider_detail من غير توحيد،
+  /// عشان فورم التعديل يشوف category_id/village_ids/villages زي ما الباك اند بيبعتها.
+  Future<Map<String, dynamic>> providerSelfDetail();
+
   Future<Map<String, dynamic>> createOrder({
     required String serviceId,
     required String description,
@@ -400,6 +404,14 @@ class MockApi implements Api {
     list.sort((a, b) => (b['rating'] as num).compareTo(a['rating'] as num));
     return list;
   }
+
+  @override
+  Future<Map<String, dynamic>> providerSelfDetail() async => <String, dynamic>{
+        'provider': <String, dynamic>{},
+        'services': const <dynamic>[],
+        'village_ids': const <dynamic>[],
+        'villages': const <dynamic>[],
+      };
 
   @override
   Future<Map<String, dynamic>> providerDetail(String providerId) async {
@@ -1178,6 +1190,15 @@ class SupabaseApi implements Api {
     out['portfolio'] = raw['portfolio'] ?? const [];
     out['offers'] = raw['offers'] ?? const [];
     return out;
+  }
+
+  @override
+  Future<Map<String, dynamic>> providerSelfDetail() async {
+    final pid = await myProviderId();
+    if (pid == null || pid.isEmpty) {
+      throw Exception('مفيش ملف مزوّد مربوط بالحساب ده');
+    }
+    return _json(await _c.rpc('svc_provider_detail', params: {'p_provider': pid}));
   }
 
   @override

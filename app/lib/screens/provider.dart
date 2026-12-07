@@ -1042,6 +1042,9 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
   // في وضع التعديل: ممنوع أي حفظ قبل ما نحمّل بيانات الملف الحالية،
   // وإلا الحفظ بيمسح القسم والخبرة والخدمات اللي محفوظة.
   bool _loadedExisting = false;
+  /// قرى الملف الحالي (id → اسم) — بتتحط فوق قائمة القرى عشان تبان مختارة
+  /// حتى لو مش من أول ٤٠ قرية في القايمة.
+  final Map<String, String> _extraVillages = {};
 
   @override
   void initState() {
@@ -1053,6 +1056,9 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
     try {
       final cats = await api.catalogFull();
       final places = await api.places();
+      // في وضع التعديل بنحمّل الملف الحالي الأول — قبل أي حفظ.
+      Map<String, dynamic>? mine;
+      if (widget.edit) mine = await api.providerSelfDetail();
       if (!mounted) return;
       setState(() {
         _cats = cats.where((c) => (c['status'] ?? 'active') == 'active').toList();
@@ -1062,12 +1068,53 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
         _categoryId ??= withServices.isNotEmpty
             ? withServices.first['id'] as String?
             : (_cats.isNotEmpty ? _cats.first['id'] as String? : null);
+        if (mine != null) _applyExisting(mine);
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() { _error = friendlyError(e); _loading = false; });
     }
+  }
+
+  static String _numText(dynamic v) {
+    if (v == null) return '';
+    if (v is num) return v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+    return '$v';
+  }
+
+  /// تعبئة الفورم من svc_provider_detail (نفس رد الباك اند من غير توحيد).
+  /// _loadedExisting بيبقى true بس لو ده عدّى، والحفظ مقفول طول ما هو false.
+  void _applyExisting(Map<String, dynamic> raw) {
+    final p = (raw['provider'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
+    final cid = p['category_id'];
+    if (cid is String && cid.isNotEmpty) _categoryId = cid;
+    final h = p['headline'];
+    if (h is String && h.isNotEmpty) _headline.text = h;
+    final b = p['bio'];
+    if (b is String && b.isNotEmpty) _bio.text = b;
+    final y = _numText(p['years_experience']);
+    if (y.isNotEmpty) _years.text = y;
+    final f = _numText(p['travel_fee']);
+    if (f.isNotEmpty) _fee.text = f;
+    _services
+      ..clear()
+      ..addAll(((raw['services'] as List?) ?? const [])
+          .map((e) => '${(e as Map)['id']}')
+          .where((e) => e.isNotEmpty && e != 'null'));
+    _villages
+      ..clear()
+      ..addAll(((raw['village_ids'] as List?) ?? const [])
+          .map((e) => '$e')
+          .where((e) => e.isNotEmpty && e != 'null'));
+    for (final v in ((raw['villages'] as List?) ?? const [])) {
+      final m = (v as Map).cast<String, dynamic>();
+      final id = '${m['id']}';
+      if (id.isEmpty || id == 'null') continue;
+      final nm = '${m['name_ar'] ?? m['name'] ?? ''}';
+      _extraVillages[id] = nm.isEmpty ? id : nm;
+    }
+    _loadedExisting = true;
   }
 
   @override
@@ -1082,6 +1129,13 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
           final m = (v as Map).cast<String, dynamic>();
           if (m['id'] != null) villages.add(m);
         }
+      }
+    }
+
+    // قرى الملف الحالي بتتحط الأول — عشان تبان مختارة حتى لو بعيدة عن أول ٤٠.
+    for (final e in _extraVillages.entries) {
+      if (!villages.any((v) => '${v['id']}' == e.key)) {
+        villages.insert(0, <String, dynamic>{'id': e.key, 'name_ar': e.value});
       }
     }
 
