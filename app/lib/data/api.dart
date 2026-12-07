@@ -376,8 +376,8 @@ class MockApi implements Api {
     final receipt = {
       'receipt_no': 'R261206-${_receiptSeq.toString().padLeft(4, '0')}',
       'amount': amount,
-      'commission_rate': 0.07,
-      'commission': (amount * 0.07).toStringAsFixed(2),
+      'commission_rate': 0.10,
+      'commission': (amount * 0.10).toStringAsFixed(2),
       'issued_at': DateTime.now().toIso8601String(),
       'order_code': o['code'],
       'provider': 'أبو إسلام',
@@ -443,9 +443,9 @@ class MockApi implements Api {
 
   @override
   Future<List<Map<String, dynamic>>> providerEarnings() async => [
-        {'receipt_no': 'R261206-0001', 'amount': 180, 'commission_rate': 0.07, 'commission_amount': 12.60,
+        {'receipt_no': 'R261206-0001', 'amount': 180, 'commission_rate': 0.10, 'commission_amount': 18.00,
          'net': 167.40, 'issued_at': DateTime.now().toIso8601String()},
-        {'receipt_no': 'R261205-0007', 'amount': 250, 'commission_rate': 0.07, 'commission_amount': 17.50,
+        {'receipt_no': 'R261205-0007', 'amount': 250, 'commission_rate': 0.10, 'commission_amount': 25.00,
          'net': 232.50, 'issued_at': DateTime.now().toIso8601String()},
       ];
 
@@ -478,7 +478,7 @@ class MockApi implements Api {
 
   @override
   Future<Map<String, dynamic>> adminSettings() async => {
-        'commission_rate': 0.07,
+        'commission_rate': 0.10,
         'commission_rate_after': 0.10,
         'min_order_amount': 150,
         'hide_test_data': false,

@@ -388,7 +388,7 @@ create table if not exists public.svc_settings (
   max_counters            int not null default 2,
   auto_review_hours       int not null default 24,
   min_order_amount        numeric not null default 150,
-  commission_rate         numeric not null default 0.07,
+  commission_rate         numeric not null default 0.10,
   commission_rate_after   numeric not null default 0.10,
   commission_promo_until  timestamptz not null default (now() + interval '3 months'),
   hide_test_data          boolean not null default false,

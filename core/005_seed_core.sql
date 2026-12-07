@@ -6,7 +6,7 @@ set client_min_messages = warning;
 
 -- ---------- الإعدادات ----------
 update public.svc_settings set support_phone = coalesce(support_phone, '01212556642'),
-  min_order_amount = 150, commission_rate = 0.07, commission_rate_after = 0.10,
+  min_order_amount = 150, commission_rate = 0.10, commission_rate_after = 0.10,
   commission_promo_until = coalesce(commission_promo_until, now() + interval '3 months')
 where id = 1;
 

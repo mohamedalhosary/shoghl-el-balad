@@ -430,8 +430,8 @@ end $$;
 -- ---------- الإيصالات والعمولة ----------
 create or replace function public.svc_commission_rate()
 returns numeric language sql stable security definer set search_path = public, pg_temp as $$
-  select case when now() < s.commission_promo_until then s.commission_rate else s.commission_rate_after end
-  from public.svc_settings s where s.id = 1;
+  -- العمولة ١٠٪ على السعر المتفق عليه بلا سقف، من أول يوم (مفيش فترة ٧٪ ومفيش حد أقصى)
+  select s.commission_rate from public.svc_settings s where s.id = 1;
 $$;
 
 create or replace function public.svc_receipt_no()

@@ -249,7 +249,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> with SingleTick
               if (finalPrice != null) ...[
                 Text('القيمة: $finalPrice ج',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                Text('عمولة التطبيق: ${((finalPrice as num) * 0.07).round()} ج (٧٪) — الباقي ليك',
+                Text('عمولة التطبيق: ${((finalPrice as num) * 0.10).round()} ج (١٠٪) — الباقي ليك',
                     style: const TextStyle(color: AppColors.gray, fontSize: 11)),
               ],
               const SizedBox(height: 10),

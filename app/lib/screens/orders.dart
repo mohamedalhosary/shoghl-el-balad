@@ -583,7 +583,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   _agreementRow('المزوّد', '${_order['provider_name'] ?? _acceptedProvider ?? '—'}'),
                   _agreementRow('الخدمة', '${_order['service'] ?? ''}'),
                   _agreementRow('السعر المتفق عليه', '${_order['agreed_price'] ?? _order['agreed'] ?? '—'} ج'),
-                  _agreementRow('العمولة', '${((_order['agreed_price'] ?? _order['agreed'] ?? 0) as num) * 0.07 ~/ 1} ج (٧٪ من قيمة الشغلانة)'),
+                  _agreementRow('العمولة', '${((_order['agreed_price'] ?? _order['agreed'] ?? 0) as num) * 0.10 ~/ 1} ج (١٠٪ من قيمة الشغلانة، بلا سقف)'),
                   _agreementRow('الدفع', 'مباشر للمزوّد — التطبيق بيوثّق بس'),
                   if (_order['scheduled_at'] != null) _agreementRow('الميعاد', _fmtDate(_order['scheduled_at'])),
                   const SizedBox(height: 8),
