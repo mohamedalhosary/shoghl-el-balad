@@ -54,52 +54,30 @@ async function bootSession() {
   const s = session.load();
   if (!s?.access_token) return false;
 
-  // نتأكد إن الجلسة لسه شغالة، ونجيب دور المدير
+  // نتأكد إن الجلسة لسه شغالة، ونجيب دور المدير من السيرفر
+  // fail closed: أي فشل (شبكة أو غيره) = اللوحة ما تفتحش
   try {
     const me = await loadMe();
+    if (me?.isAdmin !== true) {
+      session.clear();
+      state.admin = null;
+      return false;
+    }
     state.admin = me;
     setMe(me);
     return true;
   } catch (e) {
-    if (e.status === 401) { session.clear(); return false; }
-    // خطأ شبكة: نكمل بالجلسة المحفوظة ونعرض بيانات المستخدم من التوكن
-    state.admin = meFromToken(s);
-    setMe(state.admin);
-    return !!state.admin;
+    session.clear();
+    state.admin = null;
+    return false;
   }
 }
 
-function meFromToken(s) {
-  const u = s?.user;
-  if (!u) return null;
-  const meta = u.user_metadata || {};
-  return {
-    id: u.id,
-    name: meta.full_name || meta.name || u.email?.split("@")[0] || "مدير",
-    email: u.email || "",
-    role: meta.role || "admin",
-  };
-}
-
 async function loadMe() {
-  // دالة الإدارة إن وُجدت
-  try {
-    const me = await rpc(RPCS.me, {});
-    if (me) return normalizeMe(me);
-  } catch { /* نكمل بالبديل */ }
-
-  // البديل: جدول الملفات الشخصية
-  try {
-    const uid = session.data?.user?.id;
-    if (uid) {
-      const { rows } = await select("svc_profiles", { columns: "*", filters: { user_id: `eq.${uid}` }, limit: 1 });
-      if (rows[0]) return normalizeMe(rows[0]);
-    }
-  } catch { /* تجاهل */ }
-
-  const s = session.data;
-  if (!s?.user) throw new Error("no session");
-  return meFromToken(s);
+  // الدور من السيرفر بس. مفيش أي بناء دور من التوكن.
+  const me = await rpc(RPCS.me, {});
+  if (!me) throw new Error("no me");
+  return normalizeMe(me);
 }
 
 function normalizeMe(x) {
@@ -242,7 +220,7 @@ function bindGlobal() {
     try {
       await signIn(email, password);
       state.admin = await loadMe();
-      if (state.admin?.isAdmin === false) {
+      if (state.admin?.isAdmin !== true) {
         await signOut();
         state.admin = null;
         errBox.textContent = "الحساب ده مش عليه صلاحية إدارة. كلّم مدير النظام.";
