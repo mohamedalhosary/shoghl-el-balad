@@ -187,7 +187,7 @@ export default {
           class: "btn btn--primary",
           onclick: async () => {
             try {
-              if (!code.value.trim()) { toast("الكود مطلوب", "error"); return; }
+              if (!code.value.trim()) { toast("اكتب كود القالب.", "error"); return; }
               await rpc(RPCS.templateSave, {
                 p: {
                   code: code.value.trim(),
@@ -198,7 +198,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل قالب إشعار من لوحة الإدارة",
               });
-              toast("تم حفظ القالب", "ok"); m.close(); renderTab();
+              toast("القالب اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -245,7 +245,7 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (!slug.value.trim() || !title.value.trim()) { toast("الرابط والعنوان مطلوبين", "error"); return; }
+            if (!slug.value.trim() || !title.value.trim()) { toast("اكتب الرابط والعنوان.", "error"); return; }
             try {
               await rpc(RPCS.cmsPageSave, {
                 p: {
@@ -259,7 +259,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل صفحة محتوى من لوحة الإدارة",
               });
-              toast("اتحفظ", "ok"); m.close(); renderTab();
+              toast("الصفحة اتحفظت", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -309,7 +309,7 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (!title.value.trim()) { toast("العنوان مطلوب", "error"); return; }
+            if (!title.value.trim()) { toast("اكتب عنوان البانر.", "error"); return; }
             try {
               await rpc(RPCS.bannerSave, {
                 p: {
@@ -323,7 +323,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل بانر من لوحة الإدارة",
               });
-              toast("اتحفظ", "ok"); m.close(); renderTab();
+              toast("البانر اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -368,7 +368,7 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (!question.value.trim() || !answer.value.trim()) { toast("السؤال والجواب مطلوبين", "error"); return; }
+            if (!question.value.trim() || !answer.value.trim()) { toast("اكتب السؤال والجواب.", "error"); return; }
             try {
               await rpc(RPCS.faqSave, {
                 p: {
@@ -381,7 +381,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل سؤال شائع من لوحة الإدارة",
               });
-              toast("اتحفظ", "ok"); m.close(); renderTab();
+              toast("السؤال اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -415,10 +415,10 @@ export default {
                   class: f.is_enabled ? "btn btn--ghost btn--sm" : "btn btn--primary btn--sm",
                   onclick: async () => {
                     const why = prompt("سبب تغيير السويتش (إلزامي):", "");
-                    if (!why || why.trim().length < 3) { toast("سبب التغيير مطلوب", "error"); return; }
+                    if (!why || why.trim().length < 3) { toast("اكتب سبب التغيير.", "error"); return; }
                     try {
                       await rpc(RPCS.featureFlagSet, { p_key: f.key, p_enabled: !f.is_enabled, p_reason: why.trim() });
-                      toast("اتحدّث", "ok"); renderTab();
+                      toast("المفتاح اتحدّث", "ok"); renderTab();
                     } catch (e) { toast(e.message, "error", 7000); }
                   },
                 }, f.is_enabled ? "إيقاف" : "تشغيل")))))))

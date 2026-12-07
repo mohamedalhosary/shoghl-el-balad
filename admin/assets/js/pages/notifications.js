@@ -245,7 +245,7 @@ export default {
         syncPreview();
         await loadLog();
       } catch (e) {
-        toast(e?.message || "الإرسال مافشلش.", "error", 8000);
+        toast(e?.message || "الإرسال مافشل. جرّب تاني.", "error", 8000);
       } finally {
         sendBtn.disabled = !allowed;
         sendBtn.textContent = oldText;
@@ -284,7 +284,7 @@ export default {
         const failed = sorted.filter((x) => x.status === "failed" || x.status === "error").length;
         const devices = sorted.reduce((s, x) => s + (Number(x.devices) || 0), 0);
         logKpis.replaceChildren(
-          kpiCard({ label: "إجمالي الصفوف", value: num(sorted.length), icon: "megaphone", tone: "" }),
+          kpiCard({ label: "إجمالي الإشعارات", value: num(sorted.length), icon: "megaphone", tone: "" }),
           kpiCard({ label: "اتبعت", value: num(sent), icon: "check", tone: "green" }),
           kpiCard({ label: "فشل", value: num(failed), icon: "alert", tone: failed ? "red" : "" }),
           kpiCard({ label: "أجهزة مستهدفة", value: num(devices), icon: "users", tone: "" }),
@@ -320,7 +320,7 @@ export default {
 
     const logCard = sectionCard({
       title: "سجل الإرسال",
-      subtitle: "من svc_admin_push_list — بيرجّع صفوف الطابور (النوع والحالة والأجهزة). مفيش فيه مين بعت ولا الجمهور ولا عدد المستهدفين لسه.",
+      subtitle: "بيرجّع صفوف الطابور بالنوع والحالة وعدد الأجهزة. مفيش فيه مين بعت ولا الجمهور لسه.",
       actions: [refreshLogBtn],
       body: logBody,
     });
