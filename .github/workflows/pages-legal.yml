@@ -1,0 +1,42 @@
+name: Publish Legal Pages
+
+# الصفحات العامة (خصوصية/شروط/احتفاظ/أسئلة شائعة/حذف حساب) على GitHub Pages تحت /legal/
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages-legal.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inject public client config
+        env:
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          url = os.environ.get('SB_URL', '')
+          key = os.environ.get('SB_KEY', '')
+          if not url or not key:
+              raise SystemExit('SUPABASE_URL/SUPABASE_KEY repo variables are missing')
+          js = 'window.__SB = ' + json.dumps({'url': url, 'key': key}, ensure_ascii=False) + ';\n'
+          open('site/assets/config.js', 'w', encoding='utf-8').write(js)
+          print('config.js written:', len(js), 'bytes')
+          PY
+
+      - name: Publish to gh-pages /legal
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./site
+          destination_dir: legal
+          keep_files: true
