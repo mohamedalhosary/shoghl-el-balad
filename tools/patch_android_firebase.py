@@ -316,6 +316,41 @@ def install_splash() -> None:
     print("splash: navy launch theme + logo in place")
 
 
+
+def enable_desugaring() -> None:
+    """flutter_local_notifications 18 بيحتاج core library desugaring
+    (بيستخدم java.time على minSdk أقل من 26). من غيره البناء بيفشل بـ
+    "Dependency ':flutter_local_notifications' requires core library desugaring"."""
+    kts = ROOT / "android/app/build.gradle.kts"
+    if kts.exists():
+        s = kts.read_text(encoding="utf-8")
+        if "coreLibraryDesugaring" not in s:
+            s += (
+                "\nandroid {\n    compileOptions {\n"
+                "        isCoreLibraryDesugaringEnabled = true\n"
+                "        sourceCompatibility = JavaVersion.VERSION_11\n"
+                "        targetCompatibility = JavaVersion.VERSION_11\n"
+                "    }\n}\n"
+                '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+            )
+            kts.write_text(s, encoding="utf-8")
+        print("desugaring: enabled (kts)")
+        return
+    gr = ROOT / "android/app/build.gradle"
+    s = gr.read_text(encoding="utf-8")
+    if "coreLibraryDesugaring" not in s:
+        s += (
+            "\nandroid {\n    compileOptions {\n"
+            "        coreLibraryDesugaringEnabled true\n"
+            "        sourceCompatibility JavaVersion.VERSION_11\n"
+            "        targetCompatibility JavaVersion.VERSION_11\n"
+            "    }\n}\n"
+            "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+        )
+        gr.write_text(s, encoding="utf-8")
+    print("desugaring: enabled (groovy)")
+
+
 def main() -> None:
     cfg = ROOT / "android/app/google-services.json"
     if not cfg.exists():
@@ -325,6 +360,7 @@ def main() -> None:
     patch_manifest()
     patch_signing()
     enable_r8()
+    enable_desugaring()
     write_proguard_rules()
     install_icon()
     install_splash()
