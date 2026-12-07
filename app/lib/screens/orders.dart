@@ -219,7 +219,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       );
     } catch (e) {
       final msg = friendlyError(e);
-      setState(() { _error = msg; _info = isBusinessMessage(msg); });
+      setState(() { _error = msg; _info = isBusinessError(e); });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }

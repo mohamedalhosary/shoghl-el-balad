@@ -60,16 +60,18 @@ String friendlyError(Object e) {
     final msg = m.group(1)!.trim();
     if (msg.isNotEmpty && !msg.startsWith('Could not find')) return msg;
   }
-  return s.replaceFirst('ApiException: ', '').replaceFirst('Exception: ', '');
+  // سقوط آمن: رسالة عربية واحدة معروفة + طريق للتواصل — مش نص الاستثناء الخام
+  return 'حصلت مشكلة مؤقتة. جرّب تاني، ولو فضلت كلّم الدعم من «حسابي ← الدعم».';
 }
 
-/// رسائل قواعد العمل اللي بتتقال كنص عادي مش كخطأ تقني
-bool isBusinessMessage(String text) =>
-    text.contains('الحد اليومي') ||
-    text.contains('الحد الأدنى') ||
-    text.contains('أقل مبلغ') ||
-    text.contains('مش متاح') ||
-    text.contains('ممنوع');
+/// رسائل قواعد العمل اللي بتتقال كنص عادي مش كخطأ تقني.
+/// التصنيف بالكود اللي جاي من القاعدة (P0001 = raise exception من قواعد العمل)،
+/// مش بكلمات في النص — عشان تعديل أي صياغة مايقلبش تنبيه عادي لخطأ أحمر.
+bool isBusinessError(Object e) {
+  if (e is sb.PostgrestException) return e.code == 'P0001';
+  if (e is sb.FunctionException) return true;
+  return false;
+}
 
 /// نفس شكل دوال قاعدة البيانات — الشاشات بتكلم الواجهة دي بس
 abstract class Api {
