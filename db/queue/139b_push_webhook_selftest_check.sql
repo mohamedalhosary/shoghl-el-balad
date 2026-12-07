@@ -6,7 +6,7 @@ select '١) حالة الصف التجريبي' as بند, id, status, attempts,
  order by created_at desc
  limit 3;
 
-select '٢) رد الـwebhook' as بند, status_code, left(content, 300) as content, created_at
+select '٢) رد الـwebhook' as بند, status_code, left(content, 300) as content, created
   from net._http_response
  order by created_at desc
  limit 3;

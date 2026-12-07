@@ -15,7 +15,7 @@ select '١) الصف التجريبي' as بند,
  limit 1;
 
 select '٢) رد الـwebhook (net._http_response)' as بند,
-       status_code, left(content, 200) as content, created_at
+       status_code, left(content, 200) as content, created
   from net._http_response
  order by created_at desc
  limit 3;
