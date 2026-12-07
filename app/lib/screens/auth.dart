@@ -255,23 +255,35 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         const SizedBox(height: 12),
                         const _Label('كلمة المرور'),
-                        TextField(
-                          controller: _pass,
-                          obscureText: !_showPass,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) {
-                            if (!_busy) _submit();
-                          },
-                          decoration: _dec('••••••••', error: _passErr).copyWith(
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(() => _showPass = !_showPass),
-                              icon: Icon(
-                                  _showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                  size: 20,
-                                  color: AppColors.gray),
-                              tooltip: _showPass ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور',
+                        // على الويب شجرة الوصول كانت بتكشف قيمة الباسورد كنص
+                        // (`value="..."`). الحقل بيتشال من الشجرة فالقيمة مش بتتسرّب،
+                        // والـSemantics الخارجي بيدي للقارئ اسم الحقل وإنه مخفي.
+                        Semantics(
+                          label: 'كلمة المرور',
+                          textField: true,
+                          obscured: true,
+                          child: ExcludeSemantics(
+                            child: TextField(
+                              controller: _pass,
+                              obscureText: !_showPass,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) {
+                                if (!_busy) _submit();
+                              },
+                              decoration: _dec('••••••••', error: _passErr).copyWith(
+                                suffixIcon: IconButton(
+                                  onPressed: () => setState(() => _showPass = !_showPass),
+                                  icon: Icon(
+                                      _showPass
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      size: 20,
+                                      color: AppColors.gray),
+                                  tooltip: _showPass ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور',
+                                ),
+                              ),
                             ),
                           ),
                         ),
