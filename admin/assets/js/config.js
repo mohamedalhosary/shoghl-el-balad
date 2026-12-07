@@ -151,6 +151,11 @@ export const RPCS = {
 
   // مجتمع ومراجعة
   localPosts: "svc_admin_local_posts",
+  // V2: community.js بينادي RPCS.localPostsV2 / localPostSaveV2 / purgeTestContent —
+  // كانوا متحطين في TABLES بس، فكانوا undefined والنداء بيرجع على v1 أو يفشل.
+  localPostsV2: "svc_admin_local_posts_v2",
+  localPostSaveV2: "svc_admin_local_post_save_v2",
+  purgeTestContent: "svc_admin_purge_test_content",
   localPostSave: "svc_admin_local_post_save",
   localPostStatus: "svc_admin_local_post_set_status",
   jobListings: "svc_admin_job_listings",

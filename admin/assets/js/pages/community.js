@@ -74,7 +74,7 @@ export default {
     const box = h("div");
 
     async function loadPosts() {
-      const res = await rpcAny([RPCS.localPostsV2, RPCS.localPosts], { p_status: "all", p_limit: 200 });
+      const res = await rpcAny([RPCS.localPostsV2, RPCS.localPosts], { p_status: "all", p_limit: 200, p_offset: 0 });
       if (!res.ok) throw res.error || new Error("تعذّر تحميل المنشورات");
       return asArray(res.data, ["posts"]);
     }
@@ -257,7 +257,7 @@ export default {
             if (word.value.trim() !== "مسح") return;
             go.disabled = true;
             try {
-              const res = await rpcAny([RPCS.purgeTestContent], { p_confirm: true });
+              const res = await rpcAny([RPCS.purgeTestContent], { p_confirm: true, p_dry_run: false });
               if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
               toast("اتمسح المحتوى التجريبي — افتكر تمسح ملفات التخزين من اللوحة", "ok", 9000);
               pm.close(); render();
