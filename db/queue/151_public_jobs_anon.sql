@@ -1,19 +1,26 @@
--- 151 — أعمدة svc_public_jobs + نداء anon حي (قراءة فقط)
-select 'column' as item, column_name as k, data_type as v
+-- 151 — أعمدة svc_public_jobs + قراءة anon حية على الـview وعلى الجدول (قراءة فقط)
+create temp table if not exists _j (item text, k text, v text) on commit drop;
+truncate _j;
+insert into _j select 'column', column_name, data_type
   from information_schema.columns where table_schema='public' and table_name='svc_public_jobs' order by ordinal_position;
-
 do $$
-declare n int; v_err text;
+declare n int;
 begin
   begin
     set local role anon;
     execute 'select count(*) from public.svc_public_jobs' into n;
     reset role;
-    raise notice 'anon_public_jobs=%', n;
+    insert into _j values ('anon_read','svc_public_jobs',n::text);
   exception when others then
-    reset role; raise notice 'anon_public_jobs=ERR %', sqlerrm;
+    reset role; insert into _j values ('anon_read','svc_public_jobs','ممنوع: '||sqlerrm);
+  end;
+  begin
+    set local role anon;
+    execute 'select count(*) from public.svc_job_listings' into n;
+    reset role;
+    insert into _j values ('anon_read','svc_job_listings',n::text);
+  exception when others then
+    reset role; insert into _j values ('anon_read','svc_job_listings','ممنوع: '||sqlerrm);
   end;
 end $$;
-
-select 'anon_read' as item, 'svc_public_jobs' as k,
-       coalesce((select count(*)::text from (select 1) x where false), '0') as v;
+select item, k, v from _j order by 1, 2;
