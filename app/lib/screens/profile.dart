@@ -26,11 +26,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic> _me = {};
   String _placeName = '';
   bool _loading = true;
+  final _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// ترجيع القايمة لأولها — الصفوف اللي فوق كانت بتفضل مقصوصة بعد التزحلق.
+  void _toTop() {
+    if (!_scroll.hasClients) return;
+    _scroll.animateTo(0,
+        duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
   }
 
   Future<void> _load() async {
@@ -198,7 +212,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _load();
   }
 
-  /// الإيميل اختياري: لو حطّه، يقدر يستخدم «نسيت كلمة السر» بالإيميل.
+  /// الإيميل اختياري: لو حطّه، يقدر يستخدم «نسيت كلمة المرور» بالإيميل.
   Future<void> _editEmail() async {
     final ctrl = TextEditingController(text: api.userEmail ?? '');
     final saved = await showDialog<bool>(
@@ -206,7 +220,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('الإيميل'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('اختياري. لو حطيته، تقدر ترجّع كلمة السر بنفسك من شاشة الدخول.',
+          const Text('اختياري. لو حطيته، تقدر ترجّع كلمة المرور بنفسك من شاشة الدخول.',
               style: TextStyle(fontSize: 12.5, height: 1.7)),
           const SizedBox(height: 10),
           TextField(
@@ -252,10 +266,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final name = (api.userName ?? _me['full_name'] ?? 'مستخدم').toString();
     final phone = (api.userPhone ?? _me['phone'] ?? '').toString();
     return Scaffold(
-      appBar: AppBar(title: const Text('حسابي')),
-      body: RefreshIndicator(
+      appBar: AppBar(
+        title: GestureDetector(
+          // دوسة على العنوان بترجّع القايمة لأولها — القايمة طويلة والصفوف اللي
+          // فوق بتتقص وهي متزحلقة.
+          onTap: _toTop,
+          behavior: HitTestBehavior.opaque,
+          child: const Text('حسابي'),
+        ),
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          controller: _scroll,
           // مساحة تحت عشان الزرار الدايري مايغطيش آخر صف
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
@@ -312,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
             _tile(Icons.alternate_email, 'الإيميل',
                 sub: (api.userEmail ?? '').isEmpty
-                    ? 'ضيف إيميل — بيه تقدر ترجّع كلمة السر لو نسيتها'
+                    ? 'ضيف إيميل — بيه تقدر ترجّع كلمة المرور لو نسيتها'
                     : api.userEmail!,
                 onTap: _editEmail),
             _tile(Icons.receipt_long, 'إيصالاتي', sub: 'كل الشغلانات اللي تمت', onTap: _receipts),
@@ -358,6 +382,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     : 'نسخة ${AppMode.version} — بدون سيرفر'),
                 textAlign: TextAlign.center, style: const TextStyle(color: AppColors.gray, fontSize: 11)),
           ],
+        ),
         ),
       ),
     );

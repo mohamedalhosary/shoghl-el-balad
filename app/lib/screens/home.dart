@@ -122,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('شغل البلد', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                      Text('خدمات فاقوس والقرى', style: TextStyle(color: AppColors.gray, fontSize: 12)),
+                      Text('خدمات منطقتك', style: TextStyle(color: AppColors.gray, fontSize: 12)),
                     ],
                   ),
                 ),

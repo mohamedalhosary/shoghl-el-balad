@@ -1,7 +1,7 @@
 name: shoghl_el_balad
 description: شغل البلد — خدمات فاقوس والقرى
 publish_to: 'none'
-version: 0.39.3+52
+version: 0.39.5+54
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
@@ -30,3 +30,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/
+    # خطوط عربية مضمّنة: من غيرها google_fonts بيحاول ينزّلها وقت التشغيل،
+    # وفشل التنزيل بيسيب النص بخط افتراضي أو بيرمي في الاختبارات.
+    - assets/fonts/

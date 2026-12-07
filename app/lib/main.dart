@@ -245,8 +245,8 @@ class _RootGateState extends State<RootGate> {
         final phone = (prof['phone'] ?? me['phone'] ?? '').toString().trim();
         _needPhone = phone.isEmpty;
         // العميل لازم يكون عنده مكان قبل أي طلب — المزوّد مش محتاج (مكانه في ملف المزوّد).
-        final village = (prof['village_id'] ?? '').toString().trim();
-        _needPlace = RoleState.role.value != RoleState.provider && village.isEmpty;
+        // المكان صح لو فيه مركز/مدينة أو قرية — «كل مركز الزقازيق» بيكتب area_id بس.
+        _needPlace = RoleState.role.value != RoleState.provider && placeScopeOf(prof) == null;
         if (!_needPhone) break;
         if (attempt < 2) await Future.delayed(const Duration(milliseconds: 700));
       } catch (_) {
@@ -257,7 +257,7 @@ class _RootGateState extends State<RootGate> {
         }
       }
     }
-    // الإدارة ممكن تكون عملت إعادة تعيين لكلمة السر — لازم المستخدم يغيّرها بنفسه
+    // الإدارة ممكن تكون عملت إعادة تعيين لكلمة المرور — لازم المستخدم يغيّرها بنفسه
     // قبل ما يشوف أي شاشة تانية.
     if (!_needPhone) {
       try {
@@ -331,8 +331,7 @@ class _RootGateState extends State<RootGate> {
             final me = await api.me();
             final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ??
                 const <String, dynamic>{};
-            final v = (prof['village_id'] ?? '').toString().trim();
-            if (mounted) setState(() => _needPlace = v.isEmpty);
+            if (mounted) setState(() => _needPlace = placeScopeOf(prof) == null);
           } catch (_) {}
         },
       );

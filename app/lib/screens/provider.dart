@@ -691,7 +691,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('رسوم الانتقال'),
-        content: TextField(controller: c, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'بالجنيه')),
+        content: TextField(controller: c, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'ج.م')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           FilledButton(onPressed: () => Navigator.pop(context, num.tryParse(c.text)), child: const Text('حفظ')),

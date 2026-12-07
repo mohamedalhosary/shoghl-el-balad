@@ -35,7 +35,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: SafeArea(
         child: Column(children: [
           Align(
-            alignment: AlignmentDirectional.centerEnd,
+            // في واجهة عربية (RTL) «centerEnd» بيقع على الشمال — زر التخطي لازم يمين.
+            alignment: AlignmentDirectional.centerStart,
             child: TextButton(onPressed: widget.onDone, child: const Text('تخطي')),
           ),
           Expanded(
@@ -245,9 +246,8 @@ class _HelpScreenState extends State<HelpScreen> {
     }
   }
 
-  String get _phone => (_settings['support_phone'] ?? '').toString().trim();
   String get _email => (_settings['contact_email'] ?? '').toString().trim();
-  String get _wa => (_settings['contact_whatsapp'] ?? '').toString().trim();
+  String get _address => (_settings['contact_address'] ?? '').toString().trim();
 
   Future<void> _open(String url) async {
     try {
@@ -266,7 +266,7 @@ class _HelpScreenState extends State<HelpScreen> {
     ('السعر النهائي اختلف عن المتفق؟', 'المزوّد بيسجّل المبلغ اللي حصّله فعلًا، وانت بتأكد أو بتعترض. لو اعترضت الشكوى بتروح للإدارة بالمبلغ المسجّل.'),
     ('العمولة بتتحسب إزاي؟', 'العمولة بتتحسب على المبلغ المحصّل المؤكد بس، مش على السعر المتفق لو أعلى.'),
     ('إزاي أبقى مزوّد خدمة؟', 'من «حسابي» اختار «أنا مزوّد خدمة»، كمّل بياناتك وخدماتك ومناطقك، وبعد المراجعة تقدر تستقبل طلبات.'),
-    ('نسيت كلمة السر؟', 'كلّمنا من وسائل التواصل اللي فوق، أو ابعت شكوى من حسابك، وهنساعدك ترجّع حسابك. بنتأكد من رقمك الأول قبل أي تغيير.'),
+    ('نسيت كلمة المرور؟', 'كلّمنا من وسائل التواصل اللي فوق، أو ابعت شكوى من حسابك، وهنساعدك ترجّع حسابك. بنتأكد من رقمك الأول قبل أي تغيير.'),
   ];
 
   @override
@@ -283,32 +283,28 @@ class _HelpScreenState extends State<HelpScreen> {
               const Text('محتاج مساعدة؟', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(
-                  _phone.isEmpty && _email.isEmpty
-                      ? 'ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، أو تواصل معنا من هنا وهنرد عليك في أقرب وقت.'
-                      : 'ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، أو كلّمنا على وسيلة التواصل اللي تحت.',
+                  _email.isEmpty && _address.isEmpty
+                      ? 'ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، وهنرد عليك في أقرب وقت.'
+                      : 'ابعت شكوى من الطلب نفسه لو المشكلة في شغلانة، أو كلّمنا من هنا.',
                   style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.7)),
-              if (_phone.isNotEmpty || _email.isNotEmpty) const SizedBox(height: 10),
-              if (_phone.isNotEmpty)
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  FilledButton.icon(
-                    onPressed: () => _open('tel:$_phone'),
-                    icon: const Icon(Icons.call, size: 16),
-                    label: const Text('اتصال'),
-                    style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.navy),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _open('https://wa.me/${_wa.isNotEmpty ? _wa : _phone}'),
-                    icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                    label: const Text('واتساب'),
-                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
-                  ),
-                ]),
-              if (_phone.isNotEmpty && _email.isNotEmpty) const SizedBox(height: 8),
+              if (_email.isNotEmpty || _address.isNotEmpty) const SizedBox(height: 10),
               if (_email.isNotEmpty)
-                TextButton.icon(
+                FilledButton.icon(
                   onPressed: () => _open('mailto:$_email'),
-                  icon: const Icon(Icons.mail_outline, size: 16, color: Colors.white),
-                  label: Text(_email, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  icon: const Icon(Icons.mail_outline, size: 16),
+                  label: const Text('راسلنا بالإيميل'),
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.navy),
+                ),
+              if (_email.isNotEmpty && _address.isNotEmpty) const SizedBox(height: 8),
+              if (_address.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => _open(
+                      'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(_address)}'),
+                  icon: const Icon(Icons.place_outlined, size: 16),
+                  label: Text(_address,
+                      style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
                 ),
               if (!_loaded)
                 const Padding(
