@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/api.dart';
 import '../role.dart';
 import '../theme.dart';
 
@@ -7,10 +8,29 @@ import '../theme.dart';
 /// الاختيار هنا بيحدد حاجتين بس: أنهي شروط تتعرض (عميل/مزوّد)، وأنهي شاشة
 /// تيجي بعدها (رئيسية العميل، أو نموذج تسجيل المزوّد). تثبيت الدور نفسه على
 /// السيرفر بيحصل في تسجيل المزوّد — الشاشة مش بتكتب دور.
-class RolePickScreen extends StatelessWidget {
+class RolePickScreen extends StatefulWidget {
   final ValueChanged<String> onPick;
 
   const RolePickScreen({super.key, required this.onPick});
+
+  @override
+  State<RolePickScreen> createState() => _RolePickScreenState();
+}
+
+class _RolePickScreenState extends State<RolePickScreen> {
+  /// اسم المنطقة المختارة — «فاقوس» كانت مكتوبة ثابتة والكارت كان بيقولها
+  /// حتى لو المستخدم اختار الزقازيق. لو مفيش اختيار بنستخدم نص عام.
+  String _place = '';
+
+  @override
+  void initState() {
+    super.initState();
+    placeLabelOf(api).then((v) {
+      if (mounted && v.isNotEmpty) setState(() => _place = v);
+    });
+  }
+
+  ValueChanged<String> get onPick => widget.onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +63,9 @@ class RolePickScreen extends StatelessWidget {
               role: RoleState.provider,
               icon: Icons.handyman_outlined,
               title: 'عايز شغل',
-              sub: 'قدّم خدماتك للناس في منطقتك، واستقبل طلبات من قريتك.',
+              sub: _place.isEmpty
+                  ? 'قدّم خدماتك للناس في منطقتك، واستقبل طلبات من قريتك.'
+                  : 'قدّم خدماتك للناس في $_place، واستقبل طلبات من قريتك.',
               points: const ['تسجّل ملفك المهني وخدماتك ومناطقك', 'تستقبل طلبات وتقدّم عروض أسعار'],
             ),
             const SizedBox(height: 18),

@@ -851,10 +851,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             const Text('العروض', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 8),
             if (_quotes.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: Text('لسه مفيش عروض — المزوّد بيرد في مدة أقصاها 15 دقيقة',
-                    style: TextStyle(color: AppColors.gray, fontSize: 12)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                    // طلب ملغي أو عليه شكوى مش «مستني عروض» — الرسالة لازم تطابق الحالة.
+                    (_order['status'] == 'cancelled')
+                        ? 'الطلب ملغي — مفيش عروض جديدة هتيجي.'
+                        : (_order['status'] == 'disputed')
+                            ? 'الطلب عليه شكوى — الإدارة بتراجعه.'
+                            : 'لسه مفيش عروض — المزوّد بيرد في مدة أقصاها ١٥ دقيقة',
+                    style: const TextStyle(color: AppColors.gray, fontSize: 12)),
               ),
             ..._quotes.map((q) => Container(
                   margin: const EdgeInsets.only(bottom: 8),
