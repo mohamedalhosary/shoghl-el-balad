@@ -17,5 +17,5 @@ select '١) الصف التجريبي' as بند,
 select '٢) رد الـwebhook (net._http_response)' as بند,
        status_code, left(content, 200) as content, created
   from net._http_response
- order by created_at desc
+ order by created desc
  limit 3;

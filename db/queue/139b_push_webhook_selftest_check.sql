@@ -8,7 +8,7 @@ select '١) حالة الصف التجريبي' as بند, id, status, attempts,
 
 select '٢) رد الـwebhook' as بند, status_code, left(content, 300) as content, created
   from net._http_response
- order by created_at desc
+ order by created desc
  limit 3;
 
 delete from public.svc_push_outbox where is_test;
