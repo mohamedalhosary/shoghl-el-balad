@@ -4,6 +4,7 @@ import '../ui/pricing.dart';
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode, debugPrint;
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 /// إعدادات المشروع — بتتقرأ من --dart-define وقت البناء
 class AppConfig {
@@ -958,6 +959,10 @@ class SupabaseApi implements Api {
     }
   }
 
+  /// آخر خطأ في تسجيل توكن الإشعارات — بيتعرض للمستخدم وللمطوّر، مش بيتبلع.
+  static String? lastPushTokenError;
+  static DateTime? lastPushTokenErrorAt;
+
   @override
   Future<void> registerPushToken(String token, String platform) async {
     final uid = _c.auth.currentUser?.id;
@@ -970,10 +975,20 @@ class SupabaseApi implements Api {
         {'user_id': uid, 'token': token, 'platform': platform},
         onConflict: 'token',
       );
+      lastPushTokenError = null;
+      lastPushTokenErrorAt = null;
       debugPrint('PUSH_TOKEN_OK uid=$uid');
-    } catch (e) {
-      // بنسجّل الخطأ بدل ما نبلعه. في وضع التطوير بيظهر كمان للمطوّر.
+    } catch (e, st) {
+      // الخطأ ميتبلعش: بيتسجل في Crashlytics، وبيتحفظ عشان يظهر في الشاشة.
+      lastPushTokenError = e.toString();
+      lastPushTokenErrorAt = DateTime.now();
       debugPrint('PUSH_TOKEN_ERROR $e');
+      try {
+        await FirebaseCrashlytics.instance
+            .recordError(e, st, reason: 'PUSH_TOKEN_ERROR', fatal: false);
+      } catch (_) {
+        // لو Crashlytics نفسه مش متاح، مش هنكسر التطبيق.
+      }
       if (kDebugMode) rethrow;
     }
   }
