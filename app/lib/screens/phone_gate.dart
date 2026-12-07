@@ -36,7 +36,7 @@ class _PhoneGateScreenState extends State<PhoneGateScreen> {
     final phone = _phone.text.trim();
     final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.length < 10) {
-      setState(() => _error = 'اكتب رقم موبايل صح (١١ رقم).');
+      setState(() => _error = 'اكتب رقم موبايل صح (11 رقم).');
       return;
     }
     setState(() { _busy = true; _error = null; });

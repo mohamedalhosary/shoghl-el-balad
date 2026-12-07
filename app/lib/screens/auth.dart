@@ -39,12 +39,12 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  /// رقم موبايل مصري: ١١ رقم ويبدأ بـ 010 / 011 / 012 / 015
+  /// رقم موبايل مصري: 11 رقم ويبدأ بـ 010 / 011 / 012 / 015
   String? _phoneCheck(String v) {
     final t = v.trim().replaceAll(' ', '').replaceAll('-', '');
     if (t.isEmpty) return 'اكتب رقم الموبايل';
     if (!RegExp(r'^01[0125][0-9]{8}$').hasMatch(t)) {
-      return 'رقم الموبايل لازم ١١ رقم ويبدأ بـ 010 أو 011 أو 012 أو 015';
+      return 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015';
     }
     return null;
   }
@@ -157,6 +157,8 @@ class _AuthScreenState extends State<AuthScreen> {
       _passErr = null;
       _termsErr = null;
       _pass.clear();
+      _phone.clear();
+      _name.clear();
       _showPass = false;
     });
   }
@@ -345,8 +347,20 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: TextButton(
                         onPressed: _busy
                             ? null
-                            : () => Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => const ForgotPasswordScreen())),
+                            : () async {
+                                await Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => const ForgotPasswordScreen()));
+                                // 80: رجوع من الاستعادة = شاشة نضيفة، مش رسالة قديمة.
+                                if (!mounted) return;
+                                setState(() {
+                                  _error = null;
+                                  _errorDetail = null;
+                                  _nameErr = null;
+                                  _phoneErr = null;
+                                  _passErr = null;
+                                  _offline = false;
+                                });
+                              },
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           minimumSize: const Size(0, 36),
