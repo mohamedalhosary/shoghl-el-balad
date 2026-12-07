@@ -317,8 +317,19 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
           const SizedBox(height: 6),
           Text('${o['service']} · ${o['description'] ?? ''}',
               style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-          if (o['address_text'] != null)
-            Text('${o['address_text']}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
+          // بعد تقنيع العنوان على المزوّد المستهدف، address_text بيرجع null.
+          // البديل: القرية/المنطقة اللي بتوصل له؛ ولو مفيش، سطر مفهوم بدل فراغ.
+          Builder(builder: (_) {
+            final addr = (o['address_text'] ?? '').toString().trim();
+            final place = [
+              (o['village_name'] ?? '').toString().trim(),
+              (o['area_name'] ?? '').toString().trim(),
+            ].where((s) => s.isNotEmpty).toList();
+            final line = addr.isNotEmpty
+                ? addr
+                : (place.isNotEmpty ? place.join(' · ') : 'الموقع بيتفتح بعد الاتفاق');
+            return Text(line, style: const TextStyle(color: AppColors.gray, fontSize: 12));
+          }),
           if (o['scheduled_at'] != null)
             Text('الميعاد: ${_date(o['scheduled_at'])}',
                 style: const TextStyle(color: AppColors.gray, fontSize: 12)),
