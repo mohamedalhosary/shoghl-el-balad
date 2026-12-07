@@ -122,7 +122,7 @@ export default {
             detail ? h("pre", { class: "small", style: { background: "#F8FAFD", padding: "12px", borderRadius: "10px", overflow: "auto", maxHeight: "220px", direction: "ltr" } }, JSON.stringify(detail, null, 1)) : null),
         });
       },
-      empty: emptyState({ icon: "check", title: "مفيش شغلانات في الحالة دي" }),
+      empty: emptyState({ icon: "check", title: "مفيش شغلانات في الحالة دي. غيّر الفلتر." }),
     });
 
     return h("div", { class: "stack" }, kpiBox, tabs, list.node);

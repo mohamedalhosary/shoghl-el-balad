@@ -98,7 +98,7 @@ export default {
                   h("td", { class: "small muted" }, last ? date(last, { withTime: true }) : "—"),
                   h("td", { class: "small muted" }, route || "—"));
               }))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "check", title: q ? "مفيش نتايج للبحث" : "مفيش أخطاء مسجّلة", text: q ? "جرّب كلمة تانية." : "ده مؤشر كويس — مفيش أخطاء متسجلة." })),
+          : h("div", { class: "card__body" }, emptyState({ icon: "check", title: q ? "مفيش نتايج للبحث" : "مفيش أخطاء مسجّلة", text: q ? "جرّب كلمة تانية." : "ده مؤشر كويس. مفيش أخطاء متسجلة." })),
       }));
     }
 

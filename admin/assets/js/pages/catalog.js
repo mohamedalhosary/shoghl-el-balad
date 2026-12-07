@@ -213,14 +213,14 @@ export default {
 
     function renderTree() {
       clear(treeBox);
-      if (!state.mains.length) { treeBox.append(emptyState({ title: "مفيش أقسام" })); return; }
+      if (!state.mains.length) { treeBox.append(emptyState({ title: "مفيش أقسام لسه. ضيف أول قسم." })); return; }
       for (const m of state.mains) treeBox.append(catRow(m, 0));
     }
 
     function renderDetail() {
       clear(detailBox);
       const cat = cur();
-      if (!cat) { detailBox.append(emptyState({ icon: "layers", title: "اختار قسم" })); return; }
+      if (!cat) { detailBox.append(emptyState({ icon: "layers", title: "اختار قسم عشان تشوف خدماته." })); return; }
 
       const parent = cat.parent_id ? findCat(cat.parent_id) : null;
       const services = cat.services || [];
@@ -358,7 +358,7 @@ export default {
                 h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
                   h("button", { class: "btn btn--ghost btn--sm", onclick: () => editField(cat, f) }, "تعديل"),
                   mayWriteCatalog ? h("button", { class: "btn btn--danger btn--sm", onclick: () => hideField(f) }, "إخفاء") : null)))))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "doc", title: "مفيش أسئلة" })),
+          : h("div", { class: "card__body" }, emptyState({ icon: "doc", title: "مفيش أسئلة على الخدمة دي. ضيف سؤال لو محتاج تفاصيل أكتر." })),
       });
     }
 

@@ -251,7 +251,7 @@ export default {
         { label: "الحالة", render: (p) => pill(p.verification_status || p.status, { [p.verification_status || p.status]: statusOf(STATUS.verification, p.verification_status || p.status) }) },
       ],
       onRowClick: openDetail,
-      empty: emptyState({ icon: "wrench", title: "مفيش مزوّدين في الحالة دي" }),
+      empty: emptyState({ icon: "wrench", title: "مفيش مزوّدين في الحالة دي. غيّر الفلتر." }),
     });
     reload = list.reload;
 

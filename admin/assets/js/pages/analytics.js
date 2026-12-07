@@ -27,7 +27,7 @@ const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] !== undefined
 
 function topList(title, items, nameKeys) {
   const arr = Array.isArray(items) ? items : [];
-  if (!arr.length) return sectionCard({ title, body: h("div", { class: "card__body" }, emptyState({ title: "مفيش بيانات في الفترة دي" })) });
+  if (!arr.length) return sectionCard({ title, body: h("div", { class: "card__body" }, emptyState({ title: "مفيش حركة في الفترة دي. وسّع الفترة أو غيّر الفلتر." })) });
   const max = Math.max(...arr.map((x) => Number(pick(x, "count", "total", "requests", "orders", "providers") || 0)), 1);
   return sectionCard({ title, body: h("div", { class: "card__body stack", style: { gap: "8px" } },
     ...arr.map((x) => {

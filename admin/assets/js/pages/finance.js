@@ -27,7 +27,7 @@ function tableCard({ title, subtitle, columns, rows, emptyText, actions }) {
           h("thead", {}, h("tr", {}, ...columns.map((c) => h("th", { class: c.align === "end" ? "num" : "" }, c.label)))),
           h("tbody", {}, ...rows.map((r) => h("tr", {}, ...columns.map((c) =>
             h("td", { class: c.align === "end" ? "num" : "" }, c.render ? c.render(r) : (r[c.key] ?? "—"))))))))
-      : h("div", { class: "card__body" }, emptyState({ icon: "wallet", title: emptyText || "مفيش بيانات" })),
+      : h("div", { class: "card__body" }, emptyState({ icon: "wallet", title: emptyText || "مفيش بيانات في الفترة دي." })),
   });
 }
 
@@ -207,7 +207,7 @@ export default {
         tableCard({
           title: "التحصيل",
           subtitle: "المزوّد بيسجّل تحصيل بإثبات، والإدارة بتراجعه قبل ما يتحوّل لمحصّل",
-          columns: cols, rows, emptyText: "مفيش تحصيلات مسجّلة",
+          columns: cols, rows, emptyText: "مفيش تحصيلات مسجلة. أول ما مزوّد يسجّل تحصيل هتلاقيه هنا.",
         })
       ));
     }

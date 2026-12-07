@@ -109,7 +109,7 @@ export default {
     function renderAreas() {
       clear(areaBox);
       const list = curAreas();
-      if (!list.length) { areaBox.append(emptyState({ title: "مفيش مراكز" })); return; }
+      if (!list.length) { areaBox.append(emptyState({ title: "مفيش مراكز لسه. ضيف أول مركز." })); return; }
       for (const a of list) {
         const active = a.id === ui.area;
         areaBox.append(h("button", {
@@ -397,7 +397,7 @@ export default {
           return;
         }
         const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || []);
-        statusBox.append(genericTable(rows, "مفيش مراكز"));
+        statusBox.append(genericTable(rows, "مفيش مراكز لسه. ضيف أول مركز."));
         const withActions = h("div", { class: "tableWrap" }, h("table", { class: "table" },
           h("thead", {}, h("tr", {}, h("th", {}, "المركز"), h("th", {}, "الحالة"), h("th", {}, "إجراء"))),
           h("tbody", {}, ...rows.slice(0, 300).map((r) => {
@@ -447,7 +447,7 @@ export default {
             const res = await rpcAny([RPCS.providersPerArea], {});
             if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
             const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || []);
-            reportBox.append(genericTable(rows, "مفيش بيانات"));
+            reportBox.append(genericTable(rows, "مفيش بيانات في الفترة دي."));
           } catch (e) { toast(e.message, "error", 7000); }
         },
       }, "تقرير المزوّدين لكل مركز");
@@ -480,7 +480,7 @@ export default {
             const res = await rpcAny([RPCS.areasTreeAudit], {});
             if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
             const d = res.data;
-            if (Array.isArray(d)) { box.append(genericTable(d, "الشجرة سليمة — مفيش ملاحظات")); return; }
+            if (Array.isArray(d)) { box.append(genericTable(d, "الشجرة سليمة. مفيش ملاحظات.")); return; }
             const counts = d?.counts || {};
             box.append(h("div", { class: "card card--pad" },
               h("div", { class: "kv" }, h("span", {}, "المحافظات"), h("b", {}, num(counts.governorates))),
@@ -497,7 +497,7 @@ export default {
                 body: h("div", { class: "card__body" }, genericTable(clean, "مفيش")),
               }));
             }
-            if (!issues) box.append(h("div", { class: "card__body" }, emptyState({ icon: "check", title: "الشجرة سليمة — مفيش ملاحظات" })));
+            if (!issues) box.append(h("div", { class: "card__body" }, emptyState({ icon: "check", title: "الشجرة سليمة. مفيش ملاحظات." })));
           } catch (e) { toast(e.message, "error", 7000); }
         },
       }, "افحص الشجرة دلوقتي");

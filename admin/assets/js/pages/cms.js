@@ -422,7 +422,7 @@ export default {
                     } catch (e) { toast(e.message, "error", 7000); }
                   },
                 }, f.is_enabled ? "إيقاف" : "تشغيل")))))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "grid", title: "مفيش مفاتيح" })),
+          : h("div", { class: "card__body" }, emptyState({ icon: "grid", title: "مفيش مفاتيح تشغيل. ضيف أول مفتاح." })),
       }));
     }
 
