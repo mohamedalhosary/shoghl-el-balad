@@ -422,6 +422,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   bool _busy = false;
   List<Map<String, dynamic>> _media = const [];
   List<Map<String, dynamic>> _payments = const [];
+  Map<String, String> _photoUrls = const {};
 
   @override
   void initState() {
@@ -438,6 +439,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     try {
       final m = await api.orderMedia(widget.orderId);
       if (mounted) setState(() => _media = m);
+      // الصور في حاوية خاصة: بنطلب رابط موقّع لكل صورة قبل ما نعرضها.
+      final urls = <String, String>{};
+      for (final item in m) {
+        final p = '${item['path'] ?? item['storage_path'] ?? ''}';
+        if (p.isEmpty) continue;
+        final u = await api.orderPhotoUrl(p);
+        if (u.isNotEmpty) urls[p] = u;
+      }
+      if (mounted) setState(() => _photoUrls = urls);
     } catch (_) {}
     // مدفوعات الطلب — لو القراءة فشلت الشاشة بتفضل زي ما هي.
     try {
@@ -463,7 +473,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           runSpacing: 8,
           children: _media.map((m) {
             final path = '${m['path'] ?? m['storage_path'] ?? ''}';
-            final url = path.isEmpty ? '' : api.orderPhotoUrl(path);
+            final url = path.isEmpty ? '' : (_photoUrls[path] ?? '');
             return InkWell(
               onTap: url.isEmpty
                   ? null

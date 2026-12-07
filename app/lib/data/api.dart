@@ -151,7 +151,11 @@ abstract class Api {
   Future<List<Map<String, dynamic>>> orderMedia(String orderId);
 
   /// رابط عرض صورة الطلب من الـstorage (bucket عام).
-  String orderPhotoUrl(String path);
+  /// رابط موقّع قصير الأجل لصورة الطلب (الحاوية private).
+  Future<String> orderPhotoUrl(String path);
+
+  /// رابط موقّع لأي حاوية خاصة — نفس المدة لكل الصور.
+  Future<String> signedUrl(String bucket, String path, {int seconds = 3600});
   Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes});
   Future<List<Map<String, dynamic>>> localFeed({String? kind});
   Future<Map<String, dynamic>> jobDetail(String jobId);
@@ -694,7 +698,10 @@ class MockApi implements Api {
   Future<List<Map<String, dynamic>>> orderMedia(String orderId) async => const [];
 
   @override
-  String orderPhotoUrl(String path) => '';
+  Future<String> orderPhotoUrl(String path) async => '';
+
+  @override
+  Future<String> signedUrl(String bucket, String path, {int seconds = 3600}) async => '';
 
   @override
   Future<void> addOrderMedia(String orderId, String path, {String? mime, int? bytes}) async {}
@@ -1538,8 +1545,18 @@ class SupabaseApi implements Api {
 
   @override
   @override
-  String orderPhotoUrl(String path) =>
-      _c.storage.from('svc-order-photos').getPublicUrl(path);
+  Future<String> orderPhotoUrl(String path) => signedUrl('svc-order-photos', path);
+
+  /// الحاويات الخاصة بتقرأ بروابط موقّعة قصيرة الأجل، مش بروابط عامة.
+  @override
+  Future<String> signedUrl(String bucket, String path, {int seconds = 3600}) async {
+    if (path.isEmpty) return '';
+    try {
+      return await _c.storage.from(bucket).createSignedUrl(path, seconds);
+    } catch (_) {
+      return '';
+    }
+  }
 
   @override
   Future<List<Map<String, dynamic>>> orderMedia(String orderId) async {
