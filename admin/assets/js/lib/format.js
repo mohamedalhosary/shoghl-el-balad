@@ -210,3 +210,14 @@ export function entityLabel(raw) {
   const bare = s.replace(/^svc_/, "");
   return ENTITY_AR[s] || ENTITY_AR[bare] || ENTITY_AR[`svc_${s}`] || s;
 }
+
+/* محو التخزين في سجل التدقيق: عدّاد الكائنات المحذوفة، والفشل المسموح.
+   الاتنين بيتعرضوا كحدث له معنى، مش كمفتاح خام. */
+export const STORAGE_AR = {
+  storage_objects_deleted: "كائنات التخزين المحذوفة",
+  storage_error: "فشل محو التخزين",
+};
+
+export function storageLabel(key) {
+  return STORAGE_AR[key] || String(key || "").replace(/_/g, " ");
+}
