@@ -24,7 +24,7 @@ const sumOf = (o, keys) => {
 
 export default {
   title: "الأخطاء",
-  subtitle: "أكثر الأخطاء تكرارًا في التطبيق — عشان تتصلح من الجذر",
+  subtitle: "أكتر الأخطاء تكرارًا في التطبيق، عشان تتصلح من الجذر.",
   async render() {
     const wrap = h("div", { class: "stack" });
     const kpiBox = h("div", { class: "kpis" });

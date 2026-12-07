@@ -86,7 +86,7 @@ function paymentDetail(p, order, codeFailed = false) {
 
 export default {
   title: "المدفوعات",
-  subtitle: "الدفع الإلكتروني على الطلبات — الحالة والمرجع والعمولة",
+  subtitle: "الدفع أونلاين على الطلبات: الحالة والمرجع والعمولة.",
   async render() {
     if (!can("finance.read")) return permissionState("finance.read", { title: "المدفوعات مقفولة عليك" });
     const all = await loadPayments();

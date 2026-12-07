@@ -51,7 +51,7 @@ async function signedUrlFor(filePath) {
 
 export default {
   title: "التوثيق",
-  subtitle: "مراجعة مستندات مقدّمي الخدمات",
+  subtitle: "مراجعة مستندات المزوّدين.",
   async render() {
     let active = "pending";
     let providers = {};

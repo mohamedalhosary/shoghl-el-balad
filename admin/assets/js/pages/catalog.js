@@ -131,7 +131,7 @@ function slugify(s) {
 
 export default {
   title: "الأقسام والخدمات",
-  subtitle: "شجرة الأقسام والخدمات والأسئلة والتخصصات",
+  subtitle: "الأقسام والخدمات والأسئلة اللي بتتغير من هنا.",
   async render() {
     const wrap = h("div", { class: "stack" });
     /* الكتابة في التصنيفات محتاجة catalog.write — من غيرها الشاشة للقراءة بس */

@@ -68,7 +68,7 @@ function jsonBlock(v) {
 
 export default {
   title: "سجل التدقيق",
-  subtitle: "كل إجراء إداري: مين عمله وامتى وعلى أنهي سجل",
+  subtitle: "كل إجراء إداري: مين عمله، وامتى، وعلى أنهي سجل.",
   async render() {
     if (!can("audit.read")) return permissionState("audit.read", { title: "سجل التدقيق مقفول عليك" });
     /* فلتر مبدئي من الرابط: #/audit?entity=svc_commissions */

@@ -17,7 +17,7 @@ const months = (m) => (Number(m) > 0 ? `${num(m)} شهر` : "دائم");
 
 export default {
   title: "سياسة الاحتفاظ",
-  subtitle: "مدد الاحتفاظ بالبيانات ومعاينة اللي هيتأثر (أعداد بس، من غير تنفيذ)",
+  subtitle: "مدد الاحتفاظ بالبيانات، ومعاينة اللي هيتأثر. أعداد بس، من غير تنفيذ.",
   async render() {
     let rows = [], preview = null;
     try {

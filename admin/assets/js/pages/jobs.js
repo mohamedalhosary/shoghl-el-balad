@@ -46,7 +46,7 @@ const TABS = [
 
 export default {
   title: "الشغلانات",
-  subtitle: "الاتفاقات المنفّذة والعمولات",
+  subtitle: "الشغلانات اللي اتفقتوا عليها، وعمولتها.",
   async render() {
     let status = "all";
     let rows = [];

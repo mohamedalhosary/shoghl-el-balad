@@ -26,8 +26,8 @@ function table({ head, rows, empty }) {
 }
 
 export default {
-  title: "الإشعارات والمحتوى",
-  subtitle: "إشعارات المستخدمين وصفحات المحتوى والبانرات والأسئلة الشائعة",
+  title: "المحتوى",
+  subtitle: "إشعارات المستخدمين، وصفحات المحتوى، والبانرات، والأسئلة الشائعة.",
   async render() {
     if (!can("cms.write")) return permissionState("cms.write", { title: "المحتوى والإشعارات مقفولين عليك" });
     await Promise.all([loadCatalog().catch(() => {}), loadPlaces().catch(() => {})]);

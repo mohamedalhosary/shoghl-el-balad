@@ -42,7 +42,7 @@ function topList(title, items, nameKeys) {
 
 export default {
   title: "التحليلات",
-  subtitle: "مؤشرات التشغيل والتحويل والمال لفترة محددة",
+  subtitle: "أرقام التشغيل والتحويل والفلوس في الفترة اللي تختارها.",
   async render() {
     const box = h("div", { class: "stack" });
     const seg = h("div", { class: "seg" });

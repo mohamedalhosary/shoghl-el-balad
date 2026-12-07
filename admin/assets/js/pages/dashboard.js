@@ -10,7 +10,7 @@ const COLORS = ["#E2603A", "#2F6BE0", "#1B9A66", "#B8791A", "#7A5AF8", "#D5443F"
 
 export default {
   title: "لوحة التحكم",
-  subtitle: "نظرة سريعة على حركة المنصة",
+  subtitle: "حركة المنصة النهاردة، على نظرة واحدة.",
   async render({ navigate }) {
     let d = {}, fin = {}, jobs = [], auditRows = [], orders = [], errTotal = NaN, err24 = NaN, errHour = NaN, errPrev = NaN;
     try {

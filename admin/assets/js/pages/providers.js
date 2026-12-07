@@ -131,8 +131,8 @@ async function review(provider, ok, note) {
 }
 
 export default {
-  title: "مقدّمو الخدمات",
-  subtitle: "اعتماد المزوّدين وتوثيقهم ومتابعة تقييماتهم",
+  title: "المزوّدين",
+  subtitle: "اعتماد المزوّدين، وتوثيقهم، ومتابعة تقييماتهم.",
   async render() {
     await loadCatalog().catch(() => {});
     let active = "pending";

@@ -55,7 +55,7 @@ function areaOptions(places) {
 export default {
   id: "notifications",
   title: "الإشعارات",
-  subtitle: "إرسال إشعارات للمستخدمين ومتابعة سجل الإرسال",
+  subtitle: "ابعت إشعار للمستخدمين، وتابع اللي اتبعت.",
 
   async render({ state }) {
     const root = h("div", { class: "stack" });

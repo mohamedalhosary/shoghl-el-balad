@@ -82,7 +82,7 @@ const REPORT_TABLES = [
 
 export default {
   title: "التقارير",
-  subtitle: "أرقام المنصة وتصديرها لـ Excel",
+  subtitle: "أرقام المنصة، وتصديرها لـ Excel.",
   async render() {
     const wrap = h("div", { class: "stack" });
 

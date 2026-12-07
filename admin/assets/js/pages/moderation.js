@@ -54,7 +54,7 @@ const reasonAr = (c) => (c ? REASON_AR[c] || String(c) : "—");
 const targetAr = (t) => (t ? TARGET_AR[t] || String(t) : "—");
 
 export default {
-  title: "المراجعة والبلاغات",
+  title: "البلاغات",
   subtitle: "بلاغات المحتوى والنزاعات والتقييمات",
   async render() {
     if (!can("moderation.reports") && !can("moderation.content")) {

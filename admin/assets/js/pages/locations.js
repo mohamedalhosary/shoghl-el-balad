@@ -11,7 +11,7 @@ const KIND_LABEL = { markaz: "مركز", city: "مدينة", neighborhood: "حي
 
 export default {
   title: "الأماكن",
-  subtitle: "التغطية الجغرافية: محافظات ومراكز ومدن وقرى وعزب",
+  subtitle: "المحافظات والمراكز والقرى اللي بنشتغل فيها.",
   async render() {
     const wrap = h("div", { class: "stack" });
     const data = { govs: [], coverage: {} };

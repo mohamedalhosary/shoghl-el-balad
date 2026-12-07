@@ -69,7 +69,7 @@ function toLocalInput(iso) {
 
 export default {
   title: "المجتمع المحلي",
-  subtitle: "أخبار وإعلانات وفعاليات وفرص عمل — بمراجعة قبل النشر",
+  subtitle: "أخبار وإعلانات وفعاليات وفرص عمل، بمراجعة قبل النشر.",
   async render() {
     if (!can("community.read")) return permissionState("community.read", { title: "المجتمع المحلي مقفول عليك" });
     let view = "posts";

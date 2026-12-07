@@ -151,7 +151,7 @@ function testToggleDialog(u, parentModal) {
 
 export default {
   title: "المستخدمون",
-  subtitle: "الحسابات والتوثيق والحظر والصلاحيات",
+  subtitle: "الحسابات، والتوثيق، والحظر، والصلاحيات.",
   async render() {
     let role = "";
     let query = "";

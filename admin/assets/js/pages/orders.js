@@ -216,7 +216,7 @@ export async function openOrderDetail(o) {
 
 export default {
   title: "الطلبات والعروض",
-  subtitle: "كل طلب من لحظة نشره لحد إتمامه",
+  subtitle: "كل طلب، من لحظة نشره لحد ما يخلص.",
   async render() {
     await Promise.all([loadCatalog().catch(() => {}), loadPlaces().catch(() => {})]);
     let active = "all";

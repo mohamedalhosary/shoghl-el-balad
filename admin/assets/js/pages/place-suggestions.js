@@ -38,7 +38,7 @@ const KIND_AR = { village: "قرية", ezba: "عزبة", city: "مدينة", mar
 
 export default {
   title: "اقتراحات الأماكن",
-  subtitle: "أماكن اقترحها المستخدمون — وافق عليها أو ارفضها بسبب",
+  subtitle: "أماكن اقترحها المستخدمين. وافق عليها، أو ارفضها بسبب.",
   async render() {
     const wrap = h("div", { class: "stack" });
     let rows = [];
