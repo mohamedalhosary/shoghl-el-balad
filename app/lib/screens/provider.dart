@@ -1039,6 +1039,9 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
   bool _loading = true;
   bool _busy = false;
   String? _error;
+  // في وضع التعديل: ممنوع أي حفظ قبل ما نحمّل بيانات الملف الحالية،
+  // وإلا الحفظ بيمسح القسم والخبرة والخدمات اللي محفوظة.
+  bool _loadedExisting = false;
 
   @override
   void initState() {
@@ -1170,7 +1173,7 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
           ],
           const SizedBox(height: 20),
           FilledButton(
-            onPressed: _busy ? null : _submit,
+            onPressed: (_busy || (widget.edit && !_loadedExisting)) ? null : _submit,
             child: _busy
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : Text(widget.edit ? 'حفظ التعديلات' : 'سجّل'),
@@ -1181,6 +1184,10 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
   }
 
   Future<void> _submit() async {
+    if (widget.edit && !_loadedExisting) {
+      setState(() => _error = 'مش قادرين نحمّل بيانات ملفك الحالية، فالتعديل مقفول لحد ما التحميل ينجح.');
+      return;
+    }
     if (_categoryId == null || _headline.text.trim().isEmpty) {
       setState(() => _error = 'اختار القسم واكتب وصف مهني.');
       return;
