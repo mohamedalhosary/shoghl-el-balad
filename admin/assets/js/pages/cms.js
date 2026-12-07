@@ -133,7 +133,7 @@ export default {
       box.replaceChildren(h("div", { class: "stack" },
         sectionCard({
           title: "إشعار جديد",
-          subtitle: "إرسال لجمهور محدد بس — بيتسجل في سجل التدقيق بالسبب. الإرسال لكل المستخدمين بيتطلب موافقة محمد",
+          subtitle: "إرسال لجمهور محدد بس، وبيتسجل في سجل التدقيق بالسبب. الإرسال لكل المستخدمين محتاج موافقة مدير النظام.",
           body: h("div", { class: "card__body" },
             h("div", { class: "grid grid--2" },
               field("المستهدفون", audienceType),
