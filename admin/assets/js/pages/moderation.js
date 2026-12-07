@@ -115,10 +115,10 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (note.value.trim().length < 5) { toast("اكتب سبب/إجراء البلاغ الأول", "error"); return; }
+            if (note.value.trim().length < 5) { toast("اكتب السبب أو الإجراء الأول.", "error"); return; }
             try {
               await rpc(RPCS.reportResolve, { p_id: r.id, p_status: status, p_note: note.value.trim() });
-              toast("تم تحديث البلاغ", "ok"); m.close(); location.reload();
+              toast("البلاغ اتحدّث", "ok"); m.close(); location.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -138,10 +138,10 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (body.value.trim().length < 3) { toast("اكتب الرد الأول", "error"); return; }
+            if (body.value.trim().length < 3) { toast("اكتب نص الرد الأول.", "error"); return; }
             try {
               await rpc(RPCS.reportReply, { p_id: r.id, p_body: body.value.trim() });
-              toast("تم إرسال الرد للمُبلّغ", "ok"); m.close();
+              toast("الرد اتبعت للمُبلّغ", "ok"); m.close();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "إرسال")],
@@ -164,7 +164,7 @@ export default {
             if (note.value.trim().length < 5) { toast("اكتب سبب التصعيد", "error"); return; }
             try {
               await rpc(RPCS.reportEscalate, { p_id: r.id, p_note: note.value.trim() });
-              toast("تم تصعيد البلاغ", "ok"); m.close(); location.reload();
+              toast("البلاغ اتصعّد", "ok"); m.close(); location.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "تصعيد")],
@@ -206,7 +206,7 @@ export default {
               h("td", {}, d.code || d.order_code || "—"),
               h("td", { class: "small muted" }, date(d.created_at)),
             )))))
-        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش نزاعات مفتوحة" })),
+        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش نزاعات مفتوحة دلوقتي · النزاع بيظهر هنا أول ما عميل أو مزوّد يفتح واحد." })),
     }));
 
     /* إخفاء/إظهار تقييم — بسبب إلزامي في سجل التدقيق، ومفيش حذف نهائي */
@@ -252,7 +252,7 @@ export default {
                 onclick: () => moderateReview(r),
               }, r.is_hidden ? "إظهار" : "إخفاء"))
             )))))
-        : h("div", { class: "card__body" }, emptyState({ icon: "star", title: "مفيش تقييمات" })),
+        : h("div", { class: "card__body" }, emptyState({ icon: "star", title: "مفيش تقييمات لسه · التقييمات بتظهر بعد ما الشغلانة تخلص." })),
     }));
 
     return wrap;

@@ -52,7 +52,7 @@ async function signedUrlFor(filePath) {
 
 export default {
   title: "التوثيق",
-  subtitle: "مراجعة مستندات مقدّمي الخدمات",
+  subtitle: "مراجعة مستندات المزوّدين.",
   async render() {
     let active = "pending";
     let providers = {};
@@ -148,10 +148,10 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (note.value.trim().length < 3) { toast("اكتب المطلوب", "error"); return; }
+            if (note.value.trim().length < 3) { toast("اكتب المستند المطلوب من المزوّد.", "error"); return; }
             try {
               await rpc(RPCS.docRequest, { p_provider: providerId, p_kind: kind.value, p_note: note.value.trim() });
-              toast("تم إرسال الطلب للمزوّد", "ok"); m.close(); list.reload();
+              toast("الطلب اتبعت للمزوّد", "ok"); m.close(); list.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "إرسال الطلب")],

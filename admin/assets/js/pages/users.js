@@ -81,7 +81,7 @@ function blockDialog(u, parentModal) {
 /// الأدمن لازم يتأكد من رقمه بالتليفون الأول، والباسورد المؤقت بيظهر مرة واحدة.
 function resetPasswordDialog(u, parentModal) {
   const note = h("div", { class: "small", style: { lineHeight: "1.9", color: "#7A5B12" } },
-    "اتأكد من رقم المستخدم بالتليفون الأول. الباسورد المؤقت هيظهر مرة واحدة بس هنا — انقله له، وهو هيغيّره أول ما يدخل.");
+    "اتأكد من رقم المستخدم بالتليفون الأول. كلمة السر المؤقتة هتظهر مرة واحدة بس هنا — انقلها له، وهو هيغيّرها أول ما يدخل.");
   const out = h("div", {});
   const m = modal({
     title: "إعادة تعيين كلمة السر",
@@ -95,7 +95,7 @@ function resetPasswordDialog(u, parentModal) {
         onclick: async (ev) => {
           const btn = ev.currentTarget;
           if (btn.dataset.busy === "1") return;
-          if (!confirm("متأكد إنك اتأكدت من رقم المستخدم؟ كلمة السر هتتغيّر فورًا.")) return;
+          if (!confirm("كلمة السر هتتغيّر فورًا. اتأكدت من رقم المستخدم؟")) return;
           btn.dataset.busy = "1";
           btn.disabled = true;
           try {
@@ -106,7 +106,7 @@ function resetPasswordDialog(u, parentModal) {
               h("div", { style: { fontFamily: "monospace", fontSize: "20px", fontWeight: 800, letterSpacing: "1px", direction: "ltr" } }, r.temp_password || "—"),
               h("div", { class: "small muted", style: { marginTop: "8px" } },
                 "المستخدم هيُطلب منه يغيّرها أول ما يدخل. لو قفلت النافذة مش هتقدر تشوفها تاني — لازم تعمل إعادة تعيين جديدة.")));
-            toast("اتعملت إعادة تعيين — انقل الباسورد للمستخدم دلوقتي", "ok", 8000);
+            toast("اتعملت إعادة تعيين. انقل كلمة السر للمستخدم دلوقتي.", "ok", 8000);
           } catch (e) {
             toast(e.message, "error", 6000);
           } finally {
@@ -151,7 +151,7 @@ function testToggleDialog(u, parentModal) {
 
 export default {
   title: "المستخدمون",
-  subtitle: "الحسابات والتوثيق والحظر والصلاحيات",
+  subtitle: "الحسابات، والتوثيق، والحظر، والصلاحيات.",
   async render() {
     let role = "";
     let query = "";
@@ -242,7 +242,7 @@ export default {
                   const codes = roleChecks.filter((r) => r.cb.checked).map((r) => r.code);
                   await rpc(RPCS.userRolesSet, { p_user: u.user_id, p_codes: codes });
                 }
-                toast("تم تحديث المستخدم", "ok");
+                toast("بيانات المستخدم اتحدّثت", "ok");
                 m.close(); list.reload();
               } catch (e) { toast(e.message, "error", 6000); }
             },
@@ -257,7 +257,7 @@ export default {
           }, u.is_blocked ? "فك الحظر" : "تعطيل الحساب") : null,
           !can("users.roles") || !can("users.block")
             ? h("div", { class: "small muted", style: { marginTop: "6px" } },
-                `أزرار مقفولة على حسابك: ${[!can("users.roles") ? "الأدوار/كلمة السر (users.roles)" : null, !can("users.block") ? "الحظر (users.block)" : null].filter(Boolean).join(" · ")}`)
+                `مقفول عليك: الأدوار وكلمة السر، والحظر. كلّم مدير النظام لو المفروض يبقوا معاك.`)
             : null,
         ],
       });

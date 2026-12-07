@@ -38,7 +38,7 @@ const KIND_AR = { village: "قرية", ezba: "عزبة", city: "مدينة", mar
 
 export default {
   title: "اقتراحات الأماكن",
-  subtitle: "أماكن اقترحها المستخدمون — وافق عليها أو ارفضها بسبب",
+  subtitle: "أماكن اقترحها المستخدمين. وافق عليها، أو ارفضها بسبب.",
   async render() {
     const wrap = h("div", { class: "stack" });
     let rows = [];
@@ -72,7 +72,7 @@ export default {
           body: h("div", { class: "card__body" }, emptyState({
             icon: "clock",
             title: "الدالة لسه مش نازلة على السيرفر",
-            text: "الشاشة جاهزة ومربوطة بـ svc_admin_place_suggestions و svc_admin_place_suggestion_review. أول ما 080 تنزل هتشتغل من غير أي تعديل.",
+            text: "الشاشة جاهزة ومستنية تفعيل اقتراحات الأماكن. أول ما يتفعّل هتشتغل من غير أي تعديل.",
           })),
         }));
         return;

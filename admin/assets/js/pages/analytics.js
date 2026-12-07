@@ -27,7 +27,7 @@ const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] !== undefined
 
 function topList(title, items, nameKeys) {
   const arr = Array.isArray(items) ? items : [];
-  if (!arr.length) return sectionCard({ title, body: h("div", { class: "card__body" }, emptyState({ title: "مفيش بيانات في الفترة دي" })) });
+  if (!arr.length) return sectionCard({ title, body: h("div", { class: "card__body" }, emptyState({ title: "مفيش حركة في الفترة دي · وسّع الفترة أو غيّر الفلتر." })) });
   const max = Math.max(...arr.map((x) => Number(pick(x, "count", "total", "requests", "orders", "providers") || 0)), 1);
   return sectionCard({ title, body: h("div", { class: "card__body stack", style: { gap: "8px" } },
     ...arr.map((x) => {
@@ -42,7 +42,7 @@ function topList(title, items, nameKeys) {
 
 export default {
   title: "التحليلات",
-  subtitle: "مؤشرات التشغيل والتحويل والمال لفترة محددة",
+  subtitle: "أرقام التشغيل والتحويل والفلوس في الفترة اللي تختارها.",
   async render() {
     const box = h("div", { class: "stack" });
     const seg = h("div", { class: "seg" });
@@ -111,7 +111,7 @@ export default {
       const f = fromEl.value, t = toEl.value;
       if (!f || !t) { toast("اختار تاريخ البداية والنهاية", "error", 5000); return; }
       const from = new Date(f + "T00:00:00"), to = new Date(t + "T23:59:59");
-      if (from > to) { toast("تاريخ البداية بعد النهاية", "error", 5000); return; }
+      if (from > to) { toast("تاريخ البداية بعد النهاية. راجع التواريخ.", "error", 5000); return; }
       custom = { p_from: from.toISOString(), p_to: to.toISOString() };
       [...seg.children].forEach((x) => x.classList.remove("is-active"));
       load();

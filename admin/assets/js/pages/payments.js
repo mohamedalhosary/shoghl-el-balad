@@ -13,7 +13,7 @@ const TABS = [
   { key: "all", label: "الكل" },
   { key: "paid", label: "مدفوع" },
   { key: "pending", label: "قيد التأكيد" },
-  { key: "created", label: "اتعمل" },
+  { key: "created", label: "اتفتح" },
   { key: "failed", label: "فشل" },
   { key: "refunded", label: "مسترد" },
 ];
@@ -72,7 +72,7 @@ function paymentDetail(p, order, codeFailed = false) {
     p.raw
       ? sectionCard({
           title: "رد المزوّد الخام",
-          subtitle: "زي ما وصل من الـwebhook — للمراجعة عند أي خلاف",
+          subtitle: "زي ما وصل من بوابة الدفع — للمراجعة عند أي خلاف",
           body: h("div", { class: "card__body" },
             h("pre", { class: "small", style: { whiteSpace: "pre-wrap", margin: 0 } },
               JSON.stringify(p.raw, null, 2))),
@@ -87,7 +87,7 @@ function paymentDetail(p, order, codeFailed = false) {
 
 export default {
   title: "المدفوعات",
-  subtitle: "الدفع الإلكتروني على الطلبات — الحالة والمرجع والعمولة",
+  subtitle: "الدفع أونلاين على الطلبات: الحالة والمرجع والعمولة.",
   async render() {
     if (!can("finance.read")) return permissionState("finance.read", { title: "المدفوعات مقفولة عليك" });
     const all = await loadPayments();
@@ -171,7 +171,7 @@ export default {
           created_at: p.created_at,
           paid_at: p.paid_at || "",
         }));
-        if (!rows.length) { toast("مفيش بيانات للتصدير", "error"); return; }
+        if (!rows.length) { toast("مفيش بيانات تتصدّر.", "error"); return; }
         downloadCsv("payments.csv", toCsv(rows, [
           { key: "code", label: "كود الطلب" },
           { key: "provider", label: "المزوّد" },
@@ -182,7 +182,7 @@ export default {
           { key: "created_at", label: "اتعملت" },
           { key: "paid_at", label: "اتدفعت" },
         ]));
-        toast("تم تنزيل الملف");
+        toast("الملف اتنزّل");
       },
     }, "تصدير CSV");
 
@@ -210,7 +210,7 @@ export default {
       : idx.missing.length
         ? sectionCard({
             title: `${num(idx.missing.length)} دفعة من غير كود طلب`,
-            subtitle: "الطلب مش في آخر ٥٠٠ طلب رجعوا من السيرفر",
+            subtitle: "الطلب أقدم من آخر ٥٠٠ طلب ظاهرين",
             body: h("div", { class: "card__body" },
               h("p", { class: "small muted", style: { margin: 0, lineHeight: "1.8" } },
                 "الدفعة معروضة بمعرّف الطلب المختصر — الكود الكامل موجود في صفحة الطلبات.")),

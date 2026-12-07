@@ -26,7 +26,7 @@ function jobInterveneDialog(j, parentModal) {
           if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
           try {
             await rpc(RPCS.jobIntervene, { p_job: j.id, p_action: "cancel", p_reason: note });
-            toast("تم إلغاء الشغلانة", "ok");
+            toast("الشغلانة اتلغت", "ok");
             m.close();
             parentModal?.close?.();
             window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -39,15 +39,15 @@ function jobInterveneDialog(j, parentModal) {
 
 const TABS = [
   { key: "all", label: "الكل" },
-  { key: "agreed", label: "متفق عليها" },
-  { key: "in_progress", label: "جاري التنفيذ" },
-  { key: "completed", label: "مكتملة" },
+  { key: "agreed", label: "اتفقنا" },
+  { key: "in_progress", label: "الشغل بدأ" },
+  { key: "completed", label: "خلص" },
   { key: "cancelled", label: "ملغية" },
 ];
 
 export default {
   title: "الشغلانات",
-  subtitle: "الاتفاقات المنفّذة والعمولات",
+  subtitle: "الشغلانات اللي اتفقتوا عليها، وعمولتها.",
   async render() {
     let status = "all";
     let rows = [];
@@ -60,7 +60,7 @@ export default {
       const collected = rows.filter((r) => r.commission_status === "collected").reduce((s, r) => s + Number(r.commission || 0), 0);
       kpiBox.replaceChildren(
         kpiCard({ label: "شغلانات", value: num(rows.length), icon: "check", tone: "blue" }),
-        kpiCard({ label: "مكتملة", value: num(done), icon: "check", tone: "green", foot: rows.length ? pct((done / rows.length) * 100) : "" }),
+        kpiCard({ label: "خلصت", value: num(done), icon: "check", tone: "green", foot: rows.length ? pct((done / rows.length) * 100) : "" }),
         kpiCard({ label: "قيمة الشغلانات", value: money(gmv, { suffix: false }), icon: "trend", tone: "amber" }),
         kpiCard({ label: "العمولات", value: money(comm, { suffix: false }), icon: "wallet", tone: "", foot: `${money(collected, { suffix: false })} محصّلة` }),
       );
@@ -123,7 +123,7 @@ export default {
             detail ? h("pre", { class: "small", style: { background: "#F8FAFD", padding: "12px", borderRadius: "10px", overflow: "auto", maxHeight: "220px", direction: "ltr" } }, JSON.stringify(detail, null, 1)) : null),
         });
       },
-      empty: emptyState({ icon: "check", title: "مفيش شغلانات في الحالة دي" }),
+      empty: emptyState({ icon: "check", title: "مفيش شغلانات في الحالة دي · غيّر الفلتر أو استنى شغلانة جديدة." }),
     });
 
     return h("div", { class: "stack" }, kpiBox, tabs, list.node);

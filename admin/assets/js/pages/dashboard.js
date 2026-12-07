@@ -10,7 +10,7 @@ const COLORS = ["#E2603A", "#2F6BE0", "#1B9A66", "#B8791A", "#7A5AF8", "#D5443F"
 
 export default {
   title: "لوحة التحكم",
-  subtitle: "نظرة سريعة على حركة المنصة",
+  subtitle: "حركة المنصة النهاردة، على نظرة واحدة.",
   async render({ navigate }) {
     let d = {}, fin = {}, jobs = [], auditRows = [], orders = [], errTotal = NaN, errHour = NaN, errPrev = NaN;
     /* كل مصدر لوحده: فشل الملخص المالي أو سجل التدقيق مش بيسقّط الصفحة،
@@ -133,7 +133,7 @@ export default {
     wrap.append(h("div", { class: "grid grid--main" },
       sectionCard({
         title: "حجم التعاملات",
-        subtitle: series ? "شهر بشهر" : "لسه مفيش بيانات كفاية",
+        subtitle: series ? "شهر بشهر" : "لسه مفيش بيانات في الفترة دي · وسّع الفترة أو غيّر الفلتر. كفاية",
         body: h("div", { class: "card__body" },
           series
             ? areaChart(series.values, { labels: series.labels, color: "#E2603A", valueFmt: (v) => money(v) })
@@ -142,7 +142,7 @@ export default {
       sectionCard({
         title: "طرق التحصيل",
         body: h("div", { class: "card__body" },
-          methodSegs.length ? donut(methodSegs) : emptyState({ icon: "wallet", title: "مفيش تحصيلات مسجّلة" })),
+          methodSegs.length ? donut(methodSegs) : emptyState({ icon: "wallet", title: "مفيش تحصيلات مسجّلة · أول ما مزوّد يسجّل تحصيل هتلاقيه هنا." })),
       })
     ));
     }
@@ -291,7 +291,7 @@ export default {
         ? `الأرقام دي من السيرفر ومفلترة على الفترة: ${filteredKeys.map((k) => KEY_AR[k] || k).join(" · ")}`
         : (rangeServer
           ? "السيرفر رجّع الفترة من غير مؤشرات مفلترة — الأرقام محسوبة من أحدث السجلات."
-          : "الدوال المفلترة (p_from/p_to) لسه مش نازلة — الأرقام محسوبة من أحدث ٥٠٠ سجل في الواجهة.");
+          : "فلتر الفترة لسه مش متاح. الأرقام محسوبة من أحدث ٥٠٠ سجل.");
 
       periodBox.append(
         h("div", { class: "kpis" }, ...cards),

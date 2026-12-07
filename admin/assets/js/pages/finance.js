@@ -28,7 +28,7 @@ function tableCard({ title, subtitle, columns, rows, emptyText, actions }) {
           h("thead", {}, h("tr", {}, ...columns.map((c) => h("th", { class: c.align === "end" ? "num" : "" }, c.label)))),
           h("tbody", {}, ...rows.map((r) => h("tr", {}, ...columns.map((c) =>
             h("td", { class: c.align === "end" ? "num" : "" }, c.render ? c.render(r) : (r[c.key] ?? "—"))))))))
-      : h("div", { class: "card__body" }, emptyState({ icon: "wallet", title: emptyText || "مفيش بيانات" })),
+      : h("div", { class: "card__body" }, emptyState({ icon: "wallet", title: emptyText || "مفيش بيانات في الفترة دي." })),
   });
 }
 
@@ -81,7 +81,7 @@ export default {
             { label: "العمولات", align: "end", render: (m) => money(m.commission) },
           ],
           rows: monthly,
-          emptyText: "مفيش بيانات شهرية",
+          emptyText: "مفيش شهور لسه. تظهر أول ما تتحصّل عمولة.",
         }),
         tableCard({
           title: "حسب طريقة الدفع",
@@ -91,7 +91,7 @@ export default {
             { label: "الإجمالي", align: "end", render: (m) => money(m.amount) },
           ],
           rows: methods,
-          emptyText: "مفيش تحصيلات",
+          emptyText: "مفيش تحصيلات لسه. بتظهر أول ما المزوّد يسجّل.",
         })
       ));
     }
@@ -165,7 +165,7 @@ export default {
                   : null) },
         ],
         rows,
-        emptyText: "مفيش عمولات في الحالة دي",
+        emptyText: "مفيش عمولات بالحالة دي. جرّب فلتر تاني.",
       });
       box.replaceChildren(h("div", { class: "stack" }, chips, card));
     }
@@ -196,7 +196,7 @@ export default {
       box.replaceChildren(h("div", { class: "stack" },
         sectionCard({
           title: "تسوية يدوية للعمولة",
-          subtitle: "المكتب قبض العمولة نقدًا أو بتحويل؟ سجّلها هنا على الشغلانة — بتتسجل بحالتها ومين سجّلها في سجل التدقيق",
+          subtitle: "المكتب قبض العمولة نقدًا أو بتحويل؟ سجّلها هنا، وبتتسجل في سجل التدقيق.",
           body: h("div", { class: "row", style: { gap: "10px", flexWrap: "wrap", alignItems: "center" } },
             canSettleManually()
               ? h("button", { class: "btn btn--primary btn--sm", onclick: openManualSettlement }, "+ تسجيل تسوية يدوية")
@@ -208,7 +208,7 @@ export default {
         tableCard({
           title: "التحصيل",
           subtitle: "المزوّد بيسجّل تحصيل بإثبات، والإدارة بتراجعه قبل ما يتحوّل لمحصّل",
-          columns: cols, rows, emptyText: "مفيش تحصيلات مسجّلة",
+          columns: cols, rows, emptyText: "مفيش تحصيلات مسجلة. أول ما مزوّد يسجّل تحصيل هتلاقيه هنا.",
         })
       ));
     }
@@ -233,7 +233,7 @@ export default {
             if (reason.value.trim().length < 5) { toast("سبب العكس إلزامي", "error"); return; }
             try {
               await rpc(RPCS.collectionReverse, { p_collection: c.id, p_reason: reason.value.trim() });
-              toast("تم عكس التحصيل والعمولة رجعت مستحقة", "ok");
+              toast("التحصيل اتعكس، والعمولة رجعت مستحقة", "ok");
               m.close(); reset("collections"); reset("commissions"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 8000); }
           },
@@ -256,7 +256,7 @@ export default {
         footer: [h("button", {
           class: waive ? "btn btn--danger" : "btn btn--primary",
           onclick: async () => {
-            if (note.value.trim().length < 5) { toast("اكتب السبب الأول", "error"); return; }
+            if (note.value.trim().length < 5) { toast("اكتب سبب العكس الأول.", "error"); return; }
             try {
               await rpc(RPCS.commissionStatus, { p_id: c.id, p_status: status, p_note: note.value.trim() });
               toast(waive ? "تم إعفاء الالتزام" : "الالتزام رجع مستحق", "ok");
@@ -272,7 +272,7 @@ export default {
       let jobs = [];
       try {
         jobs = await rpc(RPCS.jobs, { p_status: "all", p_limit: 200 }).then((x) => asArray(x, ["jobs"]));
-      } catch (e) { toast("مش قادر أجيب الشغلانات دلوقتي", "error"); return; }
+      } catch (e) { toast("مش قادرين نجيب الشغلانات دلوقتي.", "error"); return; }
       const open = jobs.filter((j) => String(j.commission_status || "pending") === "pending" && Number(j.commission || 0) > 0);
       if (!open.length) { toast("مفيش شغلانات عليها عمولة مستحقة", "info"); return; }
 
@@ -326,12 +326,12 @@ export default {
                 p_collected_at: collectedOn.value ? `${collectedOn.value}T12:00:00Z` : null,
                 p_note: note.value.trim() || null,
               });
-              toast("تم تسجيل التسوية اليدوية", "ok");
+              toast("التسوية اليدوية اتسجلت", "ok");
               m.close(); reset("collections"); reset("commissions"); reset("summary"); renderTab();
             } catch (e) {
               const msg = String(e.message || "");
               toast(/PGRST202|not find|does not exist/i.test(msg)
-                ? "الدالة svc_admin_collection_record لسه مش منشورة في الباك اند — طلبناها من وكيل الباك اند."
+                ? "تسجيل التحصيل اليدوي لسه مش متاح. طلبناه من فريق الباك اند."
                 : msg, "error", 8000);
             }
           },
@@ -383,7 +383,7 @@ export default {
         title: "التسويات",
         subtitle: "مستحقات المزوّدين بعد خصم العمولة",
         actions: h("button", { class: "btn btn--primary btn--sm", onclick: createPayout }, "+ تسوية جديدة"),
-        columns: cols, rows, emptyText: "مفيش تسويات",
+        columns: cols, rows, emptyText: "مفيش تسويات لسه. بتتكوّن لما العمولة تتحصّل.",
       }));
     }
 
@@ -404,7 +404,7 @@ export default {
             if (reason.value.trim().length < 5) { toast("اكتب سبب القرار (٥ حروف على الأقل)", "error"); return; }
             try {
               await rpc(RPCS.payoutSet, { p_id: p.id, p_status: status, p_reference: ref.value.trim() || null, p_reason: reason.value.trim() });
-              toast("تم التحديث", "ok"); m.close(); reset("payouts"); renderTab();
+              toast("اتحدّث", "ok"); m.close(); reset("payouts"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -435,7 +435,7 @@ export default {
           onclick: async () => {
             try {
               await rpc(RPCS.payoutCreate, { p_provider: sel.value, p_from: from.value || null, p_to: to.value || null });
-              toast("تم تكوين التسوية", "ok"); m.close(); reset("payouts"); renderTab();
+              toast("التسوية اتكوّنت", "ok"); m.close(); reset("payouts"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "تكوين")],
@@ -471,7 +471,7 @@ export default {
         if (dueErr) {
           dueBox.append(failureBody(dueErr, "finance.read", "العمولات المستحقة مش بتتحمّل للحساب ده — مش إن مفيش مستحقات."));
         } else if (!items.length) {
-          dueBox.append(h("div", { class: "note" }, "مفيش عمولات محصّلة غير مسوّاة للمزوّد ده."));
+          dueBox.append(h("div", { class: "note" }, "مفيش عمولات محصّلة غير مسوّاة للمزوّد ده. كل حاجة اتسوّت."));
         } else {
           const rows = items.map((it) => {
             const cb = h("input", { type: "checkbox", checked: true });
@@ -501,7 +501,7 @@ export default {
         } catch (e) { settleErr = e; }
         clear(listBox);
         if (settleErr) { listBox.append(failureBody(settleErr, "finance.read", "التسويات السابقة مش بتتحمّل للحساب ده — مش إن مفيش تسويات.")); return; }
-        if (!items.length) { listBox.append(h("div", { class: "note" }, "مفيش تسويات سابقة.")); return; }
+        if (!items.length) { listBox.append(h("div", { class: "note" }, "مفيش تسويات سابقة للمزوّد ده.")); return; }
         const rows = items.map((st) => h("tr", {},
           h("td", {}, h("b", {}, st.settlement_no || st.reference || String(st.id).slice(0, 8)),
             st.reference && st.settlement_no ? h("div", { class: "small muted" }, st.reference) : null),
@@ -571,7 +571,7 @@ export default {
               if (reason.value.trim().length < 5) { toast("اكتب السبب", "error"); return; }
               try {
                 await rpc(RPCS.commissionSettleReverse, { p_settlement: st.id, p_reason: reason.value.trim() });
-                toast("تم عكس التسوية", "ok"); m.close(); loadSettlements(pid); reset("summary");
+                toast("التسوية اتعكست", "ok"); m.close(); loadSettlements(pid); reset("summary");
               } catch (e) { toast(e.message, "error", 7000); }
             },
           }, "عكس")],
@@ -582,7 +582,7 @@ export default {
       box.replaceChildren(h("div", { class: "stack" },
         sectionCard({
           title: "تسويات العمولة",
-          subtitle: "تجميع العمولات المحصّلة غير المسوّاة لمزوّد في تسوية واحدة — يدوي في المرحلة الحالية، وبوابة الدفع مرحلة لاحقة",
+          subtitle: "تجميع العمولات المحصّلة غير المسوّاة لمزوّد في تسوية واحدة. يدوي دلوقتي.",
           actions: h("button", { class: "btn btn--primary btn--sm", onclick: openSettle }, "تكوين تسوية"),
           body: h("div", { class: "card__body" }, h("div", { class: "field__label" }, "المزوّد"), provSel, h("div", { style: { marginTop: "12px" } }, dueBox)),
         }),
@@ -609,7 +609,7 @@ export default {
                   h("button", { class: "btn btn--danger btn--sm", onclick: () => decideRefund(r, false) }, "رفض"))
               : null },
         ],
-        rows, emptyText: "مفيش طلبات استرداد",
+        rows, emptyText: "مفيش طلبات استرداد لسه. العميل هو اللي بيطلبها.",
       }));
     }
 
@@ -630,7 +630,7 @@ export default {
             try {
               /* التوقيع الحقيقي على السيرفر: p_refund (مش p_id) — اتأكد بالفحص */
               await rpc(RPCS.refundDecide, { p_refund: r.id, p_approve: approve, p_note: note.value.trim() });
-              toast("تم تسجيل القرار", "ok"); m.close(); reset("refunds"); reset("summary"); renderTab();
+              toast("القرار اتسجل", "ok"); m.close(); reset("refunds"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -651,7 +651,7 @@ export default {
           { label: "", render: (d) => (d.status === "open" || d.status === "reviewing")
               ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => resolveDispute(d) }, "قرار") : null },
         ],
-        rows, emptyText: "مفيش نزاعات",
+        rows, emptyText: "مفيش نزاعات مفتوحة. الشغل ماشي تمام.",
       }));
     }
 

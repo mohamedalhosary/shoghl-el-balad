@@ -1,4 +1,4 @@
-/* مقدّمو الخدمات: الاعتماد والتوثيق والنقاط */
+/* المزوّدون: الاعتماد والتوثيق والنقاط */
 import { RPCS, STATUS, statusOf } from "../config.js";
 import { rpc } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, icon, textarea, field, confirmDialog, clear, selectEl } from "../lib/ui.js";
@@ -83,7 +83,7 @@ async function loadSpecializations(p, box) {
           p_ids: ids,
           p_reason: reason.value.trim() || "تعديل تخصصات من لوحة الإدارة",
         });
-        toast("تم حفظ التخصصات", "ok");
+        toast("التخصصات اتحفظت", "ok");
       } catch (e) { toast(e.message, "error", 6000); }
     },
   }, "حفظ التخصصات");
@@ -122,10 +122,10 @@ function requestDocFor(providerId) {
     footer: [h("button", {
       class: "btn btn--primary",
       onclick: async () => {
-        if (note.value.trim().length < 3) { toast("اكتب المطلوب", "error"); return; }
+        if (note.value.trim().length < 3) { toast("اكتب المطلوب من المزوّد.", "error"); return; }
         try {
           await rpc(RPCS.docRequest, { p_provider: providerId, p_kind: kind.value, p_note: note.value.trim() });
-          toast("تم إرسال الطلب للمزوّد", "ok"); m.close();
+          toast("الطلب اتبعت للمزوّد", "ok"); m.close();
         } catch (e) { toast(e.message, "error", 6000); }
       },
     }, "إرسال")],
@@ -138,7 +138,7 @@ async function review(provider, ok, note) {
 
 export default {
   title: "مقدّمو الخدمات",
-  subtitle: "اعتماد المزوّدين وتوثيقهم ومتابعة تقييماتهم",
+  subtitle: "اعتماد المزوّدين، وتوثيقهم، ومتابعة تقييماتهم.",
   async render() {
     await softData(loadCatalog(), null);
     let active = "pending";
@@ -200,7 +200,7 @@ export default {
               e.currentTarget.disabled = true;
               try {
                 await review(p, true, noteBox.value);
-                toast("تم اعتماد المزوّد", "ok");
+                toast("المزوّد اتاعتمد", "ok");
                 m.close(); reload();
               } catch (err) { showErr(err.message || "الاعتماد مرفوض"); }
               finally { e.currentTarget.disabled = false; }
@@ -212,7 +212,7 @@ export default {
               e.currentTarget.disabled = true;
               try {
                 await review(p, false, noteBox.value);
-                toast("تم رفض المزوّد", "ok");
+                toast("المزوّد اترفض", "ok");
                 m.close(); reload();
               } catch (err) { showErr(err.message || "الرفض مش نافع دلوقتي"); }
               finally { e.currentTarget.disabled = false; }
@@ -229,7 +229,7 @@ export default {
               if (!pts) return;
               try {
                 await rpc(RPCS.providerPoints, { p_provider: p.id, p_points: Number(pts), p_note: noteBox.value || null });
-                toast("تم تحديث النقاط", "ok");
+                toast("النقاط اتحدّثت", "ok");
                 m.close(); reload();
               } catch (e) { toast(e.message, "error"); }
             },
@@ -257,7 +257,7 @@ export default {
         { label: "الحالة", render: (p) => pill(p.verification_status || p.status, { [p.verification_status || p.status]: statusOf(STATUS.verification, p.verification_status || p.status) }) },
       ],
       onRowClick: openDetail,
-      empty: emptyState({ icon: "wrench", title: "مفيش مزوّدين في الحالة دي" }),
+      empty: emptyState({ icon: "wrench", title: "مفيش مزوّدين في الحالة دي · غيّر الفلتر أو استنى تسجيل مزوّد جديد." }),
     });
     reload = list.reload;
 

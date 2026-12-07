@@ -28,7 +28,7 @@ function table({ head, rows, empty }) {
 
 export default {
   title: "الإشعارات والمحتوى",
-  subtitle: "إشعارات المستخدمين وصفحات المحتوى والبانرات والأسئلة الشائعة",
+  subtitle: "إشعارات المستخدمين، وصفحات المحتوى، والبانرات، والأسئلة الشائعة.",
   async render() {
     if (!can("cms.write")) return permissionState("cms.write", { title: "المحتوى والإشعارات مقفولين عليك" });
     await Promise.all([softData(loadCatalog(), null), softData(loadPlaces(), null)]);
@@ -70,7 +70,7 @@ export default {
       const link = input({ placeholder: "لينك داخل التطبيق (اختياري)", dir: "ltr" });
       const reason = input({ placeholder: "سبب الإرسال (بيتسجل في سجل التدقيق)" });
 
-      const userInput = input({ placeholder: "معرّف المستخدم (user_id) — ٣٦ حرف", dir: "ltr" });
+      const userInput = input({ placeholder: "معرّف المستخدم — ٣٦ حرف", dir: "ltr" });
       const extra = h("div", {});
       const syncAudience = () => {
         clear(extra);
@@ -114,7 +114,7 @@ export default {
         class: "btn btn--primary",
         onclick: async () => {
           if (title.value.trim().length < 2 || body.value.trim().length < 2) { toast("اكتب العنوان والنص", "error"); return; }
-          if (audienceType.value === "user" && userInput.value.trim().length < 30) { toast("اكتب معرّف مستخدم صحيح", "error"); return; }
+          if (audienceType.value === "user" && userInput.value.trim().length < 30) { toast("معرّف المستخدم مش صحيح. لازم ٣٦ حرف.", "error"); return; }
           if (audienceType.value === "test" && testPicked.size === 0) { toast("اختار حساب اختباري واحد على الأقل", "error"); return; }
           sendBtn.disabled = true;
           try {
@@ -124,7 +124,7 @@ export default {
               p_body: body.value.trim(),
               p_reason: reason.value.trim() || null,
             });
-            toast(`تم الإرسال — ${num(res?.sent ?? res?.count ?? 0)} إشعار`, "ok");
+            toast(`اتبعت — ${num(res?.sent ?? res?.count ?? 0)} إشعار`, "ok");
             title.value = ""; body.value = "";
           } catch (e) { toast(e.message, "error", 7000); }
           finally { sendBtn.disabled = false; }
@@ -134,7 +134,7 @@ export default {
       box.replaceChildren(h("div", { class: "stack" },
         sectionCard({
           title: "إشعار جديد",
-          subtitle: "إرسال لجمهور محدد بس — بيتسجل في سجل التدقيق بالسبب. الإرسال لكل المستخدمين بيتطلب موافقة محمد",
+          subtitle: "إرسال لجمهور محدد. الإرسال للكل محتاج موافقة مدير النظام.",
           body: h("div", { class: "card__body" },
             h("div", { class: "grid grid--2" },
               field("المستهدفون", audienceType),
@@ -156,7 +156,7 @@ export default {
       try { rows = asArray(await rpc(RPCS.templates, {}), ["templates"]); } catch (e) { loadErr = e; }
       box.replaceChildren(sectionCard({
         title: "قوالب الإشعارات",
-        subtitle: "كل حدث أساسي ليه قالب بكود ثابت — الباك اند بيستخدمه وقت الحدث",
+        subtitle: "كل حدث ليه قالب ثابت. الباك اند بيستخدمه وقت الحدث.",
         body: table({
           head: ["الكود", "العنوان", "النص", "الحالة", ""],
           rows: rows.map((t) => h("tr", {},
@@ -188,7 +188,7 @@ export default {
           class: "btn btn--primary",
           onclick: async () => {
             try {
-              if (!code.value.trim()) { toast("الكود مطلوب", "error"); return; }
+              if (!code.value.trim()) { toast("اكتب كود القالب.", "error"); return; }
               await rpc(RPCS.templateSave, {
                 p: {
                   code: code.value.trim(),
@@ -199,7 +199,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل قالب إشعار من لوحة الإدارة",
               });
-              toast("تم حفظ القالب", "ok"); m.close(); renderTab();
+              toast("القالب اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -246,7 +246,7 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (!slug.value.trim() || !title.value.trim()) { toast("الرابط والعنوان مطلوبين", "error"); return; }
+            if (!slug.value.trim() || !title.value.trim()) { toast("اكتب الرابط والعنوان.", "error"); return; }
             try {
               await rpc(RPCS.cmsPageSave, {
                 p: {
@@ -260,7 +260,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل صفحة محتوى من لوحة الإدارة",
               });
-              toast("تم الحفظ", "ok"); m.close(); renderTab();
+              toast("الصفحة اتحفظت", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -310,7 +310,7 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (!title.value.trim()) { toast("العنوان مطلوب", "error"); return; }
+            if (!title.value.trim()) { toast("اكتب عنوان البانر.", "error"); return; }
             try {
               await rpc(RPCS.bannerSave, {
                 p: {
@@ -324,7 +324,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل بانر من لوحة الإدارة",
               });
-              toast("تم الحفظ", "ok"); m.close(); renderTab();
+              toast("البانر اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -369,7 +369,7 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
-            if (!question.value.trim() || !answer.value.trim()) { toast("السؤال والجواب مطلوبين", "error"); return; }
+            if (!question.value.trim() || !answer.value.trim()) { toast("اكتب السؤال والجواب.", "error"); return; }
             try {
               await rpc(RPCS.faqSave, {
                 p: {
@@ -382,7 +382,7 @@ export default {
                 },
                 p_reason: reason.value.trim() || "تعديل سؤال شائع من لوحة الإدارة",
               });
-              toast("تم الحفظ", "ok"); m.close(); renderTab();
+              toast("السؤال اتحفظ", "ok"); m.close(); renderTab();
             } catch (e) { toast(e.message, "error", 7000); }
           },
         }, "حفظ")],
@@ -416,16 +416,16 @@ export default {
                   class: f.is_enabled ? "btn btn--ghost btn--sm" : "btn btn--primary btn--sm",
                   onclick: async () => {
                     const why = prompt("سبب تغيير السويتش (إلزامي):", "");
-                    if (!why || why.trim().length < 3) { toast("سبب التغيير مطلوب", "error"); return; }
+                    if (!why || why.trim().length < 3) { toast("اكتب سبب التغيير.", "error"); return; }
                     try {
                       await rpc(RPCS.featureFlagSet, { p_key: f.key, p_enabled: !f.is_enabled, p_reason: why.trim() });
-                      toast("تم التحديث", "ok"); renderTab();
+                      toast("المفتاح اتحدّث", "ok"); renderTab();
                     } catch (e) { toast(e.message, "error", 7000); }
                   },
                 }, f.is_enabled ? "إيقاف" : "تشغيل")))))))
           : loadErr
             ? failureBody(loadErr, "cms.write", "مفاتيح الميزات مش بتتحمّل للحساب ده.")
-            : h("div", { class: "card__body" }, emptyState({ icon: "grid", title: "مفيش مفاتيح" })),
+            : h("div", { class: "card__body" }, emptyState({ icon: "grid", title: "مفيش مفاتيح تشغيل · ضيف أول مفتاح عشان تشغّل ميزة من غير نشر نسخة." })),
       }));
     }
 

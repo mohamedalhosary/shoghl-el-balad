@@ -69,7 +69,7 @@ function jsonBlock(v) {
 
 export default {
   title: "سجل التدقيق",
-  subtitle: "كل إجراء إداري: مين عمله وامتى وعلى أنهي سجل",
+  subtitle: "كل إجراء إداري: مين عمله، وامتى، وعلى أنهي سجل.",
   async render() {
     if (!can("audit.read")) return permissionState("audit.read", { title: "سجل التدقيق مقفول عليك" });
     /* فلتر مبدئي من الرابط: #/audit?entity=svc_commissions */
@@ -84,7 +84,7 @@ export default {
       { value: "delete", label: "حذف" },
       { value: "custom", label: "إجراءات مخصّصة" },
     ]);
-    const searchEl = input({ placeholder: "ابحث في التفاصيل أو اسم الموظف…" });
+    const searchEl = input({ placeholder: "ابحث في التفاصيل أو اسم اللي عمل العملية…" });
     const fromEl = h("input", { type: "date", class: "input", style: { maxWidth: "160px" } });
     const toEl = h("input", { type: "date", class: "input", style: { maxWidth: "160px" } });
     const rowsBox = h("div", { class: "stack" });

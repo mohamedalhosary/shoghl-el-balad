@@ -11,13 +11,13 @@ import { can } from "../lib/me.js";
 
 const TABS = [
   { key: "all", label: "الكل" },
-  { key: "sent", label: "مفتوحة" },
-  { key: "quoted", label: "وصلتها عروض" },
-  { key: "agreed", label: "متفق عليها" },
-  { key: "in_progress", label: "جاري التنفيذ" },
-  { key: "completed", label: "مكتملة" },
+  { key: "sent", label: "مستني عروض" },
+  { key: "quoted", label: "وصلت عروض" },
+  { key: "agreed", label: "اتفقنا" },
+  { key: "in_progress", label: "الشغل بدأ" },
+  { key: "completed", label: "خلص" },
   { key: "cancelled", label: "ملغية" },
-  { key: "disputed", label: "نزاعات" },
+  { key: "disputed", label: "عليه نزاع" },
 ];
 
 async function loadOrders(status = "all", villageId = null) {
@@ -118,7 +118,7 @@ function interveneDialog(o, action, parentModal) {
           if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
           try {
             await rpc(RPCS.orderIntervene, { p_order: o.id, p_action: action, p_reason: note });
-            toast("تم تنفيذ الإجراء", "ok");
+            toast("الإجراء اتنفّذ", "ok");
             m.close();
             parentModal?.close?.();
             window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -217,7 +217,7 @@ export async function openOrderDetail(o) {
 
 export default {
   title: "الطلبات والعروض",
-  subtitle: "كل طلب من لحظة نشره لحد إتمامه",
+  subtitle: "كل طلب، من لحظة نشره لحد ما يخلص.",
   async render() {
     await Promise.all([softData(loadCatalog(), null), softData(loadPlaces(), null)]);
     let active = "all";

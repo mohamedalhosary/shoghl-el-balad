@@ -10,7 +10,7 @@ const KIND_LABEL = { markaz: "مركز", city: "مدينة", neighborhood: "حي
 
 export default {
   title: "الأماكن",
-  subtitle: "التغطية الجغرافية: محافظات ومراكز ومدن وقرى وعزب",
+  subtitle: "المحافظات والمراكز والقرى اللي بنشتغل فيها.",
   async render() {
     const wrap = h("div", { class: "stack" });
     const data = { govs: [], coverage: {} };
@@ -91,7 +91,7 @@ export default {
     function renderAreas() {
       clear(areaBox);
       const list = curAreas();
-      if (!list.length) { areaBox.append(emptyState({ title: "مفيش مراكز" })); return; }
+      if (!list.length) { areaBox.append(emptyState({ title: "مفيش مراكز لسه. ضيف أول مركز. لسه · ضيف أول مركز عشان تبدأ تقسّم القرى." })); return; }
       for (const a of list) {
         const active = a.id === ui.area;
         areaBox.append(h("button", {
@@ -193,7 +193,7 @@ export default {
           level === "village" ? field("خط العرض", lat, "اختياري — للخريطة والمسافات.") : null,
           level === "village" ? field("خط الطول", lng) : null,
           h("label", { class: "row" }, isOpen, "متاحة للناس دلوقتي"),
-          row ? null : h("label", { class: "row", style: { marginTop: "6px" } }, isTest, "مكان اختباري (is_test) — ميتحسبش في الأرقام")),
+          row ? null : h("label", { class: "row", style: { marginTop: "6px" } }, isTest, "مكان اختباري — ميتحسبش في الأرقام")),
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
@@ -209,7 +209,7 @@ export default {
                 is_active: row ? row.is_active !== false : true,
                 ...(row ? {} : { is_test: isTest.checked }),
               }});
-              toast("تم الحفظ", "ok"); m.close(); reload();
+              toast("المكان اتحفظ", "ok"); m.close(); reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -262,7 +262,7 @@ export default {
     /* مفاتيح داخلية مش للمستخدم */
     const HIDE_COLS = new Set(["id", "area_id", "village_id", "governorate_id", "provider_id"]);
     function genericTable(rows, emptyText) {
-      if (!Array.isArray(rows) || !rows.length) return h("div", { class: "card__body" }, emptyState({ icon: "check", title: emptyText || "مفيش ملاحظات" }));
+      if (!Array.isArray(rows) || !rows.length) return h("div", { class: "card__body" }, emptyState({ icon: "check", title: emptyText || "مفيش ملاحظات على الأماكن دي" }));
       const first = rows.find((r) => r && typeof r === "object") || {};
       const keys = Object.keys(first).filter((k) => !HIDE_COLS.has(k) && (first[k] === null || typeof first[k] !== "object")).slice(0, 7);
       return h("div", { class: "tableWrap" }, h("table", { class: "table" },
@@ -345,7 +345,7 @@ export default {
       };
       return sectionCard({
         title: `أماكن مقفولة (${num(closed.length)})`,
-        subtitle: "is_open مش متفعّل — مش ظاهرة للمستخدمين ومش بتتقبل طلبات",
+        subtitle: "المنطقة مقفولة — مش ظاهرة للمستخدمين ومش بتتقبل طلبات",
         body: closed.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {}, h("th", {}, "الاسم"), h("th", {}, "النوع"), h("th", {}, "التابع لـ"), h("th", {}, "إجراء"))),
@@ -369,8 +369,8 @@ export default {
         if (!res.ok) {
           statusBox.append(emptyState({
             icon: "clock",
-            title: "svc_area_open_status لسه مش نازلة",
-            text: "أول ما 083 تنزل هتظهر حالة كل مركز وعدد المزوّدين والاهتمام. لحد ساعتها استخدم «المقفولة» و«تصفح».",
+            title: "حالة فتح المناطق لسه مش متاحة",
+            text: "حالة كل مركز وعدد المزوّدين والاهتمام هيظهروا هنا لما تتوفر. لحد ساعتها استخدم «المقفولة» و«تصفح».",
           }));
           return;
         }
@@ -408,7 +408,7 @@ export default {
             const res = await rpcAny([RPCS.areasAutoclose], { p_dry_run: true });
             if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
             const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || res.data?.closed || []);
-            toast("دي معاينة بس — مفيش أي حاجة اتقفلت", "ok");
+            toast("دي معاينة بس، ومفيش حاجة اتقفلت.", "ok");
             autoBox.append(genericTable(rows, "مفيش مراكز هتتقفل"));
           } catch (e) { toast(e.message, "error", 7000); }
         },
@@ -424,7 +424,7 @@ export default {
             const res = await rpcAny([RPCS.providersPerArea], {});
             if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
             const rows = Array.isArray(res.data) ? res.data : (res.data?.areas || []);
-            reportBox.append(genericTable(rows, "مفيش بيانات"));
+            reportBox.append(genericTable(rows, "مفيش بيانات في الفترة دي."));
           } catch (e) { toast(e.message, "error", 7000); }
         },
       }, "تقرير المزوّدين لكل مركز");
@@ -457,7 +457,7 @@ export default {
             const res = await rpcAny([RPCS.areasTreeAudit], {});
             if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
             const d = res.data;
-            if (Array.isArray(d)) { box.append(genericTable(d, "الشجرة سليمة — مفيش ملاحظات")); return; }
+            if (Array.isArray(d)) { box.append(genericTable(d, "الشجرة سليمة. مفيش ملاحظات.")); return; }
             const counts = d?.counts || {};
             box.append(h("div", { class: "card card--pad" },
               h("div", { class: "kv" }, h("span", {}, "المحافظات"), h("b", {}, num(counts.governorates))),
@@ -474,13 +474,13 @@ export default {
                 body: h("div", { class: "card__body" }, genericTable(clean, "مفيش")),
               }));
             }
-            if (!issues) box.append(h("div", { class: "card__body" }, emptyState({ icon: "check", title: "الشجرة سليمة — مفيش ملاحظات" })));
+            if (!issues) box.append(h("div", { class: "card__body" }, emptyState({ icon: "check", title: "الشجرة سليمة · مفيش قرى بدون مركز ولا تكرار أسماء." })));
           } catch (e) { toast(e.message, "error", 7000); }
         },
       }, "افحص الشجرة دلوقتي");
       return sectionCard({
         title: "فحص شجرة الأماكن",
-        subtitle: "svc_areas_tree_audit — بيدوّر على قرى بدون مركز، تكرار أسماء، وإحداثيات ناقصة",
+        subtitle: "بيدوّر على قرى بدون مركز، وتكرار أسماء، وإحداثيات ناقصة",
         body: h("div", { class: "card__body" }, h("div", { class: "stack" }, btn, box)),
       });
     }

@@ -24,7 +24,7 @@ const sumOf = (o, keys) => {
 
 export default {
   title: "الأخطاء",
-  subtitle: "أكثر الأخطاء تكرارًا في التطبيق — عشان تتصلح من الجذر",
+  subtitle: "أكتر الأخطاء تكرارًا في التطبيق، عشان تتصلح من الجذر.",
   async render() {
     const wrap = h("div", { class: "stack" });
     const kpiBox = h("div", { class: "kpis" });
@@ -53,7 +53,7 @@ export default {
           body: h("div", { class: "card__body" }, emptyState({
             icon: "clock",
             title: "الدوال لسه مش نازلة على السيرفر",
-            text: "الشاشة مربوطة بـ svc_admin_errors و svc_admin_errors_summary (084). أول ما تنزل هتشتغل من غير أي تعديل.",
+            text: "الشاشة جاهزة ومستنية تفعيل تسجيل الأخطاء. أول ما يتفعّل هتشتغل من غير أي تعديل.",
           })),
         }));
         return;
@@ -79,7 +79,7 @@ export default {
 
       listBox.append(sectionCard({
         title: `الأكثر تكرارًا (${num(filtered.length)})`,
-        subtitle: "مرتبة بالأكثر ظهورًا — كل صف ممكن يكون نفس الخطأ على أكتر من مستخدم",
+        subtitle: "مرتبة بالأكثر ظهورًا. الصف الواحد ممكن يكون نفس الخطأ على كذا مستخدم.",
         body: filtered.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {},

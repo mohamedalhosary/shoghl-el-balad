@@ -82,7 +82,7 @@ const REPORT_TABLES = [
 
 export default {
   title: "التقارير",
-  subtitle: "أرقام المنصة وتصديرها لـ Excel",
+  subtitle: "أرقام المنصة، وتصديرها لـ Excel.",
   async render() {
     const wrap = h("div", { class: "stack" });
 
@@ -103,7 +103,7 @@ export default {
     if (financeDenied) {
       wrap.append(permissionState("finance.read", {
         title: "الأرقام المالية مقفولة عليك",
-        text: "المؤشرات المالية في التقرير ده جاية من ملخص المالية، والحساب اللي داخل مش معاه finance.read. مش معناها إن الأرقام صفر.",
+        text: "المؤشرات المالية في التقرير ده جاية من ملخص المالية، والحساب اللي داخل مش معاه صلاحية المالية. مش معناها إن الأرقام صفر.",
       }));
     } else {
     wrap.append(h("div", { class: "kpis" },
@@ -163,10 +163,10 @@ export default {
           const dateKey = (r) => r.created_at || r.issued_at || r.completed_at;
           if (fromEl.value) rows = rows.filter((r) => dateKey(r) && new Date(dateKey(r)) >= new Date(fromEl.value));
           if (toEl.value) rows = rows.filter((r) => dateKey(r) && new Date(dateKey(r)) <= new Date(toEl.value + "T23:59:59"));
-          if (!rows.length) { toast("مفيش بيانات في الفلتر ده", "error"); return; }
+          if (!rows.length) { toast("مفيش بيانات في الفلتر ده.", "error"); return; }
           const cols = def.cols.map(([key, label]) => ({ key, label }));
           downloadCsv(`${what.value}-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows, cols));
-          toast(`تم تصدير ${num(rows.length)} صف`, "ok");
+          toast(`اتصدّر ${num(rows.length)} صف`, "ok");
         } catch (e) {
           toast(e.message, "error", 6000);
         } finally {
@@ -192,7 +192,7 @@ export default {
         title: "ملخص المنصة",
         body: h("div", { class: "card__body" }, emptyState({
           icon: "chart", title: "مفيش ملخص جاهز",
-          text: "دوال التقارير لسه مش راجعة ببيانات. التصدير شغال عادي.",
+          text: "التقارير لسه مش جايبة بيانات. التصدير شغال عادي.",
         })),
       }));
     }

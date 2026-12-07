@@ -70,7 +70,7 @@ function toLocalInput(iso) {
 
 export default {
   title: "المجتمع المحلي",
-  subtitle: "أخبار وإعلانات وفعاليات وفرص عمل — بمراجعة قبل النشر",
+  subtitle: "أخبار وإعلانات وفعاليات وفرص عمل، بمراجعة قبل النشر.",
   async render() {
     if (!can("community.read")) return permissionState("community.read", { title: "المجتمع المحلي مقفول عليك" });
     let view = "posts";
@@ -107,7 +107,7 @@ export default {
           onclick: async () => {
             try {
               await rpc(RPCS.localPostStatus, { p_id: p.id, p_status: status, p_note: note.value || null });
-              toast("تم التحديث", "ok"); m.close(); render();
+              toast("اتحدّث", "ok"); m.close(); render();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, L.btn)],
@@ -172,7 +172,7 @@ export default {
         if (!title.value.trim()) { toast("اكتب عنوان المنشور", "error"); return; }
         if (!areaSel.value && !row) { toast("اختار المركز اللي المنشور هيظهر فيه", "error"); return; }
         if (status === "draft" && publishAt.value && !toIso(publishAt.value)) {
-          toast("موعد النشر مش صحيح", "error"); return;
+          toast("موعد النشر مش صحيح. راجع التاريخ.", "error"); return;
         }
         try {
           const v2 = await rpcAny([RPCS.localPostSaveV2], { p: payload(status), p_reason: null });
@@ -189,14 +189,14 @@ export default {
           field("النص", body),
           field("المركز", areaSel, row && !startArea ? "السيرفر مش بيرجّع مركز المنشور — لو سيبته فاضي هيفضل زي ما هو." : null),
           field("القرية (اختياري)", villageSel),
-          h("label", { class: "row", style: { marginBlock: "6px" } }, isTest, "منشور تجريبي (is_test) — ميتحسبش في الأرقام ويتشال بضغطة"),
+          h("label", { class: "row", style: { marginBlock: "6px" } }, isTest, "منشور تجريبي — ميتحسبش في الأرقام ويتشال بضغطة"),
           field("موعد النشر (اختياري)", publishAt),
           hint),
         footer: [
           h("button", {
             class: "btn btn--primary",
             onclick: () => {
-              if (!publishAt.value) { toast("حدد موعد النشر الأول", "error"); return; }
+              if (!publishAt.value) { toast("حدّد موعد النشر الأول.", "error"); return; }
               save("draft", `المنشور اتحفظ كمسودة وهيتنشر ${date(toIso(publishAt.value), { withTime: true })}`);
             },
           }, "جدولة النشر"),
@@ -218,7 +218,7 @@ export default {
         class: "btn btn--danger btn--sm",
         onclick: async () => {
           const target = testRows.filter((p) => p.status !== "archived");
-          if (!target.length) { toast("مفيش محتوى تجريبي ظاهر", "ok"); return; }
+          if (!target.length) { toast("مفيش محتوى تجريبي ظاهر.", "ok"); return; }
           const ok = await confirmDialog({
             title: "أرشفة كل المحتوى التجريبي",
             message: `${num(target.length)} منشور تجريبي هيختفي من التطبيق فورًا. المسح النهائي من القاعدة محتاج دالة مسح من الباك اند.`,
@@ -246,7 +246,7 @@ export default {
             title: "مسح المحتوى التجريبي نهائيًا",
             body: h("div", {},
               h("p", { class: "small muted" },
-                "هيتمسح كل محتوى is_test من القاعدة نهائيًا (منشورات وفرص وعروض وغيرها). الدالة بترفض من غير تأكيد، ومحتاجة أدمن مستوى super."),
+                "هيتمسح كل المحتوى التجريبي نهائيًا: منشورات وفرص وعروض وغيرها. الإجراء ده للمدير العام بس، ومحتاج تأكيد."),
               h("p", { class: "small", style: { fontWeight: 700 } },
                 "مهم: ملفات التخزين (الصور) مش بتتمسح بالدالة — لازم تمسحها من اللوحة بعد كده."),
               h("p", { class: "small muted" },
@@ -263,7 +263,7 @@ export default {
             try {
               const res = await rpcAny([RPCS.purgeTestContent], { p_confirm: true, p_dry_run: false });
               if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
-              toast("اتمسح المحتوى التجريبي — افتكر تمسح ملفات التخزين من اللوحة", "ok", 9000);
+              toast("المحتوى التجريبي اتمسح. افتكر تمسح ملفات التخزين من اللوحة.", "ok", 9000);
               pm.close(); render();
             } catch (e) { toast(e.message, "error", 8000); go.disabled = false; }
           });
@@ -376,7 +376,7 @@ export default {
           field("الوصف", description),
           h("div", { class: "grid grid--3" }, field("الأجر (ج.م)", wage), field("وحدة الأجر", wageUnit), field("عدد المطلوب", seats)),
           h("div", { class: "grid grid--3" }, field("القرية", village), field("تاريخ العمل", workDate), field("آخر يوم للتقديم", expiresAt)),
-          h("label", { class: "row" }, isTest, "فرصة اختبارية (is_test) — ميتحسبش في الأرقام")),
+          h("label", { class: "row" }, isTest, "فرصة اختبارية — ميتحسبش في الأرقام")),
         footer: [
           h("button", { class: "btn btn--primary", onclick: () => save("published", "الفرصة اتنشرت") }, row ? "حفظ ونشر" : "نشر الفرصة"),
           h("button", { class: "btn btn--ghost", onclick: () => save("pending_review", "الفرصة اتبعتت للمراجعة") }, "حفظ ومراجعة"),

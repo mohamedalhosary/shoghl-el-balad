@@ -17,7 +17,7 @@ const months = (m) => (Number(m) > 0 ? `${num(m)} شهر` : "دائم");
 
 export default {
   title: "سياسة الاحتفاظ",
-  subtitle: "مدد الاحتفاظ بالبيانات ومعاينة اللي هيتأثر (أعداد بس، من غير تنفيذ)",
+  subtitle: "مدد الاحتفاظ بالبيانات، ومعاينة اللي هيتأثر. أعداد بس، من غير تنفيذ.",
   async render() {
     let rows = [], preview = null;
     try {
@@ -47,7 +47,7 @@ export default {
         kpiCard({ label: "سويتش التنفيذ", value: enabled ? "مفتوح" : "مقفول", icon: "shield", tone: enabled ? "green" : "amber", foot: "retention_enabled" }),
         kpiCard({ label: "هيتأثر لو اتنفّذ", value: num(data?.total_would_affect ?? 0), icon: "chart", tone: "blue", foot: data?.dry_run === false ? "" : "معاينة فقط" }),
         kpiCard({ label: "صلاحية المعاينة", value: canWrite ? "متاحة" : "غير متاحة", icon: "check", tone: canWrite ? "green" : "gray", foot: "settings.write" }));
-      if (!rows.length) { box.replaceChildren(emptyState({ title: "مفيش قواعد احتفاظ" })); return; }
+      if (!rows.length) { box.replaceChildren(emptyState({ title: "مفيش قواعد احتفاظ · ضيف قاعدة الأول عشان النظام يعرف يمسح إيه وامتى." })); return; }
       box.replaceChildren(h("div", { class: "tableWrap" }, h("table", { class: "table" },
         h("thead", {}, h("tr", {}, ...["نوع البيانات", "الجدول/المخزن", "الإجراء", "المدة", "مفعّلة", "هيتأثر", "ملاحظات"].map((t) => h("th", {}, t)))),
         h("tbody", {}, ...rows.map((r) => h("tr", {},
@@ -66,7 +66,7 @@ export default {
       try {
         data = await rpc(RPCS.retentionRun, { p_dry_run: true });
         draw();
-        toast("المعاينة تمت — مفيش حاجة اتمسحت", "ok");
+        toast("المعاينة خلصت، ومفيش حاجة اتمسحت.", "ok");
       } catch (e) { toast(e.message, "error", 7000); }
       dryBtn.removeAttribute("disabled"); dryBtn.textContent = "معاينة";
     } }, "معاينة");
@@ -76,7 +76,7 @@ export default {
     return h("div", { class: "stack" }, kpiBox,
       sectionCard({
         title: "القواعد",
-        subtitle: "«معاينة» بتحسب الأعداد بس ومش بتمسح حاجة. التنفيذ الفعلي معطّل لحد ما الباك اند يفتح السويتش.",
+        subtitle: "المعاينة بتحسب الأعداد بس. التنفيذ معطّل لحد ما السويتش يتفتح.",
         actions: [dryBtn, runBtn],
         body: box,
       }));

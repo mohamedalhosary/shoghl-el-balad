@@ -49,7 +49,7 @@ function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange
       await rpc(setRpc, { [arg]: id, p_kind: kind, p_value: res.publicUrl, p_reason: "رفع وربط صورة من لوحة الإدارة" });
       img.src = res.publicUrl; state.textContent = "تم الرفع والربط";
       del.style.display = "";
-      toast("تم رفع الصورة وربطها", "ok");
+      toast("الصورة اترفعت واتربطت", "ok");
       up.textContent = "رفع وربط"; file.value = "";
       if (onChange) onChange();
     } catch (e) {
@@ -58,12 +58,12 @@ function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange
     }
   });
   del.addEventListener("click", async () => {
-    if (!confirm("إزالة الربط؟ الملف نفسه بيفضل في التخزين.")) return;
+    if (!confirm("هيتشال ربط الصورة. الملف نفسه بيفضل في التخزين. تكمّل؟")) return;
     try {
       await rpc(clearRpc, { [arg]: id, p_kind: kind });
       img.style.display = "none"; img.removeAttribute("src");
       state.textContent = "مفيش صورة"; del.style.display = "none";
-      toast("تم إزالة الربط", "ok");
+      toast("الربط اتشال", "ok");
       if (onChange) onChange();
     } catch (e) { toast(e.message, "error", 7000); }
   });
@@ -132,7 +132,7 @@ function slugify(s) {
 
 export default {
   title: "الأقسام والخدمات",
-  subtitle: "شجرة الأقسام والخدمات والأسئلة والتخصصات",
+  subtitle: "الأقسام والخدمات والأسئلة اللي بتتغير من هنا.",
   async render() {
     const wrap = h("div", { class: "stack" });
     /* الكتابة في التصنيفات محتاجة catalog.write — من غيرها الشاشة للقراءة بس */
@@ -214,14 +214,14 @@ export default {
 
     function renderTree() {
       clear(treeBox);
-      if (!state.mains.length) { treeBox.append(emptyState({ title: "مفيش أقسام" })); return; }
+      if (!state.mains.length) { treeBox.append(emptyState({ title: "مفيش أقسام لسه · ضيف أول قسم، وهتظهر للمستخدمين في التطبيق." })); return; }
       for (const m of state.mains) treeBox.append(catRow(m, 0));
     }
 
     function renderDetail() {
       clear(detailBox);
       const cat = cur();
-      if (!cat) { detailBox.append(emptyState({ icon: "layers", title: "اختار قسم" })); return; }
+      if (!cat) { detailBox.append(emptyState({ icon: "layers", title: "اختار قسم عشان تشوف خدماته." })); return; }
 
       const parent = cat.parent_id ? findCat(cat.parent_id) : null;
       const services = cat.services || [];
@@ -359,7 +359,7 @@ export default {
                 h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
                   h("button", { class: "btn btn--ghost btn--sm", onclick: () => editField(cat, f) }, "تعديل"),
                   mayWriteCatalog ? h("button", { class: "btn btn--danger btn--sm", onclick: () => hideField(f) }, "إخفاء") : null)))))))
-          : h("div", { class: "card__body" }, emptyState({ icon: "doc", title: "مفيش أسئلة" })),
+          : h("div", { class: "card__body" }, emptyState({ icon: "doc", title: "مفيش أسئلة على الخدمة دي · ضيف سؤال لو محتاج تفاصيل أكتر من العميل." })),
       });
     }
 
