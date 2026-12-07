@@ -319,22 +319,28 @@ def install_splash() -> None:
 
 def enable_desugaring() -> None:
     """flutter_local_notifications 18 بيحتاج core library desugaring
-    (بيستخدم java.time على minSdk أقل من 26). ومن غيره البناء بيفشل بـ
-    "Dependency ':flutter_local_notifications' requires core library desugaring".
-    كمان لازم Java و Kotlin يبقوا على نفس الـJVM target (17) وإلا Gradle بيرفض."""
+    (java.time على minSdk أقل من 26). من غيره البناء بيفشل بـ
+    "requires core library desugaring".
+    ملاحظة مهمة: بنعدّل بلوك compileOptions الموجود بدل ما نضيف بلوك android{}
+    جديد، وبنستخدم JavaVersion.VERSION_17 عشان يطابق Kotlin. ممنوع نستخدم
+    kotlinOptions — AGP 9 بيعتبرها deprecated وبتوقع سكربت الـbuild."""
+    import re
+
     kts = ROOT / "android/app/build.gradle.kts"
     if kts.exists():
         s = kts.read_text(encoding="utf-8")
         if "coreLibraryDesugaring" not in s:
             s = s.replace("JavaVersion.VERSION_11", "JavaVersion.VERSION_17")
-            s += (
-                "\nandroid {\n    compileOptions {\n"
-                "        isCoreLibraryDesugaringEnabled = true\n"
-                "        sourceCompatibility = JavaVersion.VERSION_17\n"
-                "        targetCompatibility = JavaVersion.VERSION_17\n"
-                "    }\n    kotlinOptions { jvmTarget = \"17\" }\n}\n"
-                '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
-            )
+            if re.search(r"compileOptions\s*\{", s):
+                s = re.sub(r"compileOptions\s*\{",
+                           "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+                           s, count=1)
+            else:
+                s += ("\nandroid {\n    compileOptions {\n"
+                      "        isCoreLibraryDesugaringEnabled = true\n"
+                      "        sourceCompatibility = JavaVersion.VERSION_17\n"
+                      "        targetCompatibility = JavaVersion.VERSION_17\n    }\n}\n")
+            s += ('\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n')
             kts.write_text(s, encoding="utf-8")
         print("desugaring: enabled (kts, JVM 17)")
         return
@@ -342,14 +348,16 @@ def enable_desugaring() -> None:
     s = gr.read_text(encoding="utf-8")
     if "coreLibraryDesugaring" not in s:
         s = s.replace("JavaVersion.VERSION_11", "JavaVersion.VERSION_17")
-        s += (
-            "\nandroid {\n    compileOptions {\n"
-            "        coreLibraryDesugaringEnabled true\n"
-            "        sourceCompatibility JavaVersion.VERSION_17\n"
-            "        targetCompatibility JavaVersion.VERSION_17\n"
-            "    }\n    kotlinOptions { jvmTarget = '17' }\n}\n"
-            "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
-        )
+        if re.search(r"compileOptions\s*\{", s):
+            s = re.sub(r"compileOptions\s*\{",
+                       "compileOptions {\n        coreLibraryDesugaringEnabled true",
+                       s, count=1)
+        else:
+            s += ("\nandroid {\n    compileOptions {\n"
+                  "        coreLibraryDesugaringEnabled true\n"
+                  "        sourceCompatibility JavaVersion.VERSION_17\n"
+                  "        targetCompatibility JavaVersion.VERSION_17\n    }\n}\n")
+        s += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
         gr.write_text(s, encoding="utf-8")
     print("desugaring: enabled (groovy, JVM 17)")
 
