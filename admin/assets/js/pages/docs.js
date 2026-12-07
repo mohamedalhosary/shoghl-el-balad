@@ -184,7 +184,14 @@ export default {
       searchPlaceholder: "ابحث باسم المزوّد أو نوع المستند…",
       load: async ({ search }) => {
         const filters = active === "all" ? {} : { status: `eq.${active}` };
-        const { rows } = await select("svc_provider_docs", { filters, order: "created_at.desc", limit: 300 });
+        let rows = [];
+        try {
+          ({ rows } = await select("svc_provider_docs", { filters, order: "created_at.desc", limit: 300 }));
+        } catch (e) {
+          /* فشل القراءة مش «مفيش مستندات» — بنطلع الخطأ بدل ما نورّي أصفار */
+          kpiBox.replaceChildren();
+          throw e;
+        }
         const filtered = search
           ? rows.filter((d) => `${providerName(d)} ${KIND_LABEL[d.kind] || d.kind}`.toLowerCase().includes(search.toLowerCase()))
           : rows;

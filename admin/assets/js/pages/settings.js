@@ -5,6 +5,7 @@ import { h, toast, field, input, errorState, pill } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { money, pct, date, num } from "../lib/format.js";
+import { can } from "../lib/me.js";
 
 export default {
   title: "الإعدادات",
@@ -44,8 +45,11 @@ export default {
       commission_rate_after: input({ type: "number", step: "0.1", value: rateAfter }),
     };
 
+    const mayWriteSettings = can("settings.write");
     const saveBtn = h("button", {
       class: "btn btn--primary",
+      disabled: mayWriteSettings ? null : "disabled",
+      title: mayWriteSettings ? "" : "محتاج صلاحية settings.write",
       onclick: async () => {
         saveBtn.disabled = true; saveBtn.textContent = "بنحفظ…";
         const perDay = Math.min(100, Math.max(1, Number(f.max_orders_per_day.value) || 10));
@@ -77,6 +81,7 @@ export default {
 
     const testBtn = h("button", {
       class: `btn ${s.hide_test_data ? "btn--ghost" : "btn--soft"}`,
+      disabled: mayWriteSettings ? null : "disabled",
       onclick: async (e) => {
         const next = !s.hide_test_data;
         try {

@@ -5,6 +5,8 @@ import { h, pill, emptyState, toast, modal, textarea, field, selectEl, errorStat
 import { sectionCard, kpiCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num } from "../lib/format.js";
+import { can } from "../lib/me.js";
+import { permissionState } from "../lib/parts.js";
 
 const REPORT_STATUS = {
   open: { label: "مفتوح", tone: "amber" },
@@ -55,6 +57,9 @@ export default {
   title: "المراجعة والبلاغات",
   subtitle: "بلاغات المحتوى والنزاعات والتقييمات",
   async render() {
+    if (!can("moderation.reports") && !can("moderation.content")) {
+      return permissionState(["moderation.reports", "moderation.content"], { title: "المراجعة والبلاغات مقفولة عليك" });
+    }
     const wrap = h("div", { class: "stack" });
     const kpiBox = h("div", { class: "kpis" });
     let reports = [];

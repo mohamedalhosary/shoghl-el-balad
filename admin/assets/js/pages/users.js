@@ -5,6 +5,7 @@ import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, ic
 import { listController, kvList, sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num, phone } from "../lib/format.js";
+import { can } from "../lib/me.js";
 
 const ROLE_TABS = [
   { key: "", label: "الكل" },
@@ -232,7 +233,7 @@ export default {
         title: "إدارة المستخدم",
         body,
         footer: [
-          h("button", {
+          can("users.roles") ? h("button", {
             class: "btn btn--primary",
             onclick: async () => {
               try {
@@ -245,19 +246,19 @@ export default {
                 m.close(); list.reload();
               } catch (e) { toast(e.message, "error", 6000); }
             },
-          }, "حفظ"),
-          h("button", {
-            class: "btn btn--soft",
-            onclick: () => testToggleDialog(u, m),
-          }, u.is_test ? "رفع صفة الاختبار" : "تعليم كاختباري"),
-          h("button", {
+          }, "حفظ") : null,
+          can("users.roles") ? h("button", {
             class: "btn btn--soft",
             onclick: () => resetPasswordDialog(u, m),
-          }, "إعادة تعيين كلمة السر"),
-          h("button", {
+          }, "إعادة تعيين كلمة السر") : null,
+          can("users.block") ? h("button", {
             class: `btn ${u.is_blocked ? "btn--ghost" : "btn--danger"}`,
             onclick: () => blockDialog(u, m),
-          }, u.is_blocked ? "فك الحظر" : "تعطيل الحساب"),
+          }, u.is_blocked ? "فك الحظر" : "تعطيل الحساب") : null,
+          !can("users.roles") || !can("users.block")
+            ? h("div", { class: "small muted", style: { marginTop: "6px" } },
+                `أزرار مقفولة على حسابك: ${[!can("users.roles") ? "الأدوار/كلمة السر (users.roles)" : null, !can("users.block") ? "الحظر (users.block)" : null].filter(Boolean).join(" · ")}`)
+            : null,
         ],
       });
     }

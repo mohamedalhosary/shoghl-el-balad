@@ -180,9 +180,12 @@ export async function refreshSession() {
     const s = normalizeSession({ ...data, user: data.user || session.data.user });
     session.save(s);
     return s;
-  } catch {
-    session.clear();
-    return null;
+  } catch (e) {
+    /* ٤٠٠/٤٠١ = الـrefresh token نفسه بايظ → امسح الجلسة.
+       شبكة أو ٥٠٠ = معرفناش نسأل → سيب الجلسة، والفشل يطلع لفوق كخطأ مواصلات. */
+    const st = Number(e?.status || 0);
+    if (st === 400 || st === 401 || st === 403) { session.clear(); return null; }
+    throw e;
   }
 }
 

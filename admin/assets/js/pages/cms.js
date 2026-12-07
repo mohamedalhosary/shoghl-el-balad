@@ -7,6 +7,7 @@ import { asArray } from "../lib/data.js";
 import { loadCatalog, loadPlaces, allVillages, allServices } from "../lib/refs.js";
 import { date, num } from "../lib/format.js";
 import { can } from "../lib/me.js";
+import { permissionState } from "../lib/parts.js";
 
 const TABS = [
   { key: "send", label: "إرسال إشعار" },
@@ -28,6 +29,7 @@ export default {
   title: "الإشعارات والمحتوى",
   subtitle: "إشعارات المستخدمين وصفحات المحتوى والبانرات والأسئلة الشائعة",
   async render() {
+    if (!can("cms.write")) return permissionState("cms.write", { title: "المحتوى والإشعارات مقفولين عليك" });
     await Promise.all([loadCatalog().catch(() => {}), loadPlaces().catch(() => {})]);
     let tab = "send";
     const box = h("div");

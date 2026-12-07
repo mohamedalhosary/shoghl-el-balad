@@ -371,9 +371,11 @@ export default {
         { label: "الصافي", align: "end", render: (p) => h("b", {}, money(p.net)) },
         { label: "الحالة", render: (p) => pill(p.status, { [p.status]: statusOf(STATUS.payout, p.status) }) },
         { label: "", render: (p) => p.status !== "paid"
-            ? h("div", { class: "row", style: { gap: "6px" } },
-                p.status === "pending" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPayout(p, "approved") }, "اعتماد") : null,
-                h("button", { class: "btn btn--primary btn--sm", onclick: () => setPayout(p, "paid") }, "تم التحويل"))
+            ? (canSettleManually()
+                ? h("div", { class: "row", style: { gap: "6px" } },
+                    p.status === "pending" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPayout(p, "approved") }, "اعتماد") : null,
+                    h("button", { class: "btn btn--primary btn--sm", onclick: () => setPayout(p, "paid") }, "تم التحويل"))
+                : h("span", { class: "small muted" }, "اعتماد التسوية والتحويل محتاجين صلاحية finance.settlements"))
             : h("span", { class: "small muted" }, date(p.paid_at)) },
       ];
       box.replaceChildren(tableCard({
@@ -386,18 +388,21 @@ export default {
 
     async function setPayout(p, status) {
       const ref = input({ placeholder: "رقم مرجع التحويل (اختياري)", dir: "ltr" });
+      const reason = textarea({ placeholder: "سبب القرار (إلزامي — ٥ حروف على الأقل) وبيتسجل في سجل التدقيق", rows: 3 });
       const m = modal({
         title: status === "paid" ? "تأكيد التحويل" : "اعتماد التسوية",
         body: h("div", {},
           h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
             h("div", { class: "kv" }, h("span", {}, "المزوّد"), h("b", {}, p.provider_name || "—")),
             h("div", { class: "kv" }, h("span", {}, "الصافي"), h("b", {}, money(p.net)))),
-          field("مرجع التحويل", ref)),
+          field("مرجع التحويل", ref),
+          field("السبب", reason)),
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
+            if (reason.value.trim().length < 5) { toast("اكتب سبب القرار (٥ حروف على الأقل)", "error"); return; }
             try {
-              await rpc(RPCS.payoutSet, { p_id: p.id, p_status: status, p_reference: ref.value.trim() || null });
+              await rpc(RPCS.payoutSet, { p_id: p.id, p_status: status, p_reference: ref.value.trim() || null, p_reason: reason.value.trim() });
               toast("تم التحديث", "ok"); m.close(); reset("payouts"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
@@ -510,18 +515,19 @@ export default {
               h("div", { class: "kv" }, h("span", {}, "إجمالي قيمة العمولة"), h("b", {}, money(total, { decimals: 2 })))),
             field("طريقة التحصيل", method),
             field("المرجع", reference),
-            field("ملاحظة", note)),
+            field("سبب التسوية (إلزامي — ٥ حروف على الأقل)", note)),
           footer: [h("button", {
             class: "btn btn--primary",
             onclick: async () => {
+              if (note.value.trim().length < 5) { toast("اكتب سبب التسوية (٥ حروف على الأقل)", "error"); return; }
               try {
                 await rpc(RPCS.commissionSettle, {
                   p_provider: pid,
                   p_commission_ids: picked,
                   p_method: method.value,
                   p_reference: reference.value.trim() || null,
-                  p_note: note.value.trim() || null,
-                  p_reason: note.value.trim() || "تسوية عمولة من لوحة الإدارة",
+                  p_note: note.value.trim(),
+                  p_reason: note.value.trim(),
                 });
                 toast("تم تكوين التسوية", "ok"); m.close(); loadProvider(); reset("summary"); reset("commissions");
               } catch (e) { toast(e.message, "error", 7000); }
@@ -596,12 +602,14 @@ export default {
             h("div", { class: "kv" }, h("span", {}, "الطلب"), h("b", {}, r.order_code || "—")),
             h("div", { class: "kv" }, h("span", {}, "المبلغ"), h("b", {}, money(r.amount))),
             h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, r.reason || "—"))),
-          field("ملاحظة", note)),
+          field("سبب القرار", note)),
         footer: [h("button", {
           class: `btn ${approve ? "btn--primary" : "btn--danger"}`,
           onclick: async () => {
+            if (note.value.trim().length < 5) { toast("اكتب سبب القرار (٥ حروف على الأقل)", "error"); return; }
             try {
-              await rpc(RPCS.refundDecide, { p_id: r.id, p_approve: approve, p_note: note.value || null });
+              /* التوقيع الحقيقي على السيرفر: p_refund (مش p_id) — اتأكد بالفحص */
+              await rpc(RPCS.refundDecide, { p_refund: r.id, p_approve: approve, p_note: note.value.trim() });
               toast("تم تسجيل القرار", "ok"); m.close(); reset("refunds"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
@@ -645,8 +653,9 @@ export default {
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
+            if (decision.value.trim().length < 5) { toast("اكتب تفاصيل القرار (٥ حروف على الأقل)", "error"); return; }
             try {
-              await rpc(RPCS.disputeResolve, { p_id: d.id, p_status: status.value, p_decision: decision.value.trim() || null });
+              await rpc(RPCS.disputeResolve, { p_id: d.id, p_status: status.value, p_decision: decision.value.trim() });
               toast("تم تسجيل القرار", "ok"); m.close(); reset("disputes"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },

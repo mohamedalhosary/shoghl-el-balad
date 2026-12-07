@@ -4,6 +4,7 @@ import { rpc, select, uploadCatalogImage, checkImage } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, clear, errorState, icon } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { money, num } from "../lib/format.js";
+import { can } from "../lib/me.js";
 
 
 /* حالة القسم المعروضة: hidden = is_hidden && is_active، archived = is_hidden && !is_active */
@@ -24,8 +25,8 @@ function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange
   const state = h("span", { class: "small muted" }, value ? "مربوط حاليًا" : "مفيش صورة");
   const file = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", style: { display: "none" } });
   const pick = h("button", { type: "button", class: "btn btn--soft btn--sm" }, "اختار صورة");
-  const up = h("button", { type: "button", class: "btn btn--primary btn--sm", disabled: "disabled" }, "رفع وربط");
-  const del = h("button", { type: "button", class: "btn btn--danger btn--sm", style: { display: value ? "" : "none" } }, kind === "icon" ? "شيل الأيقونة" : "شيل الصورة");
+  const up = h("button", { type: "button", class: "btn btn--primary btn--sm", disabled: "disabled", style: can("catalog.write") ? {} : { display: "none" } }, "رفع وربط");
+  const del = h("button", { type: "button", class: "btn btn--danger btn--sm", style: { display: value && can("catalog.write") ? "" : "none" } }, kind === "icon" ? "شيل الأيقونة" : "شيل الصورة");
   file.addEventListener("change", () => {
     const f = file.files && file.files[0];
     if (!f) return;
@@ -133,6 +134,12 @@ export default {
   subtitle: "شجرة الأقسام والخدمات والأسئلة والتخصصات",
   async render() {
     const wrap = h("div", { class: "stack" });
+    /* الكتابة في التصنيفات محتاجة catalog.write — من غيرها الشاشة للقراءة بس */
+    const mayWriteCatalog = can("catalog.write");
+    if (!mayWriteCatalog) {
+      wrap.append(h("div", { class: "note" },
+        "الشاشة دي للقراءة بس على حسابك — التعديل محتاج صلاحية catalog.write."));
+    }
     const state = { mains: [], active: null, tab: "data", open: {}, places: null };
     const kpiBox = h("div", { class: "kpis" });
     const treeBox = h("div", { class: "stack", style: { gap: "4px" } });
@@ -325,7 +332,7 @@ export default {
       return sectionCard({
         title: "الخدمات",
         subtitle: `${num(services.length)} خدمة تحت القسم ده`,
-        actions: h("button", { class: "btn btn--primary btn--sm", onclick: () => editService(cat, null) }, "+ خدمة"),
+        actions: mayWriteCatalog ? h("button", { class: "btn btn--primary btn--sm", onclick: () => editService(cat, null) }, "+ خدمة") : null,
         body: services.length
           ? h("div", { class: "tableWrap" },
               h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, ...trs)))
@@ -338,7 +345,7 @@ export default {
       return sectionCard({
         title: "الأسئلة الديناميكية",
         subtitle: "بتظهر للعميل وقت إنشاء الطلب أو للمزوّد وقت التسجيل",
-        actions: h("button", { class: "btn btn--primary btn--sm", onclick: () => editField(cat, null) }, "+ سؤال"),
+        actions: mayWriteCatalog ? h("button", { class: "btn btn--primary btn--sm", onclick: () => editField(cat, null) }, "+ سؤال") : null,
         body: fields.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
               h("thead", {}, h("tr", {}, h("th", {}, "السؤال"), h("th", {}, "النوع"), h("th", {}, "يخص"), h("th", {}, "إلزامي"), h("th", {}, "الحالة"), h("th", {}, ""))),
@@ -350,7 +357,7 @@ export default {
                 h("td", {}, f.is_active ? h("span", { class: "pill pill--green" }, "مفعّل") : h("span", { class: "pill pill--gray" }, "موقوف")),
                 h("td", {}, h("div", { class: "row", style: { gap: "6px" } },
                   h("button", { class: "btn btn--ghost btn--sm", onclick: () => editField(cat, f) }, "تعديل"),
-                  h("button", { class: "btn btn--danger btn--sm", onclick: () => hideField(f) }, "إخفاء"))))))))
+                  mayWriteCatalog ? h("button", { class: "btn btn--danger btn--sm", onclick: () => hideField(f) }, "إخفاء") : null)))))))
           : h("div", { class: "card__body" }, emptyState({ icon: "doc", title: "مفيش أسئلة" })),
       });
     }
@@ -670,7 +677,7 @@ export default {
     wrap.append(h("div", { class: "stack" },
       kpiBox,
       h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
-        h("button", { class: "btn btn--primary btn--sm", onclick: () => editCategory(null) }, "+ قسم رئيسي")),
+        mayWriteCatalog ? h("button", { class: "btn btn--primary btn--sm", onclick: () => editCategory(null) }, "+ قسم رئيسي") : null),
       h("div", { class: "grid--catalog" },
         h("section", { class: "card card--pad" },
           h("div", { class: "row row--between", style: { marginBottom: "10px" } }, h("h3", { style: { fontSize: "15px" } }, "شجرة الأقسام")),

@@ -5,6 +5,8 @@ import { h, emptyState, modal, selectEl, input, toast } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num, actionLabel, entityLabel } from "../lib/format.js";
+import { can } from "../lib/me.js";
+import { permissionState } from "../lib/parts.js";
 
 const PAGE = 100;
 
@@ -68,6 +70,7 @@ export default {
   title: "سجل التدقيق",
   subtitle: "كل إجراء إداري: مين عمله وامتى وعلى أنهي سجل",
   async render() {
+    if (!can("audit.read")) return permissionState("audit.read", { title: "سجل التدقيق مقفول عليك" });
     /* فلتر مبدئي من الرابط: #/audit?entity=svc_commissions */
     const hashQuery = (location.hash.split("?")[1] || "");
     const preset = new URLSearchParams(hashQuery).get("entity") || "";

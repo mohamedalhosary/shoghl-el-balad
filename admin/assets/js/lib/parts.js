@@ -124,3 +124,18 @@ export function metricNote(text) {
 export function num0(v) { return num(v); }
 
 export function emptyBlock(title, text) { return emptyState({ title, text }); }
+
+/* بوابة صلاحية على مستوى الشاشة: الشاشة المقفولة بتقول إنها مقفولة،
+   مش بتوري أصفار وتخلّي المستخدم يفتكر إن مفيش بيانات. */
+export function permissionState(perms, { title = "مش عندك صلاحية للشاشة دي", text } = {}) {
+  const list = Array.isArray(perms) ? perms : [perms];
+  return sectionCard({
+    title,
+    subtitle: "الشاشة مقفولة على مستوى الصلاحية",
+    body: h("div", { class: "card__body" },
+      h("p", { class: "small", style: { margin: "0 0 6px", lineHeight: "1.9" } },
+        text || `الحساب اللي داخل مش معاه الصلاحية (${list.join(" / ")})، فمفيش أي بيانات بتتحمّل هنا.`),
+      h("p", { class: "small muted", style: { margin: 0, lineHeight: "1.9" } },
+        "دي مش «مفيش بيانات» — دي صلاحية ناقصة. كلّم مدير النظام لو المفروض تكون معاك.")),
+  });
+}

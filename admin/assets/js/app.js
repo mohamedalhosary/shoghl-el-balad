@@ -3,6 +3,7 @@ import { CONFIG, RPCS } from "./config.js";
 import { session, signIn, signOut, rpc, select } from "./lib/api.js";
 import { $, $$, h, clear, toast, mountIcons, errorState, icon } from "./lib/ui.js";
 import { initials } from "./lib/format.js";
+import { VERSION } from "./version.js";
 
 import dashboard from "./pages/dashboard.js";
 import users from "./pages/users.js";
@@ -51,26 +52,53 @@ function showApp() {
   $("#app-view").hidden = false;
 }
 
+/* ٤٠١/٤٠٣/٤٢٥٠١ = المستخدم مش من حقه يكون هنا → امسح الجلسة.
+   أي حاجة تانية (شبكة، ٥٠٠، timeout) = معرفناش نسأل → سيب الجلسة زي ما هي. */
+function isAuthFailure(e) {
+  const st = Number(e?.status || 0);
+  if (st === 401 || st === 403) return true;
+  if (String(e?.code || "") === "42501") return true;
+  return false;
+}
+
 async function bootSession() {
   const s = session.load();
-  if (!s?.access_token) return false;
+  if (!s?.access_token) return { ok: false };
 
-  // الدور من السيرفر بس، وأي فشل = اللوحة ما تفتحش (fail closed)
+  // الدور من السيرفر بس: اللوحة ما بتتفتحش غير لما السيرفر يقول is_admin = true
   try {
     const me = await loadMe();
     if (me?.isAdmin !== true) {
       session.clear();
       state.admin = null;
-      return false;
+      return { ok: false };
     }
     state.admin = me;
     setMe(me);
-    return true;
+    return { ok: true };
   } catch (e) {
-    session.clear();
-    state.admin = null;
-    return false;
+    if (isAuthFailure(e)) {
+      session.clear();
+      state.admin = null;
+      return { ok: false };
+    }
+    /* فشل مواصلات: القشرة لسه مقفولة، بس الجلسة بتفضل مكانها عشان
+       ما نطردش الأدمن على شبكة وحشة. */
+    return { ok: false, error: e };
   }
+}
+
+/* رسالة فشل مواصلات + زرار «جرّب تاني» — من غير ما نمسح الجلسة */
+function showTransient(message) {
+  showLogin(message || "مش قادر أوصل للسيرفر. اتأكد من الشبكة وجرّب تاني.");
+  const box = $("#login-error");
+  if (!box) return;
+  box.append(h("button", {
+    class: "btn btn--soft btn--sm",
+    type: "button",
+    style: { marginTop: "10px" },
+    onclick: () => location.reload(),
+  }, "جرّب تاني"));
 }
 
 async function loadMe() {
@@ -101,6 +129,19 @@ function renderWhoami() {
     h("span", { class: "avatar" }, initials(state.admin.name)),
     h("span", {}, h("b", { title: state.admin.name }, state.admin.name), h("small", { title: roleLabel(state.admin.role) }, roleLabel(state.admin.role)))
   );
+}
+
+/* بصمة النسخة في تذييل القايمة — بتتحدّث من assets/js/version.js */
+function renderVersion() {
+  const box = $("#app-version");
+  if (!box) return;
+  const release = String(VERSION.release || "").trim();
+  const when = VERSION.committed_at ? new Date(VERSION.committed_at) : null;
+  const whenTxt = when && !isNaN(when)
+    ? when.toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })
+    : "—";
+  box.textContent = `${release || "بدون اسم نشرة"} · ${whenTxt}`;
+  box.title = `release (tag): ${release || "—"}\ncommitted_at: ${VERSION.committed_at || "—"}`;
 }
 
 function roleLabel(role) {
@@ -255,14 +296,16 @@ async function main() {
   ping();
   setInterval(ping, 60000);
 
-  const ok = await bootSession();
-  if (ok) {
+  const boot = await bootSession();
+  if (boot.ok) {
     showApp();
     renderWhoami();
+    renderVersion();
     renderRoute();
-  } else {
-    showLogin();
+    return;
   }
+  if (boot.error) showTransient();
+  else showLogin();
 }
 
 main();

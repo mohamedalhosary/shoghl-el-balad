@@ -6,6 +6,8 @@ import { sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { date, num } from "../lib/format.js";
 import { loadCatalog, loadPlaces, allServices, allVillages, areaName, villageName } from "../lib/refs.js";
+import { can } from "../lib/me.js";
+import { permissionState } from "../lib/parts.js";
 
 const KINDS = [
   { key: "news", label: "أخبار البلد" },
@@ -69,6 +71,7 @@ export default {
   title: "المجتمع المحلي",
   subtitle: "أخبار وإعلانات وفعاليات وفرص عمل — بمراجعة قبل النشر",
   async render() {
+    if (!can("community.read")) return permissionState("community.read", { title: "المجتمع المحلي مقفول عليك" });
     let view = "posts";
     let postFilter = "all";
     const box = h("div");

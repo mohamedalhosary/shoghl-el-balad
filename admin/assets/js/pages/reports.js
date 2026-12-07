@@ -5,6 +5,7 @@ import { h, emptyState, icon, input, selectEl, toast } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
 import { money, date, num, pct } from "../lib/format.js";
+import { permissionState } from "../lib/parts.js";
 
 /* أعمدة التصدير لكل نوع: المفتاح الحقيقي + العنوان العربي */
 const EXPORTS = {
@@ -93,10 +94,18 @@ export default {
     ]);
     if (finRes.status === "fulfilled") fin = finRes.value || {};
     if (repRes.status === "fulfilled") rep = repRes.value || {};
+    /* فشل الصلاحية مش صفر: لو الأرقام المالية مش مسموح بيها، بنقولها صريح */
+    const financeDenied = finRes.status === "rejected";
 
     /* أسماء الحقول الحقيقية من svc_admin_finance_summary، وبديل لكل واحد */
     const pick = (...keys) => { for (const k of keys) if (fin[k] !== undefined && fin[k] !== null) return fin[k]; return undefined; };
 
+    if (financeDenied) {
+      wrap.append(permissionState("finance.read", {
+        title: "الأرقام المالية مقفولة عليك",
+        text: "المؤشرات المالية في التقرير ده جاية من ملخص المالية، والحساب اللي داخل مش معاه finance.read. مش معناها إن الأرقام صفر.",
+      }));
+    } else {
     wrap.append(h("div", { class: "kpis" },
       kpiCard({ label: "قيمة الأعمال", value: money(pick("gmv", "total_gmv"), { suffix: false }), icon: "trend", tone: "blue", foot: "إجمالي المتفق عليه" }),
       kpiCard({ label: "العمولات المستحقة", value: money(pick("commission_pending", "commission_due", "due"), { suffix: false }), icon: "wallet", tone: "amber", foot: "لسه متحصّلتش" }),
@@ -104,6 +113,8 @@ export default {
       kpiCard({ label: "مستحقات المزوّدين", value: money(pick("payouts_pending_amount", "payouts_due", "provider_payable"), { suffix: false }), icon: "users", tone: "purple", foot: pick("payouts_pending_amount") === undefined ? "مستنية حقل payouts_pending_amount من الباك اند" : "لسه متحوّلتش" }),
       kpiCard({ label: "مدفوع للمزوّدين", value: money(pick("payouts_paid_amount", "payouts_paid"), { suffix: false }), icon: "check", tone: "green", foot: "تسويات اتحوّلت" }),
     ));
+
+    }
 
     /* ---------- جداول التقارير ---------- */
     for (const t of REPORT_TABLES) {
