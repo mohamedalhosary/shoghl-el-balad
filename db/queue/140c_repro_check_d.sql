@@ -7,17 +7,19 @@ insert into public.svc_push_outbox (user_id, kind, title, is_test, data)
 values (gen_random_uuid(), 'other', '140C-1', true, '{"order_id":"140c"}'::jsonb),
        (gen_random_uuid(), 'other', '140C-2', true, '{"order_id":"140c"}'::jsonb);
 
-select '١) بعد الإدخال' as بند, id, attempts, status
-  from public.svc_push_outbox where data->>'order_id' = '140c' order by created_at;
-
--- نفس اللي (د) بيعمله بالحرف: بيكتب الفشل على صف واحد بس
+-- نفس اللي (د) بيعمله بالحرف: بيكتب الفشل على صف واحد بس (بدون order by)
 select public.svc_push_result(id, false, 'اختبار فشل 140c')
   from (select id from public.svc_push_outbox where data->>'order_id' = '140c' order by created_at desc limit 1) b;
 
-select '٢) بعد svc_push_result' as بند, id, attempts, status, left(coalesce(last_error,''), 40) as last_error
-  from public.svc_push_outbox where data->>'order_id' = '140c' order by created_at;
-
-select '٣) اللي الفحص بيقراه (order by created_at limit 1)' as بند, id, attempts
-  from public.svc_push_outbox where data->>'order_id' = '140c' order by created_at limit 1;
+-- النتيجة: صف attempts = 1 (اتكتب عليه) وصف attempts = 0 (اللي الفحص بيقراه) ⇒ FAIL
+select b.id,
+       b.attempts,
+       b.status,
+       left(coalesce(b.last_error, ''), 40) as last_error,
+       case when b.id = (select id from public.svc_push_outbox where data->>'order_id' = '140c' order by created_at limit 1)
+            then 'الصف اللي الفحص بيقراه' else 'الصف اللي svc_push_result كتب عليه' end as الدور
+  from public.svc_push_outbox b
+ where b.data->>'order_id' = '140c'
+ order by b.created_at;
 
 rollback;
