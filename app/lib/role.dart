@@ -22,7 +22,18 @@ class RoleState {
     final prof = (me['profile'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
     hasProviderProfile = me['provider'] != null;
     final r = prof['role']?.toString();
-    role.value = (r == provider && hasProviderProfile) ? provider : client;
+    // الدور مصدره الحساب نفسه. صف المزوّد مش شرط: المزوّد الجديد بيكمّل ملفه
+    // بعد التسجيل، ولازم يشوف شاشات المزوّد مش شاشات العميل.
+    if (r == provider) {
+      role.value = provider;
+      return;
+    }
+    // اختار «مزوّد خدمة» وقت التسجيل ولسه ماعملش ملف مزوّد — نكمّل ملفه الأول.
+    if (intent == provider && !hasProviderProfile) {
+      role.value = provider;
+      return;
+    }
+    role.value = client;
   }
 
   /// التبديل مسموح للمزوّد بس؛ العميل العادي لازم يفتح ملف مزوّد الأول.

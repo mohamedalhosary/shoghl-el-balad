@@ -463,7 +463,9 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${c['order_code'] ?? c['job_code'] ?? 'عمولة'}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('قيمة الشغل ${c['amount']} ج · عمولة ${c['commission_amount']} ج',
+                        Text(
+                            'قيمة الشغل ${((c['amount'] as num?) ?? 0).toStringAsFixed(0)} ج'
+                            ' · عمولة ${((c['commission_amount'] as num?) ?? 0).toStringAsFixed(0)} ج',
                             style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                       ]),
                     ),
