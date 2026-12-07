@@ -80,7 +80,7 @@ export default {
             { label: "العمولات", align: "end", render: (m) => money(m.commission) },
           ],
           rows: monthly,
-          emptyText: "مفيش بيانات شهرية",
+          emptyText: "مفيش شهور لسه. تظهر أول ما تتحصّل عمولة.",
         }),
         tableCard({
           title: "حسب طريقة الدفع",
@@ -90,7 +90,7 @@ export default {
             { label: "الإجمالي", align: "end", render: (m) => money(m.amount) },
           ],
           rows: methods,
-          emptyText: "مفيش تحصيلات",
+          emptyText: "مفيش تحصيلات لسه. بتظهر أول ما المزوّد يسجّل.",
         })
       ));
     }
@@ -164,7 +164,7 @@ export default {
                   : null) },
         ],
         rows,
-        emptyText: "مفيش عمولات في الحالة دي",
+        emptyText: "مفيش عمولات بالحالة دي. جرّب فلتر تاني.",
       });
       box.replaceChildren(h("div", { class: "stack" }, chips, card));
     }
@@ -201,7 +201,7 @@ export default {
               ? h("button", { class: "btn btn--primary btn--sm", onclick: openManualSettlement }, "+ تسجيل تسوية يدوية")
               : null,
             h("span", { class: "small muted" },
-              pending.length ? `${num(pending.length)} تحصيل بانتظار المراجعة` : "مفيش تحصيلات بانتظار المراجعة"),
+              pending.length ? `${num(pending.length)} تحصيل بانتظار المراجعة` : "مفيش حاجة بانتظار المراجعة دلوقتي"),
             canSettleManually() ? null : h("span", { class: "small muted" }, "التسوية اليدوية متاحة لمدير عام أو مالي بس")),
         }),
         tableCard({
@@ -382,7 +382,7 @@ export default {
         title: "التسويات",
         subtitle: "مستحقات المزوّدين بعد خصم العمولة",
         actions: h("button", { class: "btn btn--primary btn--sm", onclick: createPayout }, "+ تسوية جديدة"),
-        columns: cols, rows, emptyText: "مفيش تسويات",
+        columns: cols, rows, emptyText: "مفيش تسويات لسه. بتتكوّن لما العمولة تتحصّل.",
       }));
     }
 
@@ -452,7 +452,7 @@ export default {
         try { items = asArray(await rpc(RPCS.commissionDue, { p_provider: pid }), ["items"]); } catch (e) { items = []; }
         clear(dueBox);
         if (!items.length) {
-          dueBox.append(h("div", { class: "note" }, "مفيش عمولات محصّلة غير مسوّاة للمزوّد ده."));
+          dueBox.append(h("div", { class: "note" }, "مفيش عمولات محصّلة غير مسوّاة للمزوّد ده. كل حاجة اتسوّت."));
         } else {
           const rows = items.map((it) => {
             const cb = h("input", { type: "checkbox", checked: true });
@@ -481,7 +481,7 @@ export default {
           items = Array.isArray(payload) ? payload : asArray(payload, ["items", "settlements"]);
         } catch { items = []; }
         clear(listBox);
-        if (!items.length) { listBox.append(h("div", { class: "note" }, "مفيش تسويات سابقة.")); return; }
+        if (!items.length) { listBox.append(h("div", { class: "note" }, "مفيش تسويات سابقة للمزوّد ده.")); return; }
         const rows = items.map((st) => h("tr", {},
           h("td", {}, h("b", {}, st.settlement_no || st.reference || String(st.id).slice(0, 8)),
             st.reference && st.settlement_no ? h("div", { class: "small muted" }, st.reference) : null),
@@ -589,7 +589,7 @@ export default {
                   h("button", { class: "btn btn--danger btn--sm", onclick: () => decideRefund(r, false) }, "رفض"))
               : null },
         ],
-        rows, emptyText: "مفيش طلبات استرداد",
+        rows, emptyText: "مفيش طلبات استرداد لسه. العميل هو اللي بيطلبها.",
       }));
     }
 
@@ -631,7 +631,7 @@ export default {
           { label: "", render: (d) => (d.status === "open" || d.status === "reviewing")
               ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => resolveDispute(d) }, "قرار") : null },
         ],
-        rows, emptyText: "مفيش نزاعات",
+        rows, emptyText: "مفيش نزاعات مفتوحة. الشغل ماشي تمام.",
       }));
     }
 
