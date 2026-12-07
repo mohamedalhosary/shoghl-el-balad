@@ -255,7 +255,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           Container(
             padding: const EdgeInsets.all(16),
