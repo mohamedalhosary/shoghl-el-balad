@@ -21,6 +21,7 @@ import 'screens/password_reset.dart';
 import 'role.dart';
 import 'app_mode.dart';
 import 'ui/states.dart';
+import 'secure_storage.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,10 +31,11 @@ void main() async {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
       anonKey: AppConfig.supabaseKey,
-      authOptions: const FlutterAuthClientOptions(
+      authOptions: FlutterAuthClientOptions(
         autoRefreshToken: true,
         persistSession: true,
         authFlowType: AuthFlowType.pkce,
+        localStorage: SecureLocalStorage(),
       ),
     );
     api = SupabaseApi();
