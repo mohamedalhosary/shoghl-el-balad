@@ -230,7 +230,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
               await _run(() => api.providerSetAvailability(available: v));
             },
           ),
-          Text('رسوم الانتقال: ${_travelFee.toStringAsFixed(0)} ج',
+          Text('رسوم الانتقال: ${_travelFee.toStringAsFixed(0)} ج.م',
               style: const TextStyle(color: AppColors.gray, fontSize: 12)),
           TextButton(
             onPressed: _travelFeeDialog,
@@ -256,21 +256,21 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
       decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('صافي مستحقاتك', style: TextStyle(color: Colors.white70, fontSize: 12)),
-        Text('${net.toStringAsFixed(2)} ج',
+        Text('${net.toStringAsFixed(2)} ج.م',
             style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         Row(children: [
-          _miniStat('إجمالي الشغل', '${total.toStringAsFixed(0)} ج'),
+          _miniStat('إجمالي الشغل', '${total.toStringAsFixed(0)} ج.م'),
           const SizedBox(width: 18),
-          _miniStat('عمولة التطبيق', '${commission.toStringAsFixed(0)} ج'),
+          _miniStat('عمولة التطبيق', '${commission.toStringAsFixed(0)} ج.م'),
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          _miniStat('اتحصّل', '${collected.toStringAsFixed(0)} ج'),
+          _miniStat('اتحصّل', '${collected.toStringAsFixed(0)} ج.م'),
           const SizedBox(width: 18),
-          _miniStat('متبقي عمولة', '${pending.toStringAsFixed(0)} ج'),
+          _miniStat('متبقي عمولة', '${pending.toStringAsFixed(0)} ج.م'),
           const SizedBox(width: 18),
-          _miniStat('اتسوّى', '${paidOut.toStringAsFixed(0)} ج'),
+          _miniStat('اتسوّى', '${paidOut.toStringAsFixed(0)} ج.م'),
         ]),
       ]),
     );
@@ -334,7 +334,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
             Text('الميعاد: ${_date(o['scheduled_at'])}',
                 style: const TextStyle(color: AppColors.gray, fontSize: 12)),
           if (o['agreed'] != null)
-            Text('السعر المتفق عليه: ${o['agreed']} ج',
+            Text('السعر المتفق عليه: ${o['agreed']} ج.م',
                 style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800)),
           if (o['my_quote_status'] != null && status != 'agreed')
             Text('عرضك: ${_quoteStatusAr(o['my_quote_status'] as String?)}',
@@ -413,7 +413,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
               Text('${j['service_name'] ?? j['service'] ?? ''} · ${j['resident_name'] ?? j['resident'] ?? ''}',
                   style: const TextStyle(color: AppColors.gray, fontSize: 12)),
               if (finalPrice != null)
-                Text('القيمة: $finalPrice ج',
+                Text('القيمة: $finalPrice ج.م',
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               if (finalPrice != null) _commissionLine(j, finalPrice),
               const SizedBox(height: 10),
@@ -475,8 +475,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
                         Text('${c['order_code'] ?? c['job_code'] ?? 'عمولة'}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text(
-                            'قيمة الشغل ${((c['amount'] as num?) ?? 0).toStringAsFixed(0)} ج'
-                            ' · عمولة ${((c['commission_amount'] as num?) ?? 0).toStringAsFixed(0)} ج',
+                            'قيمة الشغل ${((c['amount'] as num?) ?? 0).toStringAsFixed(0)} ج.م'
+                            ' · عمولة ${((c['commission_amount'] as num?) ?? 0).toStringAsFixed(0)} ج.م',
                             style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                       ]),
                     ),
@@ -495,7 +495,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                   child: Row(children: [
                     Expanded(
-                      child: Text('${p['net'] ?? p['amount'] ?? ''} ج',
+                      child: Text('${p['net'] ?? p['amount'] ?? ''} ج.م',
                           style: const TextStyle(fontWeight: FontWeight.w800)),
                     ),
                     Text('${p['status'] ?? ''}',
@@ -797,7 +797,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
         title: const Text('عرض السعر'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: c, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'أقل مبلغ 150 ج')),
+              decoration: const InputDecoration(hintText: 'أقل مبلغ 150 ج.م')),
           const SizedBox(height: 8),
           TextField(controller: note, decoration: const InputDecoration(hintText: 'ملاحظة (اختياري)')),
         ]),
@@ -819,7 +819,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
       case 'rejected': return 'مترفض';
       case 'withdrawn': return 'مسحوب';
       case 'expired': return 'انتهت مدته';
-      default: return (s == null || s.isEmpty) ? '—' : 'قيد المتابعة';
+      default: return (s == null || s.isEmpty) ? '—' : 'تحت المتابعة';
     }
   }
 
@@ -929,10 +929,10 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('تفاصيل العمولة', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
           const SizedBox(height: 14),
-          _row('المبلغ المحصّل المؤكد', '${amount.toStringAsFixed(2)} ج'),
+          _row('المبلغ المحصّل المؤكد', '${amount.toStringAsFixed(2)} ج.م'),
           _row('نسبة العمولة', '${(rate * 100).toStringAsFixed(0)}%'),
-          _row('قيمة العمولة', '${commission.toStringAsFixed(2)} ج'),
-          _row('صافي اللي بتستلمه', '${(amount - commission).toStringAsFixed(2)} ج'),
+          _row('قيمة العمولة', '${commission.toStringAsFixed(2)} ج.م'),
+          _row('صافي اللي بتستلمه', '${(amount - commission).toStringAsFixed(2)} ج.م'),
           _row('الحالة', _statusLabel(c['status'] as String?)),
           if (c['due_at'] != null) _row('مستحقة في', _date(c['due_at'])),
           const SizedBox(height: 10),
@@ -977,8 +977,8 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Text(
-        'عمولة التطبيق ${pct.toStringAsFixed(0)}% = ${comm.toStringAsFixed(2)} ج'
-        ' — هتستلم ${net.toStringAsFixed(2)} ج'
+        'عمولة التطبيق ${pct.toStringAsFixed(0)}% = ${comm.toStringAsFixed(2)} ج.م'
+        ' — هتستلم ${net.toStringAsFixed(2)} ج.م'
         '${collected ? ' (العمولة اتحصّلت)' : ''}',
         style: TextStyle(
           color: AppColors.gray,
@@ -1003,7 +1003,7 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
-          s == 'collected' ? 'اتحصّلت' : (s == 'pending' ? 'بانتظار المراجعة' : 'قيد المتابعة'),
+          s == 'collected' ? 'اتحصّلت' : (s == 'pending' ? 'بانتظار المراجعة' : 'تحت المتابعة'),
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -1014,16 +1014,16 @@ class _ProviderHomeScreenState extends State<ProviderHomeScreen> {
 
   String _statusAr(String? s) {
     switch (s) {
-      case 'sent': return 'جديد';
-      case 'quoted': return 'عرض مبعوت';
+      case 'sent': return 'مستني عروض';
+      case 'quoted': return 'وصلت عروض';
       case 'agreed': return 'اتفقنا';
       case 'on_way': return 'في الطريق';
-      case 'started': return 'شغال';
+      case 'started': return 'الشغل بدأ';
       case 'provider_done': return 'مستني تأكيد العميل';
       case 'completed': return 'خلص';
       case 'cancelled': return 'ملغي';
-      case 'disputed': return 'عليه نزاع';
-      default: return (s == null || s.isEmpty) ? '—' : 'قيد المتابعة';
+      case 'disputed': return 'عليه شكوى';
+      default: return (s == null || s.isEmpty) ? '—' : 'تحت المتابعة';
     }
   }
 }
@@ -1270,7 +1270,7 @@ class ProviderRegisterScreenState extends State<ProviderRegisterScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تم التسجيل. ملفك مستني موافقة الإدارة قبل ما يظهر للناس.')));
+          content: Text('اتسجلت. ملفك مستني موافقة الإدارة قبل ما يظهر للناس.')));
       widget.onDone();
       Navigator.of(context).pop();
     } catch (e) {

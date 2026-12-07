@@ -97,7 +97,7 @@ const ACTION_AR = {
   COMMISSION_SETTLEMENT_REVERSE: "عكس تسوية عمولة",
   PAYOUT_CREATE: "تكوين تسوية مزوّد", PAYOUT_PAID: "تحويل تسوية مزوّد", PAYOUT_SET: "تعديل تسوية مزوّد",
   REFUND_APPROVE: "اعتماد استرداد", REFUND_REJECT: "رفض استرداد", REFUND_DECIDE: "قرار استرداد",
-  DISPUTE_RESOLVE: "قرار نزاع",
+  DISPUTE_RESOLVE: "قرار شكوى",
   LOCAL_POST_SAVE: "حفظ منشور محلي", LOCAL_POST_SET_STATUS: "تغيير حالة منشور محلي",
   PUBLISH_DUE_POSTS: "نشر المنشورات المجدولة", PUBLISH: "نشر",
   JOB_LISTING_SAVE: "حفظ فرصة عمل", JOB_LISTING_SET_STATUS: "تغيير حالة فرصة عمل",
@@ -116,16 +116,16 @@ const ACTION_AR = {
 const ENTITY_AR = {
   svc_categories: "الأقسام", svc_services: "الخدمات", svc_service_fields: "الأسئلة",
   svc_service_areas: "تغطية الخدمات", svc_service_requirements: "مستندات الخدمات",
-  svc_specializations: "التخصصات", svc_profiles: "المستخدمون", svc_providers: "المزوّدون",
+  svc_specializations: "التخصصات", svc_profiles: "المستخدمين", svc_providers: "المزوّدين",
   svc_provider_docs: "مستندات المزوّدين", svc_orders: "الطلبات", svc_jobs: "الشغلانات",
   svc_quotes: "العروض", svc_commissions: "العمولات", svc_collections: "التحصيل",
-  svc_payouts: "التسويات", svc_refunds: "الاستردادات", svc_disputes: "النزاعات",
+  svc_payouts: "التسويات", svc_refunds: "الاستردادات", svc_disputes: "الشكاوى",
   svc_receipts: "الإيصالات", svc_settings: "الإعدادات", svc_local_posts: "المحتوى المحلي",
   svc_job_listings: "فرص العمل", svc_reviews: "التقييمات", svc_reports: "البلاغات",
   svc_areas: "المناطق", svc_villages: "القرى", svc_admins: "الإدارة",
   svc_notifications: "الإشعارات", svc_notification_templates: "قوالب الإشعارات",
   svc_cms_pages: "صفحات المحتوى", svc_banners: "البانرات", svc_faqs: "الأسئلة الشائعة",
-  svc_feature_flags: "مفاتيح الميزات", svc_users: "المستخدمون",
+  svc_feature_flags: "مفاتيح الميزات", svc_users: "المستخدمين",
   category_field: "أسئلة الأقسام", service_requirement: "مستندات الخدمات",
   service_area: "تغطية الخدمات", category_media: "صور الأقسام", service_media: "صور الخدمات",
   commission_settlement: "تسويات العمولات", commission_settlements: "تسويات العمولات",
@@ -136,11 +136,11 @@ const ENTITY_AR = {
   banner: "البانرات", banners: "البانرات", faq: "الأسئلة الشائعة", faqs: "الأسئلة الشائعة",
   feature_flag: "مفاتيح الميزات", feature_flags: "مفاتيح الميزات",
   category: "الأقسام", categories: "الأقسام", service: "الخدمات", services: "الخدمات",
-  provider: "المزوّدون", providers: "المزوّدون", order: "الطلبات", orders: "الطلبات",
-  job: "الشغلانات", jobs: "الشغلانات", user: "المستخدمون", users: "المستخدمون",
+  provider: "المزوّدين", providers: "المزوّدين", order: "الطلبات", orders: "الطلبات",
+  job: "الشغلانات", jobs: "الشغلانات", user: "المستخدمين", users: "المستخدمين",
   place: "الأماكن", places: "الأماكن", setting: "الإعدادات", settings: "الإعدادات",
   doc: "المستندات", docs: "المستندات", payout: "التسويات", payouts: "التسويات",
-  refund: "الاستردادات", refunds: "الاستردادات", dispute: "النزاعات", disputes: "النزاعات",
+  refund: "الاستردادات", refunds: "الاستردادات", dispute: "الشكاوى", disputes: "الشكاوى",
   job_listing: "فرص العمل", job_listings: "فرص العمل", retention: "سياسة الاحتفاظ",
 };
 const ENTITY_EXTRA = {
@@ -209,4 +209,15 @@ export function entityLabel(raw) {
   if (!s) return "—";
   const bare = s.replace(/^svc_/, "");
   return ENTITY_AR[s] || ENTITY_AR[bare] || ENTITY_AR[`svc_${s}`] || s;
+}
+
+/* محو التخزين في سجل التدقيق: عدّاد الكائنات المحذوفة، والفشل المسموح.
+   الاتنين بيتعرضوا كحدث له معنى، مش كمفتاح خام. */
+export const STORAGE_AR = {
+  storage_objects_deleted: "كائنات التخزين المحذوفة",
+  storage_error: "فشل محو التخزين",
+};
+
+export function storageLabel(key) {
+  return STORAGE_AR[key] || String(key || "").replace(/_/g, " ");
 }

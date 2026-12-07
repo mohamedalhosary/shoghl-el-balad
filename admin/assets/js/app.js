@@ -99,7 +99,7 @@ async function bootSession() {
 
 /* رسالة فشل مواصلات + زرار «جرّب تاني» — من غير ما نمسح الجلسة */
 function showTransient(message) {
-  showLogin(message || "مش قادر أوصل للسيرفر. اتأكد من الشبكة وجرّب تاني.");
+  showLogin(message || "مش قادرين نوصل للسيرفر. اتأكد من الشبكة وجرّب تاني.");
   const box = $("#login-error");
   if (!box) return;
   box.append(h("button", {
@@ -159,7 +159,7 @@ function renderVersion() {
   box.textContent = whenTxt
     ? `${release || "بدون اسم نشرة"} · ${whenTxt}`
     : (release || "بدون اسم نشرة");
-  box.title = `release (tag): ${release || "—"}\ncommitted_at: ${VERSION.committed_at || "مش مسجّل"}`;
+  box.title = `النشرة: ${release || "—"}\nوقت النشرة: ${VERSION.committed_at || "مش مسجّل"}`;
 }
 
 function roleLabel(role) {
@@ -215,7 +215,7 @@ async function renderRoute() {
       const perms = [...new Set(soft.map((d) => d.permission).filter(Boolean))];
       view.prepend(h("div", { class: "alert alert--warn", style: { marginBottom: "10px" } },
         perms.length
-          ? `قوايم مساعدة في الشاشة دي مش اتحمّلت — صلاحية ناقصة: ${perms.join(" / ")}. البيانات الأساسية معروضة زي ما هي.`
+          ? "بعض القوايم في الشاشة دي مش اتحمّلت بسبب صلاحيات حسابك. البيانات الأساسية معروضة زي ما هي."
           : "بعض القوايم المساعدة مش اتحمّلت. البيانات الأساسية معروضة زي ما هي."));
     }
   } catch (e) {
@@ -326,9 +326,9 @@ function bindGlobal() {
 function authMessage(err) {
   const m = (err?.message || "").toLowerCase();
   if (m.includes("invalid login") || m.includes("invalid_grant")) return "البريد أو كلمة المرور غلط.";
-  if (m.includes("email not confirmed")) return "الحساب لسه مش متأكد. كلّم مدير النظام.";
+  if (m.includes("email not confirmed")) return "حسابك لسه ما اتأكدش. كلّم مدير النظام.";
   if (err?.code === "network") return err.message;
-  return err?.message || "تعذّر تسجيل الدخول.";
+  return err?.message || "مش قادرين نسجّل الدخول.";
 }
 
 async function main() {

@@ -71,7 +71,7 @@ export default {
           title: "اقتراحات الأماكن",
           body: h("div", { class: "card__body" }, emptyState({
             icon: "clock",
-            title: "الدالة لسه مش نازلة على السيرفر",
+            title: "اقتراحات الأماكن لسه مش متاحة",
             text: "الشاشة جاهزة ومستنية تفعيل اقتراحات الأماكن. أول ما يتفعّل هتشتغل من غير أي تعديل.",
           })),
         }));
@@ -141,7 +141,7 @@ export default {
                   const alt = await rpcAny([RPCS.placeSuggestionReview], {
                     p_suggestion: id, p_status: isReject ? "rejected" : "approved", p_reason: text || null,
                   });
-                  if (!alt.ok) throw alt.error || new Error("الدالة مش متاحة");
+                  if (!alt.ok) throw alt.error || new Error("مراجعة الاقتراحات مش متاحة دلوقتي.");
                 }
                 toast(isReject ? "الاقتراح اترفض" : "الاقتراح اتقبل", "ok");
                 m.close();

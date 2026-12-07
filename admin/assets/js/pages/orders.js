@@ -17,7 +17,7 @@ const TABS = [
   { key: "in_progress", label: "الشغل بدأ" },
   { key: "completed", label: "خلص" },
   { key: "cancelled", label: "ملغية" },
-  { key: "disputed", label: "عليه نزاع" },
+  { key: "disputed", label: "عليه شكوى" },
 ];
 
 async function loadOrders(status = "all", villageId = null) {
@@ -55,7 +55,7 @@ function offersTable(quotes) {
 const EVENT_KIND = {
   offer: "عرض سعر", accept: "اتفاق", counter: "تفاوض", cancel: "إلغاء",
   status: "تغيير حالة", message: "رسالة", system: "نظام", complete: "إتمام",
-  dispute: "نزاع", refund: "استرداد", collect: "تحصيل", created: "إنشاء الطلب",
+  dispute: "شكوى", refund: "استرداد", collect: "تحصيل", created: "إنشاء الطلب",
   job: "شغلانة",
 };
 const ACTOR_AR = { resident: "العميل", provider: "المزوّد", admin: "الإدارة", system: "النظام" };
@@ -101,7 +101,7 @@ function messagesBlock(messages) {
 
 /* التدخّل الإداري على الطلب: إلغاء أو إنهاء — بسبب إلزامي بيتسجل في التدقيق */
 function interveneDialog(o, action, parentModal) {
-  const label = action === "cancel" ? "إلغاء الطلب" : "إنهاء الطلب (expire)";
+  const label = action === "cancel" ? "إلغاء الطلب" : "إنهاء الطلب";
   const reason = textarea({ rows: 3, placeholder: "سبب الإجراء (إلزامي)…" });
   const m = modal({
     title: label,

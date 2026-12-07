@@ -202,7 +202,7 @@ export const STATUS = {
     confirmed: { label: "اتأكد", tone: "green" },
     cancelled: { label: "ملغي", tone: "gray" },
     expired: { label: "انتهت مدته", tone: "gray" },
-    disputed: { label: "عليه نزاع", tone: "red" },
+    disputed: { label: "عليه شكوى", tone: "red" },
   },
   quote: {
     sent: { label: "مستني رد العميل", tone: "blue" },
@@ -214,7 +214,7 @@ export const STATUS = {
   },
   verification: {
     draft: { label: "مسودة", tone: "gray" },
-    pending: { label: "مستني المراجعة", tone: "amber" },
+    pending: { label: "بانتظار المراجعة", tone: "amber" },
     approved: { label: "معتمد", tone: "green" },
     verified: { label: "موثّق", tone: "green" },
     rejected: { label: "مرفوض", tone: "red" },
@@ -261,7 +261,7 @@ export const STATUS = {
   report: {
     open: { label: "مفتوح", tone: "amber" },
     escalated: { label: "مُصعَّد", tone: "purple" },
-    reviewing: { label: "قيد المراجعة", tone: "blue" },
+    reviewing: { label: "بانتظار المراجعة", tone: "blue" },
     resolved: { label: "اتحلّ", tone: "green" },
     dismissed: { label: "مرفوض", tone: "gray" },
   },
@@ -269,18 +269,18 @@ export const STATUS = {
     open: { label: "مفتوح", tone: "amber" },
     resolved_refund: { label: "اتحل — استرداد", tone: "purple" },
     resolved_release: { label: "اتحل — تحرير للمزوّد", tone: "green" },
-    resolved_reject: { label: "اتحل — رفض الشكوى", tone: "gray" },
-    reviewing: { label: "قيد المراجعة", tone: "blue" },
+    resolved_reject: { label: "اتحل — اترفض", tone: "gray" },
+    reviewing: { label: "بانتظار المراجعة", tone: "blue" },
     resolved: { label: "اتحلّ", tone: "green" },
     rejected: { label: "مرفوض", tone: "gray" },
     refunded: { label: "اترد المبلغ", tone: "purple" },
   },
   payment: {
     paid: { label: "مدفوع", tone: "green" },
-    pending: { label: "قيد التأكيد", tone: "amber" },
-    created: { label: "اتعمل", tone: "blue" },
-    failed: { label: "فشل", tone: "red" },
-    refunded: { label: "مسترد", tone: "purple" },
+    pending: { label: "بانتظار التأكيد", tone: "amber" },
+    created: { label: "مستني الدفع", tone: "blue" },
+    failed: { label: "الدفع مامشيش", tone: "red" },
+    refunded: { label: "اترد", tone: "purple" },
   },
   role: {
     resident: { label: "عميل", tone: "blue" },
@@ -295,5 +295,5 @@ export const STATUS = {
 };
 
 export function statusOf(map, key) {
-  return map[key] || { label: key ? String(key).replace(/_/g, " ") : "—", tone: "gray" };
+  return map[key] || { label: key ? "حالة مش معروفة" : "—", tone: "gray" };
 }

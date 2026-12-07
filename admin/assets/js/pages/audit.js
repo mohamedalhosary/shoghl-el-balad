@@ -5,7 +5,7 @@ import { h, emptyState, modal, selectEl, input, toast } from "../lib/ui.js";
 import { kpiCard, sectionCard } from "../lib/parts.js";
 import { denialOf, permissionCard, errorState } from "../lib/ui.js";
 import { asArray } from "../lib/data.js";
-import { date, num, actionLabel, entityLabel } from "../lib/format.js";
+import { date, num, actionLabel, entityLabel, STORAGE_AR } from "../lib/format.js";
 import { can } from "../lib/me.js";
 import { permissionState } from "../lib/parts.js";
 
@@ -16,8 +16,8 @@ const ENTITIES = [
   { value: "", label: "كل الكيانات" },
   { value: "svc_orders", label: "الطلبات" },
   { value: "svc_jobs", label: "الشغلانات" },
-  { value: "svc_providers", label: "المزوّدون" },
-  { value: "svc_profiles", label: "المستخدمون" },
+  { value: "svc_providers", label: "المزوّدين" },
+  { value: "svc_profiles", label: "المستخدمين" },
   { value: "svc_categories", label: "الأقسام" },
   { value: "svc_services", label: "الخدمات" },
   { value: "svc_category_fields", label: "حقول الأقسام" },
@@ -25,7 +25,7 @@ const ENTITIES = [
   { value: "svc_service_areas", label: "نطاق الخدمة" },
   { value: "svc_specializations", label: "التخصصات" },
   { value: "svc_provider_docs", label: "مستندات المزوّدين" },
-  { value: "svc_disputes", label: "النزاعات" },
+  { value: "svc_disputes", label: "الشكاوى" },
   { value: "svc_settings", label: "الإعدادات" },
   { value: "svc_notifications", label: "الإشعارات" },
 ];
@@ -38,11 +38,46 @@ const META_AR = {
   kind: "النوع", name: "الاسم", title: "العنوان", key: "المفتاح", enabled: "مفعّل",
   settlement_id: "التسوية", collection_id: "التحصيل", commission_id: "العمولة",
   action: "الإجراء",
+  storage_objects_deleted: "كائنات التخزين المحذوفة",
+  storage_error: "فشل محو التخزين",
 };
-const skipMeta = new Set(["at", "before", "after", "old", "new", "reason"]);
+const skipMeta = new Set(["at", "before", "after", "old", "new", "reason", "storage_objects_deleted", "storage_error"]);
 
 function actionParts(a = "") {
   return { op: actionLabel(a), entity: entityLabel(String(a).split(":")[1] || "") };
+}
+
+/* محو التخزين: القيم ممكن تكون على الصف نفسه أو جوه meta أو after */
+export function storageFacts(r = {}) {
+  const bags = [r, r.meta || {}, r.after || {}, r.before || {}];
+  const pick = (k) => {
+    for (const b of bags) {
+      if (!b || typeof b !== "object") continue;
+      const v = b[k];
+      if (v === undefined || v === null || v === "") continue;
+      return v;
+    }
+    return null;
+  };
+  const deleted = pick("storage_objects_deleted");
+  const error = pick("storage_error");
+  return {
+    deleted: deleted === null ? null : Number(deleted),
+    error: error ? String(error) : "",
+  };
+}
+
+/* شارة في صف السجل: الرقم لو موجود، والفشل بلون واضح لو موجود */
+export function storageBadges(r) {
+  const { deleted, error } = storageFacts(r);
+  if (deleted === null && !error) return null;
+  return h("div", { style: { marginTop: "4px", display: "flex", gap: "6px", flexWrap: "wrap" } },
+    deleted !== null && Number.isFinite(deleted)
+      ? h("span", { class: "pill pill--gray" }, `${STORAGE_AR.storage_objects_deleted}: ${num(deleted)}`)
+      : null,
+    error
+      ? h("span", { class: "pill pill--red", title: error }, STORAGE_AR.storage_error)
+      : null);
 }
 
 /* عرض قيمة واحدة بشكل مقروء */
@@ -155,7 +190,7 @@ export default {
         return h("tr", {},
           h("td", { class: "small muted" }, date(r.created_at || r.meta?.at, { withTime: true })),
           h("td", {}, r.actor_name || (r.actor ? String(r.actor).slice(0, 8) : "النظام")),
-          h("td", {}, h("b", {}, op)),
+          h("td", {}, h("b", {}, op), storageBadges(r)),
           h("td", { class: "small muted" }, entityLabel(r.entity),
             r.entity_raw && r.entity_raw !== r.entity
               ? h("div", { class: "small muted", dir: "ltr", style: { opacity: ".75" } }, r.entity_raw)
@@ -181,6 +216,7 @@ export default {
 
     function showDetail(r) {
       const meta = r.meta || {};
+      const { deleted, error } = storageFacts(r);
       const before = r.before ?? meta.before ?? meta.old ?? null;
       const after = r.after ?? meta.after ?? meta.new ?? null;
       const reason = r.reason ?? meta.reason ?? meta.note ?? null;
@@ -190,13 +226,20 @@ export default {
       modal({
         title: "تفاصيل العملية",
         body: h("div", { class: "stack" },
+          error ? h("div", { class: "alert alert--error" }, `${STORAGE_AR.storage_error}: ${error}`) : null,
           h("div", { class: "card card--pad" },
             h("div", { class: "kv" }, h("span", {}, "التاريخ"), h("b", {}, date(r.created_at, { withTime: true }))),
             h("div", { class: "kv" }, h("span", {}, "الموظف"), h("b", {}, r.actor_name || "النظام")),
             h("div", { class: "kv" }, h("span", {}, "الإجراء"), h("b", {}, actionParts(r.action).op)),
             h("div", { class: "kv" }, h("span", {}, "الكيان"), h("b", {}, entityLabel(r.entity))),
             h("div", { class: "kv" }, h("span", {}, "رقم السجل"), h("b", { dir: "ltr" }, r.entity_id || "—")),
-            reason ? h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, reason)) : null),
+            reason ? h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, reason)) : null,
+            deleted !== null && Number.isFinite(deleted)
+              ? h("div", { class: "kv" }, h("span", {}, STORAGE_AR.storage_objects_deleted), h("b", {}, num(deleted)))
+              : null,
+            error
+              ? h("div", { class: "kv" }, h("span", {}, STORAGE_AR.storage_error), h("b", { style: { color: "#B42318" } }, error))
+              : null),
 
           diffs.length
             ? sectionCard({

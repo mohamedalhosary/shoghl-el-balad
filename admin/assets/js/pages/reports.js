@@ -29,7 +29,7 @@ const EXPORTS = {
     ],
   },
   providers: {
-    label: "المزوّدون",
+    label: "المزوّدين",
     load: async () => asArray(await rpc(RPCS.providers, { p_status: "all" }), ["providers"]),
     cols: [
       ["name", "الاسم"], ["phone", "التليفون"], ["verification_status", "التوثيق"],

@@ -34,11 +34,11 @@ const PG_AR = {
   "23505": "الاسم أو الكود مستخدم قبل كده. غيّره وجرّب تاني.",
   "23514": "القيمة دي مش مسموحة في الحقل. راجع القواعد.",
   "42501": "مش مسموح لك بالإجراء ده.",
-  "42P01": "مشكلة في السيرفر: الجدول مش موجود. بلّغ الدعم.",
-  "42703": "مشكلة في السيرفر: حقل مش موجود. بلّغ الدعم.",
-  "PGRST202": "مشكلة في السيرفر: الوظيفة مش موجودة. بلّغ الدعم.",
-  "PGRST204": "مشكلة في السيرفر: الحقل مش موجود في الجدول. بلّغ الدعم.",
-  "PGRST205": "الجدول المطلوب مش موجود على السيرفر.",
+  "42P01": "حصلت مشكلة في النظام. بلّغ الدعم.",
+  "42703": "حصلت مشكلة في النظام. بلّغ الدعم.",
+  "PGRST202": "حصلت مشكلة في النظام. بلّغ الدعم.",
+  "PGRST204": "حصلت مشكلة في النظام. بلّغ الدعم.",
+  "PGRST205": "الحاجة دي لسه مش متاحة في النظام. حدّث الصفحة، ولو فضلت المشكلة كلّم الدعم.",
 };
 
 const hasArabic = (t) => /[\u0600-\u06FF]/.test(String(t || ""));
@@ -49,15 +49,15 @@ export function arabizeError(message, code = "") {
   if (PG_AR[code]) return PG_AR[code];
   if (/permission denied|not authorized|row-level security/i.test(msg)) return "مش مسموح لك بالإجراء ده.";
   if (/JWT expired|invalid JWT|invalid claim/i.test(msg)) return "انتهت الجلسة. سجّل الدخول تاني.";
-  if (/Could not find the function/i.test(msg)) return "الوظيفة المطلوبة مش موجودة على السيرفر.";
-  if (/Could not find the table/i.test(msg)) return "الجدول المطلوب مش موجود على السيرفر.";
-  if (/violates not-null/i.test(msg)) return "فيه حقل مطلوب ناقص — اكمله وجرّب تاني.";
-  if (/violates check constraint/i.test(msg)) return "القيمة دي مش مسموحة في الحقل — راجع القواعد.";
-  if (/violates foreign key/i.test(msg)) return "مش قادر أحفظ لأن العنصر مرتبط بعنصر تاني مش موجود.";
-  if (/duplicate key|violates unique/i.test(msg)) return "العنصر موجود بالفعل — غيّر الاسم أو الكود.";
+  if (/Could not find the function/i.test(msg)) return "الحاجة دي لسه مش متاحة في النظام. حدّث الصفحة، ولو فضلت المشكلة كلّم الدعم.";
+  if (/Could not find the table/i.test(msg)) return "الحاجة دي لسه مش متاحة في النظام. حدّث الصفحة، ولو فضلت المشكلة كلّم الدعم.";
+  if (/violates not-null/i.test(msg)) return "فيه حقل مطلوب ناقص. كمّله وجرّب تاني.";
+  if (/violates check constraint/i.test(msg)) return "القيمة دي مش مسموحة في الحقل. راجع القواعد.";
+  if (/violates foreign key/i.test(msg)) return "مش قادرين نحفظ: العنصر ده مربوط بحاجة مش موجودة.";
+  if (/duplicate key|violates unique/i.test(msg)) return "العنصر موجود بالفعل. غيّر الاسم أو الكود.";
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.";
   if (/invalid login credentials/i.test(msg)) return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني.";
-  if (/Email not confirmed/i.test(msg)) return "الإيميل لسه مش متأكد.";
+  if (/Email not confirmed/i.test(msg)) return "الإيميل لسه ما اتأكدش.";
   return code ? `مش عارفين إيه اللي حصل (كود ${code}). جرّب تاني، ولو كرر ابعت الكود ده للدعم.` : "مش عارفين إيه اللي حصل. جرّب تاني.";
 }
 

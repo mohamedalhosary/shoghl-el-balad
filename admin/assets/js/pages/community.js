@@ -107,7 +107,7 @@ export default {
           onclick: async () => {
             try {
               await rpc(RPCS.localPostStatus, { p_id: p.id, p_status: status, p_note: note.value || null });
-              toast("اتحدّث", "ok"); m.close(); render();
+              toast("القرار اتسجل", "ok"); m.close(); render();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, L.btn)],
@@ -363,7 +363,7 @@ export default {
         } catch (e) {
           const msg = String(e.message || "");
           toast(/PGRST202|Could not find the function/i.test(msg)
-            ? "دالة حفظ فرص العمل مش موجودة على الباك اند"
+            ? "حفظ فرص العمل لسه مش متاح."
             : msg, "error", 9000);
         }
       };

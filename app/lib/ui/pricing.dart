@@ -11,7 +11,7 @@ String servicePriceLabel(Map<String, dynamic> s) {
   final mode = (s['pricing_mode'] ?? 'negotiable').toString().trim();
   final fixed = s['fixed_price'];
   if (mode == 'fixed' && fixed != null && (fixed is num ? fixed > 0 : '$fixed'.trim().isNotEmpty)) {
-    return '$fixed ج';
+    return '$fixed ج.م';
   }
   // مفيش «يبدأ من» ولا مدى أسعار — بنعرض عدد الشغلانات المكتملة بس، والسعر بيتحدد في العرض.
   final count = (s['completed_count'] as num?)?.toInt() ?? 0;
@@ -25,7 +25,7 @@ String providerPriceLabel(Map<String, dynamic> p) {
   // السعر الثابت الحقيقي بس هو اللي بيتعرض. أي «من/يبدأ من» اتشال.
   final fixed = p['fixed_price'];
   if (mode == 'fixed' && fixed != null && (fixed is num ? fixed > 0 : '$fixed'.trim().isNotEmpty)) {
-    return '$fixed ج';
+    return '$fixed ج.م';
   }
   return 'السعر بالاتفاق';
 }

@@ -111,7 +111,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
       }
     } catch (e, st) {
       debugPrint('ASSISTANT_ERROR ${e.runtimeType}: $e\n$st');
-      _add('مش قادر أجيب البيانات دلوقتي. اتأكد من النت وجرب تاني.', false);
+      _add('مش قادرين نجيب البيانات دلوقتي. اتأكد من النت وجرّب تاني.', false);
     } finally {
       if (mounted) setState(() => _busy = false);
       _jump();

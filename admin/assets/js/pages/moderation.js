@@ -11,7 +11,7 @@ import { denialOf } from "../lib/ui.js";
 
 const REPORT_STATUS = {
   open: { label: "مفتوح", tone: "amber" },
-  reviewing: { label: "قيد المراجعة", tone: "blue" },
+  reviewing: { label: "بانتظار المراجعة", tone: "blue" },
   resolved: { label: "اتحلّ", tone: "green" },
   dismissed: { label: "مرفوض", tone: "gray" },
   escalated: { label: "مُصعَّد", tone: "purple" },
@@ -56,7 +56,7 @@ const targetAr = (t) => (t ? TARGET_AR[t] || String(t) : "—");
 
 export default {
   title: "المراجعة والبلاغات",
-  subtitle: "بلاغات المحتوى والنزاعات والتقييمات",
+  subtitle: "بلاغات المحتوى والشكاوى والتقييمات",
   async render() {
     if (!can("moderation.reports") && !can("moderation.content")) {
       return permissionState(["moderation.reports", "moderation.content"], { title: "المراجعة والبلاغات مقفولة عليك" });
@@ -91,7 +91,7 @@ export default {
 
     kpiBox.append(
       kpiCard({ label: "بلاغات مفتوحة", value: num(openReports), icon: "shield", tone: openReports ? "" : "green", foot: `${num(reports.length)} بلاغ إجمالًا` }),
-      kpiCard({ label: "نزاعات مفتوحة", value: num(disputes.length), icon: "alert", tone: disputes.length ? "" : "green", foot: "القرار من صفحة المالية" }),
+      kpiCard({ label: "شكاوى مفتوحة", value: num(disputes.length), icon: "alert", tone: disputes.length ? "" : "green", foot: "القرار من صفحة المالية" }),
       kpiCard({ label: "تقييمات", value: num(reviews.length), icon: "star", tone: "amber", foot: "آخر 100 تقييم" }),
     );
     wrap.append(kpiBox);
@@ -196,7 +196,7 @@ export default {
 
     /* ---------- نزاعات ---------- */
     wrap.append(sectionCard({
-      title: "نزاعات الشغلانات المفتوحة",
+      title: "شكاوى الشغلانات المفتوحة",
       actions: h("a", { class: "btn btn--ghost btn--sm", href: "#/finance" }, "افتح المالية"),
       body: disputes.length
         ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
@@ -206,7 +206,7 @@ export default {
               h("td", {}, d.code || d.order_code || "—"),
               h("td", { class: "small muted" }, date(d.created_at)),
             )))))
-        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش نزاعات مفتوحة دلوقتي · النزاع بيظهر هنا أول ما عميل أو مزوّد يفتح واحد." })),
+        : h("div", { class: "card__body" }, emptyState({ icon: "shield", title: "مفيش شكاوى مفتوحة دلوقتي · الشكوى بتظهر هنا أول ما عميل أو مزوّد يفتح واحدة." })),
     }));
 
     /* إخفاء/إظهار تقييم — بسبب إلزامي في سجل التدقيق، ومفيش حذف نهائي */

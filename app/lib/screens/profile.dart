@@ -99,7 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ البيانات')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('البيانات اتحفظت')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
@@ -179,7 +179,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           if ((r['receipt_no'] ?? '').toString().isNotEmpty) '${r['receipt_no']}',
                           if (date.isNotEmpty) date,
                         ].join(' · '), style: const TextStyle(fontSize: 11.5)),
-                        trailing: Text('${amount ?? ''} ج',
+                        trailing: Text('${amount ?? ''} ج.م',
                             style: const TextStyle(fontWeight: FontWeight.w800)),
                       );
                     },
@@ -328,7 +328,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 builder: (_) => TermsFlowScreen(role: RoleState.role.value, readOnly: true),
               ));
             }),
-            _tile(Icons.report_problem_outlined, 'شكاوى ونزاعات', onTap: () {
+            _tile(Icons.report_problem_outlined, 'الشكاوى', onTap: () {
               Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ComplaintsScreen()));
             }),
             _tile(Icons.flag_outlined, 'بلاغاتي', sub: 'كل بلاغ بعتّه وحالته', onTap: () {

@@ -121,7 +121,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
       if (!mounted) return;
       setState(() => _photos.addAll(loaded));
     } catch (e) {
-      setState(() { _error = 'مش قادر أفتح الصور. جرّب تاني.'; _info = true; });
+      setState(() { _error = 'مش قادرين نفتح الصور. جرّب تاني.'; _info = true; });
     }
   }
 
@@ -530,15 +530,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       case 'paid':
         return 'مدفوع';
       case 'pending':
-        return 'قيد التأكيد';
+        return 'مستني تأكيد';
       case 'created':
         return 'مستني الدفع';
       case 'failed':
-        return 'فشل';
+        return 'الدفع مامشيش';
       case 'refunded':
-        return 'مسترد';
+        return 'اترد';
       default:
-        return 'قيد المتابعة';
+        return 'تحت المتابعة';
     }
   }
   String get _serviceName => '${_d?['service'] ?? ''}';
@@ -712,16 +712,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String get _statusAr {
     switch (_order['status']) {
-      case 'sent': return 'منشور — مستني عروض';
+      case 'sent': return 'مستني عروض';
       case 'quoted': return 'وصلت عروض';
-      case 'agreed': return 'تم قبول العرض';
-      case 'on_way': return 'قيد التنفيذ — المزوّد في الطريق';
-      case 'started': return 'قيد التنفيذ';
-      case 'provider_done': return 'مستني تأكيدك للإتمام';
-      case 'completed': return 'مكتمل';
+      case 'agreed': return 'اتفقنا';
+      case 'on_way': return 'في الطريق';
+      case 'started': return 'الشغل بدأ';
+      case 'provider_done': return 'مستني تأكيدك';
+      case 'completed': return 'خلص';
       case 'cancelled': return 'ملغي';
-      case 'disputed': return 'عليه نزاع';
-      default: return 'قيد المتابعة';
+      case 'disputed': return 'عليه شكوى';
+      default: return 'تحت المتابعة';
     }
   }
 
@@ -753,7 +753,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 if (o['agreed_price'] != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text('السعر المتفق عليه: ${o['agreed_price']} ج',
+                    child: Text('السعر المتفق عليه: ${o['agreed_price']} ج.م',
                         style: const TextStyle(color: AppColors.orange, fontWeight: FontWeight.w800)),
                   ),
               ]),
@@ -833,7 +833,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           Text(_eventLabel(ev),
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           if (ev['price'] != null)
-                            Text('${ev['price']} ج',
+                            Text('${ev['price']} ج.م',
                                 style: const TextStyle(
                                     color: AppColors.orange, fontWeight: FontWeight.w700, fontSize: 12)),
                           if ('${ev['body'] ?? ''}'.isNotEmpty)
@@ -866,7 +866,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         Text('${q['provider_name'] ?? q['provider'] ?? 'مزوّد'}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('${q['note'] ?? ''}', style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                        Text('${q['price']} ج', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        Text('${q['price']} ج.م', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       ]),
                     ),
                     if (status == 'sent' || status == 'quoted')
@@ -896,7 +896,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const Text('المزّود سجّل إنه خلّص',
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 6),
-                  Text('المبلغ اللي حصّله: ${_order['collected_amount'] ?? _order['final_price'] ?? _order['agreed_price']} ج',
+                  Text('المبلغ اللي حصّله: ${_order['collected_amount'] ?? _order['final_price'] ?? _order['agreed_price']} ج.م',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text('طريقة الدفع: ${_methodLabel(_order['collection_method'])}',
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
@@ -917,7 +917,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ? null
                           : () => _disputeDialog(
                               initial:
-                                  'المبلغ المحصّل المسجّل ${_order['collected_amount'] ?? _order['final_price']} ج مش صح. '),
+                                  'المبلغ المحصّل المسجّل ${_order['collected_amount'] ?? _order['final_price']} ج.م مش صح. '),
                       child: const Text('اعتراض'),
                     ),
                   ]),
@@ -1010,11 +1010,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('رقم الإيصال: ${_receipt!['receipt_no']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  Text('المبلغ: ${_receipt!['amount']} ج'),
+                  Text('المبلغ: ${_receipt!['amount']} ج.م'),
                   Text(
                       _commissionLine(),
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
-                  Text(_isPaid ? 'اتدفع أونلاين — العملية اتأكدت من مزوّد الدفع' : 'الدفع تم كاش مباشرة للمزوّد',
+                  Text(_isPaid ? 'اتدفع أونلاين — العملية اتأكدت من بوابة الدفع' : 'الدفع كاش للمزوّد على طول.',
                       style: const TextStyle(color: AppColors.gray, fontSize: 12)),
                 ]),
               ),
@@ -1039,7 +1039,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ? 'العمولة معفاة — أول ٣ شغلانات مجانًا (مش عليك)'
           : 'العمولة معفاة — $reason (مش عليك)';
     }
-    return 'عمولة التطبيق على المزوّد: ${(rate * 100).toStringAsFixed(0)}% = $amount ج (مش عليك)';
+    return 'عمولة التطبيق على المزوّد: ${(rate * 100).toStringAsFixed(0)}% = $amount ج.م (مش عليك)';
   }
 
   String _disputeStatus(String? s) {
@@ -1084,7 +1084,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ]),
         const SizedBox(height: 8),
         if (pay != null) ...[
-          Text('المبلغ: ${pay['amount'] ?? ''} ج', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('المبلغ: ${pay['amount'] ?? ''} ج.م', style: const TextStyle(fontWeight: FontWeight.w700)),
           if ('${pay['provider_txn'] ?? ''}'.isNotEmpty)
             Text('رقم العملية: ${pay['provider_txn']}',
                 style: const TextStyle(color: AppColors.gray, fontSize: 12)),
@@ -1142,7 +1142,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _contractRow('رقم الطلب', '${_order['code'] ?? ''}'),
         _contractRow('المزوّد', '${pr['name'] ?? ''}${phone.isEmpty ? '' : ' · $phone'}'),
         _contractRow('الخدمة', [_categoryName, _serviceName].where((v) => v.isNotEmpty).join(' · ')),
-        _contractRow('السعر المتفق عليه', '$price ج'),
+        _contractRow('السعر المتفق عليه', '$price ج.م'),
         if (_order['scheduled_at'] != null) _contractRow('الميعاد', _fmtDate(_order['scheduled_at'])),
         const Divider(height: 20),
         const Text('شروط الاتفاق', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
@@ -1186,7 +1186,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('عرضك للسعر'),
-        content: TextField(controller: c, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'أقل مبلغ 150 ج')),
+        content: TextField(controller: c, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'أقل مبلغ 150 ج.م')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           FilledButton(onPressed: () => Navigator.pop(context, num.tryParse(c.text)), child: const Text('ابعت')),
@@ -1330,7 +1330,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                   const SizedBox(height: 8),
                                   Row(children: [
                                     if (price != null)
-                                      Text('$price ج',
+                                      Text('$price ج.م',
                                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                                     const Spacer(),
                                     Text(_date(o['created_at']),

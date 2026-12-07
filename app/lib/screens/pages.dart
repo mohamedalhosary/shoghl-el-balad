@@ -256,7 +256,7 @@ class _HelpScreenState extends State<HelpScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('مش قادر أفتح الرابط على الجهاز ده')));
+          .showSnackBar(const SnackBar(content: Text('مش قادرين نفتح الرابط على الجهاز ده')));
     }
   }
 
@@ -493,7 +493,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       });
       await api.setNotificationPrefs(clean);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم الحفظ')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اتحفظ')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
@@ -759,7 +759,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               onPressed: _busy ? null : _cancel,
-              child: Text(_busy ? 'بيتم الإلغاء…' : 'إلغاء الطلب'),
+              child: Text(_busy ? 'بنلغي الطلب…' : 'إلغاء الطلب'),
             ),
           ],
         ],

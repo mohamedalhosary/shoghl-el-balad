@@ -1,4 +1,4 @@
-/* المالية: العمولات والتحصيل والتسويات والاستردادات والنزاعات */
+/* المالية: العمولات والتحصيل والتسويات والاستردادات والشكاوى */
 import { RPCS, STATUS, statusOf } from "../config.js";
 import { rpc, toCsv, downloadCsv } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, icon, errorState, clear } from "../lib/ui.js";
@@ -17,7 +17,7 @@ const TABS = [
   { key: "payouts", label: "التسويات" },
   { key: "cs", label: "تسويات العمولة" },
   { key: "refunds", label: "الاستردادات" },
-  { key: "disputes", label: "النزاعات" },
+  { key: "disputes", label: "الشكاوى" },
 ];
 
 function tableCard({ title, subtitle, columns, rows, emptyText, actions }) {
@@ -375,8 +375,8 @@ export default {
             ? (canSettleManually()
                 ? h("div", { class: "row", style: { gap: "6px" } },
                     p.status === "pending" ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => setPayout(p, "approved") }, "اعتماد") : null,
-                    h("button", { class: "btn btn--primary btn--sm", onclick: () => setPayout(p, "paid") }, "تم التحويل"))
-                : h("span", { class: "small muted" }, "اعتماد التسوية والتحويل محتاجين صلاحية finance.settlements"))
+                    h("button", { class: "btn btn--primary btn--sm", onclick: () => setPayout(p, "paid") }, "أكد التحويل"))
+                : h("span", { class: "small muted" }, "اعتماد التسوية والتحويل محتاج صلاحية مالية من مدير النظام."))
             : h("span", { class: "small muted" }, date(p.paid_at)) },
       ];
       box.replaceChildren(tableCard({
@@ -404,7 +404,7 @@ export default {
             if (reason.value.trim().length < 5) { toast("اكتب سبب القرار (٥ حروف على الأقل)", "error"); return; }
             try {
               await rpc(RPCS.payoutSet, { p_id: p.id, p_status: status, p_reference: ref.value.trim() || null, p_reason: reason.value.trim() });
-              toast("اتحدّث", "ok"); m.close(); reset("payouts"); renderTab();
+              toast("التسوية اتحدّثت", "ok"); m.close(); reset("payouts"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -418,7 +418,7 @@ export default {
         providers = asArray(await rpc(RPCS.providers, { p_status: "approved" }), ["providers"]);
       } catch (e) {
         const dn = denialOf(e);
-        toast(dn ? `صلاحية ناقصة: ${dn.permission || "قايمة المزوّدين"}` : e.message, "error", 6000);
+        toast(dn ? "مش معاك صلاحية تعرض القايمة دي. كلّم مدير النظام." : e.message, "error", 6000);
         return;
       }
       const sel = selectEl(providers.map((p) => ({ value: p.id, label: p.display_name || p.phone || p.id.slice(0, 8) })));
@@ -549,7 +549,7 @@ export default {
                   p_note: note.value.trim(),
                   p_reason: note.value.trim(),
                 });
-                toast("تم تكوين التسوية", "ok"); m.close(); loadProvider(); reset("summary"); reset("commissions");
+                toast("التسوية اتكوّنت", "ok"); m.close(); loadProvider(); reset("summary"); reset("commissions");
               } catch (e) { toast(e.message, "error", 7000); }
             },
           }, "تسوية")],
@@ -641,17 +641,17 @@ export default {
       kpiBox.replaceChildren();
       const rows = await api.disputes();
       box.replaceChildren(tableCard({
-        title: "النزاعات",
-        subtitle: "كل نزاع محتاج قرار موثّق",
+        title: "الشكاوى",
+        subtitle: "كل شكوى محتاجة قرار موثّق",
         columns: [
-          { label: "النزاع", render: (d) => h("div", { class: "cellMain__text" }, h("b", {}, d.reason || "نزاع"), h("small", {}, d.code || "")) },
+          { label: "الشكوى", render: (d) => h("div", { class: "cellMain__text" }, h("b", {}, d.reason || "شكوى"), h("small", {}, d.code || "")) },
           { label: "الحالة", render: (d) => pill(d.status, { [d.status]: statusOf(STATUS.dispute, d.status) }) },
           { label: "القرار", render: (d) => d.decision || "—" },
           { label: "التاريخ", render: (d) => h("span", { class: "small muted" }, date(d.created_at)) },
           { label: "", render: (d) => (d.status === "open" || d.status === "reviewing")
               ? h("button", { class: "btn btn--ghost btn--sm", onclick: () => resolveDispute(d) }, "قرار") : null },
         ],
-        rows, emptyText: "مفيش نزاعات مفتوحة. الشغل ماشي تمام.",
+        rows, emptyText: "مفيش شكاوى مفتوحة. الشغل ماشي تمام.",
       }));
     }
 
@@ -661,9 +661,9 @@ export default {
         { value: "resolved_release", label: "تحرير للمزوّد" },
         { value: "resolved_reject", label: "رفض الشكوى" },
       ]);
-      const decision = textarea({ placeholder: "القرار وسببه (بيتسجّل في سجل النزاع)…", rows: 4 });
+      const decision = textarea({ placeholder: "القرار وسببه (بيتسجّل في سجل الشكوى)…", rows: 4 });
       const m = modal({
-        title: "قرار نزاع",
+        title: "قرار شكوى",
         body: h("div", {},
           h("div", { class: "card card--pad", style: { marginBottom: "12px" } },
             h("div", { class: "kv" }, h("span", {}, "السبب"), h("b", {}, d.reason || "—")),
@@ -676,7 +676,7 @@ export default {
             if (decision.value.trim().length < 5) { toast("اكتب تفاصيل القرار (٥ حروف على الأقل)", "error"); return; }
             try {
               await rpc(RPCS.disputeResolve, { p_id: d.id, p_status: status.value, p_decision: decision.value.trim() });
-              toast("تم تسجيل القرار", "ok"); m.close(); reset("disputes"); renderTab();
+              toast("القرار اتسجل", "ok"); m.close(); reset("disputes"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ القرار")],

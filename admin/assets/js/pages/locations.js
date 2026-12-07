@@ -61,7 +61,7 @@ export default {
       kpiBox.replaceChildren(
         kpiCard({ label: "قرى ومراكز مسجّلة", value: num(villages.length), icon: "pin", tone: "" }),
         kpiCard({ label: "قرى متاحة للناس", value: num(open.length), icon: "check", tone: "green" }),
-        kpiCard({ label: "قرى فيها مزوّدون", value: num(covered.length), icon: "users", tone: "blue" }),
+        kpiCard({ label: "قرى فيها مزوّدين", value: num(covered.length), icon: "users", tone: "blue" }),
         kpiCard({ label: "متاحة بدون أي مزوّد", value: num(openUncovered.length), icon: "alert", tone: openUncovered.length ? "red" : "" }),
       );
     }
@@ -122,7 +122,7 @@ export default {
             h("button", { class: "btn btn--primary btn--sm", onclick: () => editPlace("village", null), "aria-label": "إضافة قرية جديدة" }, "+ قرية"))),
         list.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table" },
-              h("thead", {}, h("tr", {}, h("th", {}, "الاسم"), h("th", {}, "الإحداثيات"), h("th", {}, "المزوّدون"), h("th", {}, "الحالة"), h("th", {}, "إجراءات"))),
+              h("thead", {}, h("tr", {}, h("th", {}, "الاسم"), h("th", {}, "الإحداثيات"), h("th", {}, "المزوّدين"), h("th", {}, "الحالة"), h("th", {}, "إجراءات"))),
               h("tbody", {}, ...list.map((v) => h("tr", {},
                 h("td", {}, h("b", {}, v.name_ar),
                   v.is_test ? h("span", { class: "tag", style: { marginInlineStart: "6px" } }, "اختباري") : null,
@@ -253,8 +253,8 @@ export default {
 
     const COL_AR = {
       name_ar: "الاسم", name: "الاسم", area_name: "المركز", village_name: "القرية",
-      governorate_name: "المحافظة", is_open: "مفتوح", providers_count: "مزوّدون",
-      providers: "مزوّدون", interest_count: "اهتمام", orders_count: "طلبات",
+      governorate_name: "المحافظة", is_open: "مفتوح", providers_count: "مزوّدين",
+      providers: "مزوّدين", interest_count: "اهتمام", orders_count: "طلبات",
       message: "الرسالة", status: "الحالة", will_close: "هتتقفل",
       kind: "النوع", level: "المستوى", count: "العدد", n: "التكرار", created_at: "الوقت",
       last_seen: "آخر ظهور", issue: "المشكلة", detail: "التفاصيل", id: "المعرّف",
@@ -412,9 +412,9 @@ export default {
             autoBox.append(genericTable(rows, "مفيش مراكز هتتقفل"));
           } catch (e) { toast(e.message, "error", 7000); }
         },
-      }, "معاينة الإغلاق التلقائي (dry-run)");
+      }, "معاينة الإغلاق التلقائي");
       const autoNote = h("div", { class: "small muted" },
-        "الزرار ده معاينة بس — بيتبعت بـ p_dry_run = true ومستحيل يقفل أي مركز. التنفيذ الحقيقي مش من اللوحة، ومحتاج أمر صريح من الباك اند.");
+        "الزرار ده معاينة بس، ومش بيقفل أي مركز. التنفيذ الحقيقي مش من اللوحة.");
 
       const reportBtn = h("button", {
         class: "btn btn--soft btn--sm",
@@ -433,7 +433,7 @@ export default {
       return h("div", { class: "stack" },
         sectionCard({
           title: "حالة المراكز",
-          subtitle: "من svc_area_open_status — المزوّدون والاهتمام ورسالة عربية لكل مركز",
+          subtitle: "المزوّدين والاهتمام ورسالة عربية لكل مركز",
           body: h("div", { class: "card__body" }, h("div", { class: "stack" },
             h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } }, autoBtn, reportBtn),
             autoNote, autoBox, reportBox, statusBox)),
