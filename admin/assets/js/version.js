@@ -8,5 +8,5 @@
                  بيخلّي المرجع نفسه مش موثوق. */
 export const VERSION = {
   release: "publish-2026-12-07.8",
-  committed_at: null,
+  committed_at: "2026-12-07T14:07:45+02:00",
 };
