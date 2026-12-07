@@ -10,13 +10,13 @@ import { can } from "../lib/me.js";
 
 const TABS = [
   { key: "all", label: "الكل" },
-  { key: "sent", label: "مفتوحة" },
-  { key: "quoted", label: "وصلتها عروض" },
-  { key: "agreed", label: "متفق عليها" },
-  { key: "in_progress", label: "جاري التنفيذ" },
-  { key: "completed", label: "مكتملة" },
-  { key: "cancelled", label: "ملغية" },
-  { key: "disputed", label: "نزاعات" },
+  { key: "sent", label: "مستني عروض" },
+  { key: "quoted", label: "وصلت عروض" },
+  { key: "agreed", label: "اتفقنا" },
+  { key: "in_progress", label: "شغال" },
+  { key: "completed", label: "خلص" },
+  { key: "cancelled", label: "ملغي" },
+  { key: "disputed", label: "عليه نزاع" },
 ];
 
 async function loadOrders(status = "all", villageId = null) {
