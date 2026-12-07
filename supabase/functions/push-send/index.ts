@@ -13,7 +13,7 @@
 // + بيمسح التوكنز الميتة من svc_device_tokens.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_KEY = Deno.env.get("SB_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const PROJECT_ID = Deno.env.get("FCM_PROJECT_ID") ?? "";
 const CLIENT_EMAIL = Deno.env.get("FCM_CLIENT_EMAIL") ?? "";
 const PRIVATE_KEY = (Deno.env.get("FCM_PRIVATE_KEY") ?? "").replace(/\\n/g, "\n");
