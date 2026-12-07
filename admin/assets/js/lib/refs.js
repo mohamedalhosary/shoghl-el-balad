@@ -49,8 +49,8 @@ export async function loadCatalog(force = false) {
       softData(select(TABLES.services, { columns: "*", limit: 2000 }), { rows: [] }),
     ]);
     noteFallback("svc_catalog", err, (!cats.rows.length && !svcs.rows.length)
-      ? "والجداول المباشرة (svc_categories · svc_services) رجعت فاضية كمان — القوايم هتفضل فاضية، والسبب مكتوب فوق."
-      : "بنقرا من svc_categories · svc_services مباشرة.");
+      ? "والقراءة المباشرة رجعت فاضية كمان. القوايم هتفضل فاضية، والسبب مكتوب فوق."
+      : "بنقرا الأقسام والخدمات مباشرة.");
     payload = cats.rows.map((c) => ({ ...c, services: svcs.rows.filter((s) => s.category_id === c.id) }));
   }
   const list = asArray(payload, ["categories", "catalog"]);
@@ -83,8 +83,8 @@ export async function loadPlaces(force = false) {
       softData(select(TABLES.villages, { columns: "*", limit: 2000 }), { rows: [] }),
     ]);
     noteFallback("svc_places", err, (!govs.rows.length && !areas.rows.length && !villages.rows.length)
-      ? "والجداول المباشرة (svc_governorates · svc_areas · svc_villages) رجعت فاضية كمان — قوايم الأماكن هتفضل فاضية، والسبب مكتوب فوق."
-      : "بنقرا من svc_governorates · svc_areas · svc_villages مباشرة.");
+      ? "والقراءة المباشرة رجعت فاضية كمان. قوايم الأماكن هتفضل فاضية، والسبب مكتوب فوق."
+      : "بنقرا المحافظات والمراكز والقرى مباشرة.");
     payload = { governorates: govs.rows, areas: areas.rows, villages: villages.rows };
   }
   cache.places = payload;

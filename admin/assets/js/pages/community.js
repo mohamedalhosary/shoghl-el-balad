@@ -188,7 +188,7 @@ export default {
           field("النص", body),
           field("المركز", areaSel, row && !startArea ? "السيرفر مش بيرجّع مركز المنشور — لو سيبته فاضي هيفضل زي ما هو." : null),
           field("القرية (اختياري)", villageSel),
-          h("label", { class: "row", style: { marginBlock: "6px" } }, isTest, "منشور تجريبي (is_test) — ميتحسبش في الأرقام ويتشال بضغطة"),
+          h("label", { class: "row", style: { marginBlock: "6px" } }, isTest, "منشور تجريبي — ميتحسبش في الأرقام ويتشال بضغطة"),
           field("موعد النشر (اختياري)", publishAt),
           hint),
         footer: [
@@ -245,7 +245,7 @@ export default {
             title: "مسح المحتوى التجريبي نهائيًا",
             body: h("div", {},
               h("p", { class: "small muted" },
-                "هيتمسح كل محتوى is_test من القاعدة نهائيًا (منشورات وفرص وعروض وغيرها). الدالة بترفض من غير تأكيد، ومحتاجة أدمن مستوى super."),
+                "هيتمسح كل المحتوى التجريبي نهائيًا: منشورات وفرص وعروض وغيرها. الإجراء ده للمدير العام بس، ومحتاج تأكيد."),
               h("p", { class: "small", style: { fontWeight: 700 } },
                 "مهم: ملفات التخزين (الصور) مش بتتمسح بالدالة — لازم تمسحها من اللوحة بعد كده."),
               h("p", { class: "small muted" },
@@ -375,7 +375,7 @@ export default {
           field("الوصف", description),
           h("div", { class: "grid grid--3" }, field("الأجر (ج.م)", wage), field("وحدة الأجر", wageUnit), field("عدد المطلوب", seats)),
           h("div", { class: "grid grid--3" }, field("القرية", village), field("تاريخ العمل", workDate), field("آخر يوم للتقديم", expiresAt)),
-          h("label", { class: "row" }, isTest, "فرصة اختبارية (is_test) — ميتحسبش في الأرقام")),
+          h("label", { class: "row" }, isTest, "فرصة اختبارية — ميتحسبش في الأرقام")),
         footer: [
           h("button", { class: "btn btn--primary", onclick: () => save("published", "الفرصة اتنشرت") }, row ? "حفظ ونشر" : "نشر الفرصة"),
           h("button", { class: "btn btn--ghost", onclick: () => save("pending_review", "الفرصة اتبعتت للمراجعة") }, "حفظ ومراجعة"),

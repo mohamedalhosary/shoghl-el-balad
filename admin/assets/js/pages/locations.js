@@ -214,7 +214,7 @@ export default {
           level === "village" ? field("خط العرض", lat, "اختياري — للخريطة والمسافات.") : null,
           level === "village" ? field("خط الطول", lng) : null,
           h("label", { class: "row" }, isOpen, "متاحة للناس دلوقتي"),
-          row ? null : h("label", { class: "row", style: { marginTop: "6px" } }, isTest, "مكان اختباري (is_test) — ميتحسبش في الأرقام")),
+          row ? null : h("label", { class: "row", style: { marginTop: "6px" } }, isTest, "مكان اختباري — ميتحسبش في الأرقام")),
         footer: [h("button", {
           class: "btn btn--primary",
           onclick: async () => {
@@ -391,7 +391,7 @@ export default {
         if (!res.ok) {
           statusBox.append(emptyState({
             icon: "clock",
-            title: "svc_area_open_status لسه مش نازلة",
+            title: "حالة فتح المناطق لسه مش متاحة",
             text: "أول ما 083 تنزل هتظهر حالة كل مركز وعدد المزوّدين والاهتمام. لحد ساعتها استخدم «المقفولة» و«تصفح».",
           }));
           return;
@@ -456,7 +456,7 @@ export default {
       return h("div", { class: "stack" },
         sectionCard({
           title: "حالة المراكز",
-          subtitle: "من svc_area_open_status — المزوّدون والاهتمام ورسالة عربية لكل مركز",
+          subtitle: "المزوّدون والاهتمام ورسالة عربية لكل مركز",
           body: h("div", { class: "card__body" }, h("div", { class: "stack" },
             h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } }, autoBtn, reportBtn),
             autoNote, autoBox, reportBox, statusBox)),
@@ -503,7 +503,7 @@ export default {
       }, "افحص الشجرة دلوقتي");
       return sectionCard({
         title: "فحص شجرة الأماكن",
-        subtitle: "svc_areas_tree_audit — بيدوّر على قرى بدون مركز، تكرار أسماء، وإحداثيات ناقصة",
+        subtitle: "بيدوّر على قرى بدون مركز، وتكرار أسماء، وإحداثيات ناقصة",
         body: h("div", { class: "card__body" }, h("div", { class: "stack" }, btn, box)),
       });
     }

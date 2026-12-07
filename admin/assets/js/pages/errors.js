@@ -53,7 +53,7 @@ export default {
           body: h("div", { class: "card__body" }, emptyState({
             icon: "clock",
             title: "الدوال لسه مش نازلة على السيرفر",
-            text: "الشاشة مربوطة بـ svc_admin_errors و svc_admin_errors_summary (084). أول ما تنزل هتشتغل من غير أي تعديل.",
+            text: "الشاشة جاهزة ومستنية تفعيل تسجيل الأخطاء. أول ما يتفعّل هتشتغل من غير أي تعديل.",
           })),
         }));
         return;

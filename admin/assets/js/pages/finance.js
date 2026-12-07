@@ -330,7 +330,7 @@ export default {
             } catch (e) {
               const msg = String(e.message || "");
               toast(/PGRST202|not find|does not exist/i.test(msg)
-                ? "الدالة svc_admin_collection_record لسه مش منشورة في الباك اند — طلبناها من وكيل الباك اند."
+                ? "تسجيل التحصيل اليدوي لسه مش متاح. طلبناه من فريق الباك اند."
                 : msg, "error", 8000);
             }
           },

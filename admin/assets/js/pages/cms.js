@@ -69,7 +69,7 @@ export default {
       const link = input({ placeholder: "لينك داخل التطبيق (اختياري)", dir: "ltr" });
       const reason = input({ placeholder: "سبب الإرسال (بيتسجل في سجل التدقيق)" });
 
-      const userInput = input({ placeholder: "معرّف المستخدم (user_id) — ٣٦ حرف", dir: "ltr" });
+      const userInput = input({ placeholder: "معرّف المستخدم — ٣٦ حرف", dir: "ltr" });
       const extra = h("div", {});
       const syncAudience = () => {
         clear(extra);
@@ -123,7 +123,7 @@ export default {
               p_body: body.value.trim(),
               p_reason: reason.value.trim() || null,
             });
-            toast(`تم الإرسال — ${num(res?.sent ?? res?.count ?? 0)} إشعار`, "ok");
+            toast(`اتبعت — ${num(res?.sent ?? res?.count ?? 0)} إشعار`, "ok");
             title.value = ""; body.value = "";
           } catch (e) { toast(e.message, "error", 7000); }
           finally { sendBtn.disabled = false; }
