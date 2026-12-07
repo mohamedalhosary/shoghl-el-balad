@@ -547,6 +547,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ),
           const SizedBox(height: 22),
+          const Text('حسابي', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: ListTile(
+              leading: const Icon(Icons.delete_outline, color: Color(0xFF9B3417)),
+              title: const Text('حذف حسابي',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF9B3417))),
+              subtitle: const Text('طلب حذف الحساب وبياناتك — وتقدر تلغيه في أي وقت',
+                  style: TextStyle(fontSize: 11)),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const DeleteAccountScreen())),
+            ),
+          ),
+          const SizedBox(height: 22),
           OutlinedButton.icon(
             onPressed: () async {
               await signOutWithPushCleanup();
@@ -564,3 +579,155 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 
+/// حذف الحساب: بنسجّل طلب للمراجعة، والتنفيذ مش فوري — وفيه إلغاء في أي وقت.
+/// الشاشة بتقول للمستخدم بالظبط اللي بيحصل، ومبتخفيش إن فيه مراجعة.
+class DeleteAccountScreen extends StatefulWidget {
+  const DeleteAccountScreen({super.key});
+
+  @override
+  State<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
+}
+
+class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
+  final _reason = TextEditingController();
+  bool _busy = false;
+  bool _requested = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تأكيد طلب الحذف'),
+        content: const Text(
+            'هنوقف حسابك عن الشغل وهنمسح بياناتك الشخصية بعد المراجعة. '
+            'مش هتقدر تدخل بالحساب ده تاني، وأي شغل مفتوح هيتقفل. '
+            'لو غيّرت رأيك قبل التنفيذ تقدر تلغي الطلب من هنا.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('رجوع')),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9B3417)),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('أيوه، اطلب الحذف')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      await api.accountDeleteRequest(_reason.text.trim());
+      if (!mounted) return;
+      setState(() { _requested = true; _busy = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _error = friendlyError(e); _busy = false; });
+    }
+  }
+
+  Future<void> _cancel() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      await api.accountDeleteCancel();
+      if (!mounted) return;
+      setState(() { _requested = false; _busy = false; });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('اتلغى طلب الحذف — حسابك زي ما هو')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _error = friendlyError(e); _busy = false; });
+    }
+  }
+
+  Widget _bullet(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('•  ', style: TextStyle(color: AppColors.gray)),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 13, height: 1.7))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('حذف حسابي')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+                color: const Color(0xFFFFF4F0),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFF0C8B8))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('قبل ما تطلب الحذف',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              const SizedBox(height: 8),
+              _bullet('الطلب بيتسجل عندنا وبيتراجع قبل التنفيذ — مش بيمسح حاجة في نفس اللحظة.'),
+              _bullet('بياناتك الشخصية بتتمسح، وحسابك بيتقفل ومش هتقدر تدخل بيه تاني.'),
+              _bullet('الشغلانات اللي لسه مفتوحة بتتقفل، ولو فيه فلوس مستحقة بتتسوى الأول.'),
+              _bullet('لو غيّرت رأيك، اضغط «إلغاء الطلب» وهيرجع حسابك زي ما هو.'),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          if (!_requested) ...[
+            const Text('السبب (اختياري)', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _reason,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                  hintText: 'لو تحب قولنا إيه اللي خلاك تطلب الحذف — بيساعدنا نصلّح'),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: const TextStyle(color: Color(0xFF9B3417), fontSize: 13)),
+            ],
+            const SizedBox(height: 18),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF9B3417),
+                  minimumSize: const Size.fromHeight(48)),
+              onPressed: _busy ? null : _confirm,
+              child: _busy
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('اطلب حذف حسابي'),
+            ),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(14)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
+                Text('طلبك اتسجل',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF1F7A45))),
+                SizedBox(height: 6),
+                Text('هنراجع الطلب ونبلّغك. لو غيّرت رأيك اضغط «إلغاء الطلب» تحت وهيرجع حسابك زي ما هو.',
+                    style: TextStyle(fontSize: 13, height: 1.7)),
+              ]),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: const TextStyle(color: Color(0xFF9B3417), fontSize: 13)),
+            ],
+            const SizedBox(height: 18),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: _busy ? null : _cancel,
+              child: Text(_busy ? 'بيتم الإلغاء…' : 'إلغاء الطلب'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

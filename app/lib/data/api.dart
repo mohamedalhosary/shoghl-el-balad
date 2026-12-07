@@ -123,6 +123,10 @@ abstract class Api {
   /// عشان فورم التعديل يشوف category_id/village_ids/villages زي ما الباك اند بيبعتها.
   Future<Map<String, dynamic>> providerSelfDetail();
 
+  /// طلب حذف الحساب (بيتسجل للمراجعة) وإلغاؤه لو غيّر رأيه.
+  Future<void> accountDeleteRequest(String reason);
+  Future<void> accountDeleteCancel();
+
   Future<Map<String, dynamic>> createOrder({
     required String serviceId,
     required String description,
@@ -404,6 +408,12 @@ class MockApi implements Api {
     list.sort((a, b) => (b['rating'] as num).compareTo(a['rating'] as num));
     return list;
   }
+
+  @override
+  Future<void> accountDeleteRequest(String reason) async {}
+
+  @override
+  Future<void> accountDeleteCancel() async {}
 
   @override
   Future<Map<String, dynamic>> providerSelfDetail() async => <String, dynamic>{
@@ -1190,6 +1200,16 @@ class SupabaseApi implements Api {
     out['portfolio'] = raw['portfolio'] ?? const [];
     out['offers'] = raw['offers'] ?? const [];
     return out;
+  }
+
+  @override
+  Future<void> accountDeleteRequest(String reason) async {
+    await _c.rpc('svc_account_delete_request', params: {'p_reason': reason});
+  }
+
+  @override
+  Future<void> accountDeleteCancel() async {
+    await _c.rpc('svc_account_delete_cancel');
   }
 
   @override
