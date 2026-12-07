@@ -17,10 +17,15 @@ const SERVICE_KEY = Deno.env.get("SB_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERV
 const PROJECT_ID = Deno.env.get("FCM_PROJECT_ID") ?? "";
 const CLIENT_EMAIL = Deno.env.get("FCM_CLIENT_EMAIL") ?? "";
 const PRIVATE_KEY = (Deno.env.get("FCM_PRIVATE_KEY") ?? "").replace(/\\n/g, "\n");
-const WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
-// التدوير بفاصل صفر: بنقبل السر الحالي والسر الجاي مع بعض.
-// القيمة نفسها مش في الكود — بتيجي من secrets المشروع بس.
-const WEBHOOK_SECRET_NEXT = Deno.env.get("PUSH_WEBHOOK_SECRET_NEXT") ?? "";
+// بنقارن هاش، مش قيمة: السر الخام مابيعديش على أي env بيقراه الكود.
+// الهاش مش سر — من غيره محدش يزوّر هيدر.
+const SECRET_SHA = (Deno.env.get("PUSH_WEBHOOK_SECRET_SHA256") ?? "").trim().toLowerCase();
+const SECRET_NEXT_SHA = (Deno.env.get("PUSH_WEBHOOK_SECRET_NEXT_SHA256") ?? "").trim().toLowerCase();
+
+async function sha256hex(s: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 type OutboxRow = {
   id: string;
@@ -170,11 +175,12 @@ Deno.serve(async (req) => {
   const secret = req.headers.get("x-push-secret") ?? "";
   const bearerIsService = (req.headers.get("authorization") ?? "") === `Bearer ${SERVICE_KEY}`;
   // fail-closed: لو الإعداد ناقص، الدالة بترفض — مش بتقبل أي حد.
-  if (!WEBHOOK_SECRET && !WEBHOOK_SECRET_NEXT) {
-    return json(500, { ok: false, error: "misconfigured: مفيش أي سر متعرّف" });
+  if (!SECRET_SHA && !SECRET_NEXT_SHA) {
+    return json(500, { ok: false, error: "misconfigured: مفيش أي هاش سر متعرّف" });
   }
-  const secretOk = (WEBHOOK_SECRET !== "" && secret === WEBHOOK_SECRET)
-    || (WEBHOOK_SECRET_NEXT !== "" && secret === WEBHOOK_SECRET_NEXT);
+  const got = secret ? await sha256hex(secret) : "";
+  const secretOk = (SECRET_SHA !== "" && got === SECRET_SHA)
+    || (SECRET_NEXT_SHA !== "" && got === SECRET_NEXT_SHA);
   if (!secretOk && !bearerIsService) {
     return json(401, { ok: false, error: "التوقيع غلط" });
   }
