@@ -57,7 +57,7 @@ function mediaPicker({ id, kind, prefix, slug, value, setRpc, clearRpc, onChange
     }
   });
   del.addEventListener("click", async () => {
-    if (!confirm("إزالة الربط؟ الملف نفسه بيفضل في التخزين.")) return;
+    if (!confirm("هيتشال ربط الصورة. الملف نفسه بيفضل في التخزين. تكمّل؟")) return;
     try {
       await rpc(clearRpc, { [arg]: id, p_kind: kind });
       img.style.display = "none"; img.removeAttribute("src");

@@ -95,7 +95,7 @@ function resetPasswordDialog(u, parentModal) {
         onclick: async (ev) => {
           const btn = ev.currentTarget;
           if (btn.dataset.busy === "1") return;
-          if (!confirm("متأكد إنك اتأكدت من رقم المستخدم؟ كلمة السر هتتغيّر فورًا.")) return;
+          if (!confirm("كلمة السر هتتغيّر فورًا. اتأكدت من رقم المستخدم؟")) return;
           btn.dataset.busy = "1";
           btn.disabled = true;
           try {
@@ -242,7 +242,7 @@ export default {
                   const codes = roleChecks.filter((r) => r.cb.checked).map((r) => r.code);
                   await rpc(RPCS.userRolesSet, { p_user: u.user_id, p_codes: codes });
                 }
-                toast("تم تحديث المستخدم", "ok");
+                toast("بيانات المستخدم اتحدّثت", "ok");
                 m.close(); list.reload();
               } catch (e) { toast(e.message, "error", 6000); }
             },

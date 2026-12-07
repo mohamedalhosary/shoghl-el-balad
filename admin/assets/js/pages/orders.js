@@ -117,7 +117,7 @@ function interveneDialog(o, action, parentModal) {
           if (note.length < 5) { toast("اكتب سبب واضح (٥ حروف على الأقل)", "error"); return; }
           try {
             await rpc(RPCS.orderIntervene, { p_order: o.id, p_action: action, p_reason: note });
-            toast("تم تنفيذ الإجراء", "ok");
+            toast("الإجراء اتنفّذ", "ok");
             m.close();
             parentModal?.close?.();
             window.dispatchEvent(new HashChangeEvent("hashchange"));

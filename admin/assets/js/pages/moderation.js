@@ -110,7 +110,7 @@ export default {
             if (note.value.trim().length < 5) { toast("اكتب سبب/إجراء البلاغ الأول", "error"); return; }
             try {
               await rpc(RPCS.reportResolve, { p_id: r.id, p_status: status, p_note: note.value.trim() });
-              toast("تم تحديث البلاغ", "ok"); m.close(); location.reload();
+              toast("البلاغ اتحدّث", "ok"); m.close(); location.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -156,7 +156,7 @@ export default {
             if (note.value.trim().length < 5) { toast("اكتب سبب التصعيد", "error"); return; }
             try {
               await rpc(RPCS.reportEscalate, { p_id: r.id, p_note: note.value.trim() });
-              toast("تم تصعيد البلاغ", "ok"); m.close(); location.reload();
+              toast("البلاغ اتصعّد", "ok"); m.close(); location.reload();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "تصعيد")],

@@ -77,7 +77,7 @@ async function loadSpecializations(p, box) {
           p_ids: ids,
           p_reason: reason.value.trim() || "تعديل تخصصات من لوحة الإدارة",
         });
-        toast("تم حفظ التخصصات", "ok");
+        toast("التخصصات اتحفظت", "ok");
       } catch (e) { toast(e.message, "error", 6000); }
     },
   }, "حفظ التخصصات");
@@ -223,7 +223,7 @@ export default {
               if (!pts) return;
               try {
                 await rpc(RPCS.providerPoints, { p_provider: p.id, p_points: Number(pts), p_note: noteBox.value || null });
-                toast("تم تحديث النقاط", "ok");
+                toast("النقاط اتحدّثت", "ok");
                 m.close(); reload();
               } catch (e) { toast(e.message, "error"); }
             },

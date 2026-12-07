@@ -181,7 +181,7 @@ export default {
           { key: "created_at", label: "اتعملت" },
           { key: "paid_at", label: "اتدفعت" },
         ]));
-        toast("تم تنزيل الملف");
+        toast("الملف اتنزّل");
       },
     }, "تصدير CSV");
 

@@ -72,7 +72,7 @@ export default {
             p_after: Number(f.commission_rate_after.value) / 100,
             p_promo_until: promoActive() ? s.commission_promo_until : null,
           });
-          toast("تم حفظ الإعدادات والعمولة", "ok");
+          toast("الإعدادات والعمولة اتحفظوا", "ok");
           f.max_orders_per_day.value = perDay;
         } catch (e) { toast(e.message, "error", 6000); }
         finally { saveBtn.disabled = false; saveBtn.textContent = "حفظ الإعدادات"; }

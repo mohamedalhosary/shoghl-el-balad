@@ -325,7 +325,7 @@ export default {
                 p_collected_at: collectedOn.value ? `${collectedOn.value}T12:00:00Z` : null,
                 p_note: note.value.trim() || null,
               });
-              toast("تم تسجيل التسوية اليدوية", "ok");
+              toast("التسوية اليدوية اتسجلت", "ok");
               m.close(); reset("collections"); reset("commissions"); reset("summary"); renderTab();
             } catch (e) {
               const msg = String(e.message || "");
@@ -426,7 +426,7 @@ export default {
           onclick: async () => {
             try {
               await rpc(RPCS.payoutCreate, { p_provider: sel.value, p_from: from.value || null, p_to: to.value || null });
-              toast("تم تكوين التسوية", "ok"); m.close(); reset("payouts"); renderTab();
+              toast("التسوية اتكوّنت", "ok"); m.close(); reset("payouts"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "تكوين")],
@@ -529,7 +529,7 @@ export default {
                   p_note: note.value.trim(),
                   p_reason: note.value.trim(),
                 });
-                toast("تم تكوين التسوية", "ok"); m.close(); loadProvider(); reset("summary"); reset("commissions");
+                toast("التسوية اتكوّنت", "ok"); m.close(); loadProvider(); reset("summary"); reset("commissions");
               } catch (e) { toast(e.message, "error", 7000); }
             },
           }, "تسوية")],
@@ -610,7 +610,7 @@ export default {
             try {
               /* التوقيع الحقيقي على السيرفر: p_refund (مش p_id) — اتأكد بالفحص */
               await rpc(RPCS.refundDecide, { p_refund: r.id, p_approve: approve, p_note: note.value.trim() });
-              toast("تم تسجيل القرار", "ok"); m.close(); reset("refunds"); reset("summary"); renderTab();
+              toast("القرار اتسجل", "ok"); m.close(); reset("refunds"); reset("summary"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ")],
@@ -656,7 +656,7 @@ export default {
             if (decision.value.trim().length < 5) { toast("اكتب تفاصيل القرار (٥ حروف على الأقل)", "error"); return; }
             try {
               await rpc(RPCS.disputeResolve, { p_id: d.id, p_status: status.value, p_decision: decision.value.trim() });
-              toast("تم تسجيل القرار", "ok"); m.close(); reset("disputes"); renderTab();
+              toast("القرار اتسجل", "ok"); m.close(); reset("disputes"); renderTab();
             } catch (e) { toast(e.message, "error", 6000); }
           },
         }, "حفظ القرار")],
