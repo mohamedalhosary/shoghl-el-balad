@@ -554,6 +554,55 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   List<Map<String, dynamic>> get _events =>
       ((_d?['events'] as List?) ?? []).map((e) => (e as Map).cast<String, dynamic>()).toList();
 
+  /// سجل حياة الطلب من `svc_order_detail.history` — مصفوفة تصاعدية.
+  /// الباك اند ممكن يبعت المفتاح ده متأخر، فغيابه مش خطأ: القسم بيتشال والشاشة شغالة.
+  List<Map<String, dynamic>> get _history {
+    final raw = _d?['history'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => e.cast<String, dynamic>())
+        // status_violation تشخيص داخلي — مش بيتعرض للمستخدم.
+        .where((e) => (e['flag'] ?? '').toString() != 'status_violation')
+        .toList();
+  }
+
+  String _historyLine(Map<String, dynamic> e) {
+    final from = _statusName(e['from_status']);
+    final to = _statusName(e['to_status']);
+    final reason = (e['cancel_reason'] ?? '').toString().trim();
+    switch ((e['event_type'] ?? '').toString()) {
+      case 'status_changed':
+      case 'status_snapshot':
+        if (to == 'ملغي' || (e['to_status'] ?? '') == 'cancelled') {
+          return reason.isEmpty ? 'اتلغى' : 'اتلغى — $reason';
+        }
+        if (from.isEmpty && to.isEmpty) return 'اتعمل';
+        if (from.isEmpty) return 'الحالة بقت $to';
+        if (to.isEmpty) return 'الحالة اتغيّرت من $from';
+        return 'الحالة اتغيّرت من $from لـ$to';
+      case 'money_state':
+        return 'اتسجل مبلغ';
+      default:
+        return 'تحديث على الطلب';
+    }
+  }
+
+  String _statusName(Object? raw) {
+    switch ((raw ?? '').toString()) {
+      case 'sent': return 'مستني عروض';
+      case 'quoted': return 'وصلت عروض';
+      case 'agreed': return 'اتفقنا';
+      case 'on_way': return 'في الطريق';
+      case 'started': return 'الشغل بدأ';
+      case 'provider_done': return 'مستني تأكيدك';
+      case 'completed': return 'خلص';
+      case 'cancelled': return 'ملغي';
+      case 'disputed': return 'عليه شكوى';
+      default: return '';
+    }
+  }
+
   Future<void> _acceptDialog(Map<String, dynamic> q) async {
     final price = (q['price'] as num?) ?? 0;
     final name = '${q['provider_name'] ?? q['provider'] ?? 'المزوّد'}';
@@ -846,6 +895,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ],
                 );
               }),
+            ],
+            if (_history.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const Text('سجل الطلب', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 10),
+              ..._history.map((h) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4),
+                          child: Icon(Icons.circle, size: 7, color: AppColors.navy),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(_historyLine(h),
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                            Text(_fmtDate(h['created_at']),
+                                style: const TextStyle(color: AppColors.gray, fontSize: 11)),
+                          ]),
+                        ),
+                      ],
+                    ),
+                  )),
             ],
             const SizedBox(height: 16),
             const Text('العروض', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
