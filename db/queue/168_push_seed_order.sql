@@ -9,7 +9,9 @@ declare
   v_code text;
 begin
   select user_id into v_client from public.svc_profiles where phone = '01100000106';
-  select user_id into v_provider from public.svc_profiles where phone = '01100000105';
+  select p.id into v_provider
+    from public.svc_providers p
+   where p.user_id = (select user_id from public.svc_profiles where phone = '01100000105');
 
   -- ناخد شكل آخر طلب للعميل عشان الحقول الإلزامية تبقى صح
   select * into v_src from public.svc_orders
