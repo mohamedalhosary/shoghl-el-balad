@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../data/api.dart';
 import '../theme.dart';
@@ -507,7 +508,8 @@ class _ErrorBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(message, style: const TextStyle(color: Color(0xFF9B3417), fontSize: 13, height: 1.6)),
-          if (detail != null && detail!.trim().isNotEmpty) ...[
+          // النص التقني الخام بيتعرض في وضع التطوير بس — المستخدم بيشوف رسالة عربية.
+          if (kDebugMode && detail != null && detail!.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(detail!,
                 textDirection: TextDirection.ltr,

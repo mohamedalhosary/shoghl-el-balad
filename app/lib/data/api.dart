@@ -58,7 +58,10 @@ String friendlyError(Object e) {
   final m = RegExp(r'message:\s*([^,]+)').firstMatch(s);
   if (m != null) {
     final msg = m.group(1)!.trim();
-    if (msg.isNotEmpty && !msg.startsWith('Could not find')) return msg;
+    // بس الرسائل العربي اللي جاية من قواعد العمل بتتعرض للمستخدم.
+    // أي نص إنجليزي تقني (RLS, constraint, PostgREST…) مابيوصلوش له.
+    final hasArabic = RegExp(r'[\u0600-\u06FF]').hasMatch(msg);
+    if (hasArabic && msg.isNotEmpty && !msg.startsWith('Could not find')) return msg;
   }
   // سقوط آمن: رسالة عربية واحدة معروفة + طريق للتواصل — مش نص الاستثناء الخام
   return 'حصلت مشكلة مؤقتة. جرّب تاني، ولو فضلت كلّم الدعم من «حسابي ← الدعم».';
