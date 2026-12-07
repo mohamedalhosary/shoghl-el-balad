@@ -33,7 +33,6 @@ export const TABLES = {
   quotes: "svc_quotes",
   quoteEvents: "svc_quote_events",
   receipts: "svc_receipts",
-  payments: "svc_payments",
   reviews: "svc_reviews",
   publicReviews: "svc_public_reviews",
   disputes: "svc_disputes",
@@ -45,7 +44,11 @@ export const TABLES = {
   discipline: "svc_discipline_events",
   fairPrices: "svc_fair_prices",
   offers: "svc_offers",
+  payments: "svc_payments",
   localPosts: "svc_local_posts",
+  localPostSaveV2: "svc_admin_local_post_save_v2",
+  localPostsV2: "svc_admin_local_posts_v2",
+  purgeTestContent: "svc_admin_purge_test_content",
 };
 
 export const RPCS = {
@@ -204,13 +207,6 @@ export const STATUS = {
     expired: { label: "منتهي", tone: "gray" },
     countered: { label: "تفاوض", tone: "purple" },
   },
-  payment: {
-    created: { label: "اتعمل", tone: "gray" },
-    pending: { label: "قيد التأكيد", tone: "amber" },
-    paid: { label: "مدفوع", tone: "green" },
-    failed: { label: "فشل", tone: "red" },
-    refunded: { label: "مسترد", tone: "purple" },
-  },
   verification: {
     draft: { label: "مسودة", tone: "gray" },
     pending: { label: "بانتظار المراجعة", tone: "amber" },
@@ -273,6 +269,13 @@ export const STATUS = {
     resolved: { label: "اتحلّ", tone: "green" },
     rejected: { label: "مرفوض", tone: "gray" },
     refunded: { label: "اترد المبلغ", tone: "purple" },
+  },
+  payment: {
+    paid: { label: "مدفوع", tone: "green" },
+    pending: { label: "قيد التأكيد", tone: "amber" },
+    created: { label: "اتعمل", tone: "blue" },
+    failed: { label: "فشل", tone: "red" },
+    refunded: { label: "مسترد", tone: "purple" },
   },
   role: {
     resident: { label: "عميل", tone: "blue" },

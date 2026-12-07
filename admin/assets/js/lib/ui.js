@@ -54,7 +54,6 @@ const ICONS = {
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   wallet: '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><circle cx="17" cy="13" r="1.4"/>',
-  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
   megaphone: '<path d="m3 11 18-6v14L3 13z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
@@ -245,7 +244,7 @@ export function areaChart(points, { height = 240, color = "#E2603A", labels = []
   const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
     const y = pad.t + innerH - f * innerH;
     return `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${w - pad.r}" y2="${y.toFixed(1)}" stroke="#EEF1F7" stroke-width="1"/>`
-      + `<text x="8" y="${(y + 3.5).toFixed(1)}" font-size="10.5" fill="#6C7893" text-anchor="start" style="direction:ltr;unicode-bidi:isolate" font-family="Cairo,sans-serif">${axisFmt(max * f)}</text>`;
+      + `<text x="8" y="${(y + 3.5).toFixed(1)}" font-size="12.5" fill="#4A5670" text-anchor="start" style="direction:ltr;unicode-bidi:isolate" font-family="Cairo,sans-serif">${axisFmt(max * f)}</text>`;
   }).join("");
 
   const seen = new Set();
@@ -258,7 +257,7 @@ export function areaChart(points, { height = 240, color = "#E2603A", labels = []
 
   const xlabels = labs.map((l, i) => {
     if (!l || (labs.length > 8 && i % 2)) return "";
-    return `<text x="${px(i).toFixed(1)}" y="${height - 8}" font-size="11" fill="#6C7893" text-anchor="middle" font-family="Cairo,sans-serif">${l}</text>`;
+    return `<text x="${px(i).toFixed(1)}" y="${height - 8}" font-size="12" fill="#4A5670" text-anchor="middle" font-family="Cairo,sans-serif">${l}</text>`;
   }).join("");
 
   const svg = `<svg class="chart chart--area" viewBox="0 0 ${w} ${height}" style="width:100%;height:auto;display:block" role="img" aria-label="رسم بياني">

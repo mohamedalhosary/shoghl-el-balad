@@ -671,7 +671,7 @@ export default {
       kpiBox,
       h("div", { class: "row", style: { gap: "8px", flexWrap: "wrap" } },
         h("button", { class: "btn btn--primary btn--sm", onclick: () => editCategory(null) }, "+ قسم رئيسي")),
-      h("div", { class: "grid", style: { gridTemplateColumns: "300px minmax(0,1fr)", alignItems: "start" } },
+      h("div", { class: "grid--catalog" },
         h("section", { class: "card card--pad" },
           h("div", { class: "row row--between", style: { marginBottom: "10px" } }, h("h3", { style: { fontSize: "15px" } }, "شجرة الأقسام")),
           treeBox),

@@ -54,8 +54,7 @@ async function bootSession() {
   const s = session.load();
   if (!s?.access_token) return false;
 
-  // نتأكد إن الجلسة لسه شغالة، ونجيب دور المدير من السيرفر
-  // fail closed: أي فشل (شبكة أو غيره) = اللوحة ما تفتحش
+  // الدور من السيرفر بس، وأي فشل = اللوحة ما تفتحش (fail closed)
   try {
     const me = await loadMe();
     if (me?.isAdmin !== true) {
@@ -74,7 +73,6 @@ async function bootSession() {
 }
 
 async function loadMe() {
-  // الدور من السيرفر بس. مفيش أي بناء دور من التوكن.
   const me = await rpc(RPCS.me, {});
   if (!me) throw new Error("no me");
   return normalizeMe(me);
@@ -100,7 +98,7 @@ function renderWhoami() {
   clear(box);
   box.append(
     h("span", { class: "avatar" }, initials(state.admin.name)),
-    h("span", {}, h("b", {}, state.admin.name), h("small", {}, roleLabel(state.admin.role)))
+    h("span", {}, h("b", { title: state.admin.name }, state.admin.name), h("small", { title: roleLabel(state.admin.role) }, roleLabel(state.admin.role)))
   );
 }
 
@@ -143,6 +141,7 @@ async function renderRoute() {
   const view = $("#view");
   clear(view);
   view.append(h("div", { class: "skel skel--row", style: { height: "120px" } }));
+  view.append(h("p", { class: "small muted", style: { marginTop: "10px", textAlign: "center" } }, "بنجهّز الصفحة…"));
 
   try {
     const node = await page.render({ state, navigate });

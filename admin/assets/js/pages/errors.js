@@ -59,13 +59,16 @@ export default {
         return;
       }
 
-      const total = sumOf(summary, ["total", "count", "errors_total"]) ?? rows?.reduce((s, r) => s + (sumOf(r, ["count", "occurrences", "total"]) || 0), 0) ?? 0;
-      const last24 = sumOf(summary, ["last_24h", "today", "last_day"]);
-      const unique = sumOf(summary, ["unique_errors", "unique", "kinds"]) ?? (rows ? rows.length : 0);
+      /* مفاتيح svc_admin_errors_summary الحقيقية: last_hour, last_24h, prev_24h_count, repeated[], trend_pct, top_rpc_24h[] */
+      const last24 = sumOf(summary, ["last_24h", "last_24h_count", "today", "last_day"]);
+      const lastHour = sumOf(summary, ["last_hour", "last_1h"]);
+      const prev24 = sumOf(summary, ["prev_24h_count", "previous_24h_count"]);
+      const repeated = Array.isArray(summary?.repeated) ? summary.repeated.length : null;
+      const trend = Number(summary?.trend_pct);
       kpiBox.append(
-        kpiCard({ label: "إجمالي الأخطاء", value: num(total), icon: "alert", tone: total ? "red" : "green", foot: "من أول التشغيل" }),
-        kpiCard({ label: "آخر ٢٤ ساعة", value: last24 === null ? "—" : num(last24), icon: "clock", tone: last24 ? "amber" : "green", foot: "أخطاء جديدة" }),
-        kpiCard({ label: "أنواع مختلفة", value: num(unique), icon: "layers", tone: "", foot: "أخطاء متكررة" }),
+        kpiCard({ label: "آخر ٢٤ ساعة", value: last24 === null ? "—" : num(last24), icon: "alert", tone: last24 ? "red" : "green", foot: prev24 === null ? "أخطاء جديدة" : `${num(prev24)} في الـ٢٤ اللي قبلها` }),
+        kpiCard({ label: "آخر ساعة", value: lastHour === null ? "—" : num(lastHour), icon: "clock", tone: lastHour ? "amber" : "green", foot: "أحدث الأخطاء" }),
+        kpiCard({ label: "أخطاء متكررة", value: repeated === null ? "—" : num(repeated), icon: "layers", tone: repeated ? "amber" : "", foot: Number.isFinite(trend) ? `الاتجاه ${num(trend, { decimals: 1 })}٪` : "نفس الخطأ أكتر من مرة" }),
       );
 
       const filtered = (rows || []).filter((r) => {

@@ -32,19 +32,19 @@
   </div>
 
   <div class="login__form">
-    <form id="login-form" class="card login__card" novalidate>
+    <form id="login-form" class="card login__card" novalidate autocomplete="off">
       <h2>تسجيل الدخول</h2>
       <p class="muted">الدخول لحسابات الإدارة فقط. لو حسابك مش مفعّل، كلّم مدير النظام.</p>
 
       <label class="field">
         <span class="field__label">البريد الإلكتروني</span>
-        <input id="login-email" type="email" autocomplete="username" required placeholder="name@example.com" dir="ltr" />
+        <input id="login-email" name="admin_login_email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="name@example.com" dir="ltr" />
       </label>
 
       <label class="field">
         <span class="field__label">كلمة المرور</span>
         <span class="field__pw">
-          <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••" dir="ltr" />
+          <input id="login-password" name="admin_login_pass" type="password" autocomplete="new-password" required placeholder="اكتب كلمة المرور" />
           <button type="button" class="iconbtn" id="pw-toggle" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">👁</button>
         </span>
       </label>
@@ -83,7 +83,7 @@
       <a class="nav__item" data-route="orders" href="#/orders"><i data-icon="inbox"></i><span>الطلبات والعروض</span></a>
       <a class="nav__item" data-route="jobs" href="#/jobs"><i data-icon="check"></i><span>الشغلانات</span></a>
       <a class="nav__item" data-route="finance" href="#/finance"><i data-icon="wallet"></i><span>المالية</span></a>
-      <a class="nav__item" data-route="payments" href="#/payments"><i data-icon="card"></i><span>المدفوعات</span></a>
+      <a class="nav__item" data-route="payments" href="#/payments"><i data-icon="wallet"></i><span>المدفوعات</span></a>
       <a class="nav__item" data-route="cms" href="#/cms"><i data-icon="megaphone"></i><span>الإشعارات والمحتوى</span></a>
       <a class="nav__item" data-route="community" href="#/community"><i data-icon="megaphone"></i><span>المجتمع المحلي</span></a>
       <a class="nav__item" data-route="moderation" href="#/moderation"><i data-icon="shield"></i><span>المراجعة والبلاغات</span></a>

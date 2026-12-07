@@ -57,10 +57,11 @@ export default {
             auto_review_hours: Number(f.auto_review_hours.value),
             min_order_amount: Number(f.min_order_amount.value),
             max_orders_per_day: perDay,
-            support_phone: f.support_phone.value.trim() || null,
-            contact_whatsapp: f.contact_whatsapp.value.trim() || null,
-            contact_email: f.contact_email.value.trim() || null,
-            contact_address: f.contact_address.value.trim() || null,
+            /* بنبعت نص فاضي مش null — الباك اند بيتجاهل null فالحقل مش بيتفضّى */
+            support_phone: f.support_phone.value.trim(),
+            contact_whatsapp: f.contact_whatsapp.value.trim(),
+            contact_email: f.contact_email.value.trim(),
+            contact_address: f.contact_address.value.trim(),
           }});
           await rpc(RPCS.commissionSet, {
             p_rate: Number(f.commission_rate.value) / 100,

@@ -253,19 +253,22 @@ export default {
     const COL_AR = {
       name_ar: "الاسم", name: "الاسم", area_name: "المركز", village_name: "القرية",
       governorate_name: "المحافظة", is_open: "مفتوح", providers_count: "مزوّدون",
-      providers: "مزوّدون", interest_count: "اهتمام", message: "الرسالة", status: "الحالة",
-      kind: "النوع", level: "المستوى", count: "العدد", created_at: "الوقت",
+      providers: "مزوّدون", interest_count: "اهتمام", orders_count: "طلبات",
+      message: "الرسالة", status: "الحالة", will_close: "هتتقفل",
+      kind: "النوع", level: "المستوى", count: "العدد", n: "التكرار", created_at: "الوقت",
       last_seen: "آخر ظهور", issue: "المشكلة", detail: "التفاصيل", id: "المعرّف",
     };
+    /* مفاتيح داخلية مش للمستخدم */
+    const HIDE_COLS = new Set(["id", "area_id", "village_id", "governorate_id", "provider_id"]);
     function genericTable(rows, emptyText) {
       if (!Array.isArray(rows) || !rows.length) return h("div", { class: "card__body" }, emptyState({ icon: "check", title: emptyText || "مفيش ملاحظات" }));
       const first = rows.find((r) => r && typeof r === "object") || {};
-      const keys = Object.keys(first).filter((k) => first[k] === null || typeof first[k] !== "object").slice(0, 7);
+      const keys = Object.keys(first).filter((k) => !HIDE_COLS.has(k) && (first[k] === null || typeof first[k] !== "object")).slice(0, 7);
       return h("div", { class: "tableWrap" }, h("table", { class: "table" },
         h("thead", {}, h("tr", {}, ...keys.map((k) => h("th", {}, COL_AR[k] || k)))),
         h("tbody", {}, ...rows.slice(0, 200).map((r) => h("tr", {}, ...keys.map((k) => {
           const v = r?.[k];
-          return h("td", {}, v === true ? "أيوه" : v === false ? "لأ" : (v === null || v === undefined || v === "" ? "—" : String(v)));
+          return h("td", { class: typeof v === "number" ? "num" : "" }, v === true ? "أيوه" : v === false ? "لأ" : (v === null || v === undefined || v === "" ? "—" : (typeof v === "number" ? num(v) : String(v))));
         }))))));
     }
 
@@ -409,6 +412,8 @@ export default {
           } catch (e) { toast(e.message, "error", 7000); }
         },
       }, "معاينة الإغلاق التلقائي (dry-run)");
+      const autoNote = h("div", { class: "small muted" },
+        "الزرار ده معاينة بس — بيتبعت بـ p_dry_run = true ومستحيل يقفل أي مركز. التنفيذ الحقيقي مش من اللوحة، ومحتاج أمر صريح من الباك اند.");
 
       const reportBtn = h("button", {
         class: "btn btn--soft btn--sm",
@@ -430,10 +435,17 @@ export default {
           subtitle: "من svc_area_open_status — المزوّدون والاهتمام ورسالة عربية لكل مركز",
           body: h("div", { class: "card__body" }, h("div", { class: "stack" },
             h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } }, autoBtn, reportBtn),
-            autoBox, reportBox, statusBox)),
+            autoNote, autoBox, reportBox, statusBox)),
         }));
     }
 
+    /* svc_areas_tree_audit بترجع {counts:{governorates,areas,villages}, duplicate_area_names[], duplicate_village_names[], villages_without_area[], areas_without_governorate[]} */
+    const AUDIT_LABELS = {
+      duplicate_area_names: "أسماء مراكز مكررة",
+      duplicate_village_names: "أسماء قرى مكررة",
+      villages_without_area: "قرى بدون مركز",
+      areas_without_governorate: "مراكز بدون محافظة",
+    };
     function auditCard() {
       const box = h("div", { class: "stack" });
       const btn = h("button", {
@@ -443,8 +455,25 @@ export default {
           try {
             const res = await rpcAny([RPCS.areasTreeAudit], {});
             if (!res.ok) throw res.error || new Error("الدالة مش متاحة");
-            const rows = Array.isArray(res.data) ? res.data : (res.data?.issues || res.data?.rows || []);
-            box.append(genericTable(rows, "الشجرة سليمة — مفيش ملاحظات"));
+            const d = res.data;
+            if (Array.isArray(d)) { box.append(genericTable(d, "الشجرة سليمة — مفيش ملاحظات")); return; }
+            const counts = d?.counts || {};
+            box.append(h("div", { class: "card card--pad" },
+              h("div", { class: "kv" }, h("span", {}, "المحافظات"), h("b", {}, num(counts.governorates))),
+              h("div", { class: "kv" }, h("span", {}, "المراكز والمدن"), h("b", {}, num(counts.areas))),
+              h("div", { class: "kv" }, h("span", {}, "القرى والعزب"), h("b", {}, num(counts.villages)))));
+            let issues = 0;
+            for (const [key, label] of Object.entries(AUDIT_LABELS)) {
+              const rows = Array.isArray(d?.[key]) ? d[key] : [];
+              if (!rows.length) continue;
+              issues += rows.length;
+              const clean = rows.map((r) => ({ name: r.name || r.name_ar || "—", count: r.n ?? r.count ?? 1 }));
+              box.append(sectionCard({
+                title: `${label} (${num(rows.length)})`,
+                body: h("div", { class: "card__body" }, genericTable(clean, "مفيش")),
+              }));
+            }
+            if (!issues) box.append(h("div", { class: "card__body" }, emptyState({ icon: "check", title: "الشجرة سليمة — مفيش ملاحظات" })));
           } catch (e) { toast(e.message, "error", 7000); }
         },
       }, "افحص الشجرة دلوقتي");

@@ -1,6 +1,6 @@
 /* الإشعارات والمحتوى: إرسال إشعارات، قوالب، صفحات، بانرات، أسئلة شائعة، مفاتيح الميزات */
 import { RPCS } from "../config.js";
-import { rpc } from "../lib/api.js";
+import { rpc, select } from "../lib/api.js";
 import { h, pill, emptyState, toast, modal, field, input, selectEl, textarea, icon, errorState, clear } from "../lib/ui.js";
 import { kpiCard, sectionCard, listController } from "../lib/parts.js";
 import { asArray } from "../lib/data.js";
@@ -47,8 +47,10 @@ export default {
     /* ---------- إرسال إشعار ---------- */
     async function renderSend() {
       kpiBox.replaceChildren();
+      /* مفيش إرسال لكل المستخدمين من اللوحة — لازم جمهور محدد (حساب واحد أو حسابات اختبارية) */
       const audienceType = selectEl([
-        { value: "all", label: "كل المستخدمين" },
+        { value: "user", label: "حساب واحد (معرّف المستخدم)" },
+        { value: "test", label: "الحسابات الاختبارية فقط" },
         { value: "role", label: "دور معيّن" },
         { value: "village", label: "قرية معيّنة" },
         { value: "category", label: "قسم معيّن" },
@@ -65,9 +67,16 @@ export default {
       const link = input({ placeholder: "لينك داخل التطبيق (اختياري)", dir: "ltr" });
       const reason = input({ placeholder: "سبب الإرسال (بيتسجل في سجل التدقيق)" });
 
+      const userInput = input({ placeholder: "معرّف المستخدم (user_id) — ٣٦ حرف", dir: "ltr" });
       const extra = h("div", {});
       const syncAudience = () => {
         clear(extra);
+        if (audienceType.value === "user") extra.append(field("المستخدم", userInput, "الإرسال لحساب واحد بس — بيتسجل في التدقيق."));
+        if (audienceType.value === "test") {
+          const box = h("div", { class: "row", style: { flexWrap: "wrap", gap: "10px" } }, h("span", { class: "small muted" }, "بنجيب الحسابات الاختبارية…"));
+          extra.append(field("الحسابات الاختبارية", box, "بيتبعت للحسابات اللي تعلّمها بس."));
+          loadTestUsers(box);
+        }
         if (audienceType.value === "role") extra.append(field("الدور", roleSel));
         if (audienceType.value === "village") extra.append(field("القرية", villageSel));
         if (audienceType.value === "category") extra.append(field("القسم", catSel));
@@ -75,18 +84,35 @@ export default {
       audienceType.addEventListener("change", syncAudience);
       syncAudience();
 
+      const testPicked = new Set();
+      async function loadTestUsers(box) {
+        try {
+          const { rows } = await select("svc_profiles", { columns: "user_id,full_name,phone,is_test", filters: { is_test: true }, limit: 50 });
+          if (!rows.length) { clear(box); box.append(h("span", { class: "small muted" }, "مفيش حسابات اختبارية معلّمة.")); return; }
+          clear(box);
+          for (const u of rows) {
+            const cb = h("input", { type: "checkbox" });
+            cb.addEventListener("change", () => { cb.checked ? testPicked.add(u.user_id) : testPicked.delete(u.user_id); });
+            box.append(h("label", { class: "row", style: { gap: "6px", fontSize: "13px" } }, cb, u.full_name || u.user_id.slice(0, 8)));
+          }
+        } catch (e) { clear(box); box.append(h("span", { class: "small muted" }, "مش قادر أجيب الحسابات الاختبارية.")); }
+      }
+
       function buildAudience() {
-        if (audienceType.value === "all") return { all: true };
+        if (audienceType.value === "user") return { user_ids: [userInput.value.trim()] };
+        if (audienceType.value === "test") return { user_ids: [...testPicked] };
         if (audienceType.value === "role") return { role: roleSel.value };
         if (audienceType.value === "village") return { village_id: villageSel.value };
         if (audienceType.value === "category") return { category_id: catSel.value };
-        return { all: true };
+        return { user_ids: [userInput.value.trim()] };
       }
 
       const sendBtn = h("button", {
         class: "btn btn--primary",
         onclick: async () => {
           if (title.value.trim().length < 2 || body.value.trim().length < 2) { toast("اكتب العنوان والنص", "error"); return; }
+          if (audienceType.value === "user" && userInput.value.trim().length < 30) { toast("اكتب معرّف مستخدم صحيح", "error"); return; }
+          if (audienceType.value === "test" && testPicked.size === 0) { toast("اختار حساب اختباري واحد على الأقل", "error"); return; }
           sendBtn.disabled = true;
           try {
             const res = await rpc(RPCS.notify, {
@@ -105,7 +131,7 @@ export default {
       box.replaceChildren(h("div", { class: "stack" },
         sectionCard({
           title: "إشعار جديد",
-          subtitle: "بيوصل جوه التطبيق للمستخدمين المستهدفين — بيتسجل في سجل التدقيق بالسبب",
+          subtitle: "إرسال لجمهور محدد بس — بيتسجل في سجل التدقيق بالسبب. الإرسال لكل المستخدمين بيتطلب موافقة محمد",
           body: h("div", { class: "card__body" },
             h("div", { class: "grid grid--2" },
               field("المستهدفون", audienceType),

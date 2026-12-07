@@ -12,7 +12,7 @@ export default {
   title: "لوحة التحكم",
   subtitle: "نظرة سريعة على حركة المنصة",
   async render({ navigate }) {
-    let d = {}, fin = {}, jobs = [], auditRows = [], orders = [], errTotal = NaN, err24 = NaN;
+    let d = {}, fin = {}, jobs = [], auditRows = [], orders = [], errTotal = NaN, err24 = NaN, errHour = NaN, errPrev = NaN;
     try {
       const [dash, summary, jobRows, audit, ordRows, errRes] = await Promise.all([
         rpc(RPCS.dashboard, {}),
@@ -29,8 +29,11 @@ export default {
       orders = asArray(ordRows, ["orders"]);
       if (errRes && errRes.ok) {
         const es = Array.isArray(errRes.data) ? (errRes.data[0] || {}) : (errRes.data || {});
-        errTotal = Number(es.total ?? es.count ?? es.errors_total ?? NaN);
-        err24 = Number(es.last_24h ?? es.today ?? NaN);
+        /* svc_admin_errors_summary بيرجع: last_hour, last_24h, prev_24h_count, repeated[], trend_pct */
+        errTotal = Number(es.last_24h ?? es.last_24h_count ?? es.total ?? es.count ?? NaN);
+        err24 = errTotal;
+        errHour = Number(es.last_hour ?? NaN);
+        errPrev = Number(es.prev_24h_count ?? NaN);
       }
     } catch (e) {
       return errorState(e, () => location.reload());
@@ -63,8 +66,10 @@ export default {
         label: "أخطاء التطبيق",
         value: Number.isFinite(errTotal) ? num(errTotal) : "—",
         icon: "alert",
-        tone: Number.isFinite(errTotal) && errTotal > 0 ? "red" : "",
-        foot: Number.isFinite(err24) ? `${num(err24)} في آخر ٢٤ ساعة` : "المصدر لسه مش نازل",
+        tone: Number.isFinite(errTotal) && errTotal > 0 ? "red" : "green",
+        foot: Number.isFinite(errTotal)
+          ? `آخر ٢٤ ساعة · ${num(errHour)} آخر ساعة · ${num(errPrev)} قبلها`
+          : "المصدر لسه مش نازل",
         onclick: () => navigate("errors"),
       }),
     ));

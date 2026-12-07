@@ -143,14 +143,60 @@ const ENTITY_AR = {
   refund: "الاستردادات", refunds: "الاستردادات", dispute: "النزاعات", disputes: "النزاعات",
   job_listing: "فرص العمل", job_listings: "فرص العمل", retention: "سياسة الاحتفاظ",
 };
+const ENTITY_EXTRA = {
+  user_roles: "أدوار المستخدمين", users: "المستخدمين", profiles: "المستخدمين", roles: "الأدوار",
+  orders: "الطلبات", jobs: "الشغلانات", quotes: "العروض", providers: "المزوّدين",
+  provider_docs: "مستندات المزوّدين", reports: "البلاغات", settings: "الإعدادات",
+  posts: "المنشورات", listings: "فرص العمل", offers: "العروض", complaints: "الشكاوى",
+  contact_blocks: "سجل التواصل", services: "الخدمات", categories: "الأقسام",
+  areas: "المناطق", villages: "القرى", reviews: "التقييمات", notifications: "الإشعارات",
+};
+Object.assign(ENTITY_AR, ENTITY_EXTRA);
+
+
+/* ترجمة أكواد الإجراءات اللي مش في القاموس: بادئة/لاحقة معروفة + اسم الكيان */
+const VERB_PREFIX = [
+  [/^(ADD|INSERT|ATTACH)_TO_/, "إضافة إلى"],
+  [/^(DELETE|REMOVE|DETACH)_FROM_/, "حذف من"],
+  [/^(DELETE|REMOVE)_/, "حذف"],
+  [/^(ADD|INSERT|CREATE)_/, "إضافة"],
+  [/^(UPDATE|EDIT|PATCH)_/, "تعديل"],
+  [/^(SET|TOGGLE)_/, "تغيير"],
+  [/^(APPROVE|ACCEPT)_/, "اعتماد"],
+  [/^(REJECT|DENY)_/, "رفض"],
+  [/^(SEND|NOTIFY)_/, "إرسال إشعار"],
+  [/^(PUBLISH|HIDE|ARCHIVE)_/, "تغيير حالة"],
+];
+function arabizeActionKey(key) {
+  if (!key) return "";
+  for (const [re, ar] of VERB_PREFIX) {
+    if (re.test(key)) {
+      const rest = key.replace(re, "");
+      if (!rest) return ar;
+      const ent = ENTITY_AR[rest.toLowerCase()] || ENTITY_AR[rest.toLowerCase().replace(/^svc_/, "")] || "";
+      return ent ? `${ar} ${ent}` : ar;
+    }
+  }
+  if (/_SEND$/.test(key)) return "إرسال إشعار";
+  return "";
+}
 
 export function actionLabel(raw) {
   const s = String(raw || "").trim();
   if (!s) return "—";
-  const [op, ...rest] = s.split(/[:·]/).map((x) => x.trim()).filter(Boolean);
+  let [op, ...rest] = s.split(/[:·]/).map((x) => x.trim()).filter(Boolean);
+  if (op.includes(".")) {           // زي admin.user_set — ناخد آخر جزء كإجراء
+    const segs = op.split(".").map((x) => x.trim()).filter(Boolean);
+    const last = segs.pop();
+    if (ACTION_AR[last.toUpperCase()]) op = last;
+  }
   const key = op.toUpperCase();
-  const head = ACTION_AR[key] || op.replace(/_/g, " ");
-  const tail = rest.map((x) => ENTITY_AR[x.toLowerCase()] || x).filter(Boolean);
+  const tailAsAction = rest.length && ACTION_AR[rest[0].toUpperCase()] ? rest.shift() : "";
+  const head = (tailAsAction && ACTION_AR[tailAsAction.toUpperCase()]) || ACTION_AR[key] || arabizeActionKey(key) || op.replace(/_/g, " ");
+  const tail = rest.map((x) => {
+    const bare = x.toLowerCase().replace(/^svc_/, "");
+    return ENTITY_AR[x.toLowerCase()] || ENTITY_AR[bare] || x;
+  }).filter(Boolean);
   if (!tail.length) return head;
   if (key === "INSERT") return `إضافة في ${tail.join(" · ")}`;
   if (key === "UPDATE") return `تعديل في ${tail.join(" · ")}`;

@@ -273,10 +273,10 @@ export default {
           h("button", { class: "btn btn--primary btn--sm", onclick: () => newPost(), "aria-label": "إضافة منشور جديد" }, "+ منشور جديد")),
         body: rows.length
           ? h("div", { class: "tableWrap" }, h("table", { class: "table table--wide" },
-              h("thead", {}, h("tr", {}, h("th", {}, "المنشور"), h("th", { class: "nowrap" }, "النوع"), h("th", { class: "nowrap" }, "المنطقة"), h("th", { class: "nowrap" }, "الحالة"), h("th", { class: "nowrap" }, "النشر"), h("th", { class: "nowrap" }, "مشاهدات"), h("th", { class: "nowrap" }, "التاريخ"), h("th", { class: "nowrap" }, "إجراءات"))),
+              h("thead", {}, h("tr", {}, h("th", {}, "المنشور"), h("th", { class: "nowrap" }, "النوع"), h("th", { class: "nowrap" }, "المنطقة"), h("th", { class: "nowrap" }, "الحالة"), h("th", { class: "nowrap colPub" }, "النشر"), h("th", { class: "nowrap colViews" }, "مشاهدات"), h("th", { class: "nowrap" }, "التاريخ"), h("th", { class: "nowrap" }, "إجراءات"))),
               h("tbody", {}, ...rows.map((p) => h("tr", {},
                 h("td", {}, h("div", { class: "cellMain__text" },
-                  h("b", {}, p.title || "—", isTest(p) ? h("span", { class: "tag", style: { marginInlineStart: "6px" } }, "تجريبي") : null),
+                  h("b", { class: "clamp2" }, p.title || "—", isTest(p) ? h("span", { class: "tag", style: { marginInlineStart: "6px" } }, "تجريبي") : null),
                   h("small", {}, (p.body || "").slice(0, 50)))),
                 h("td", { class: "nowrap" }, KINDS.find((k) => k.key === p.kind)?.label || p.kind || "—"),
                 h("td", { class: "nowrap" }, p.village_name
@@ -285,13 +285,13 @@ export default {
                   || ((p.area_id || meta(p).area_id) ? areaName(p.area_id || meta(p).area_id) : null)
                   || "كل المناطق"),
                 h("td", { class: "nowrap" }, pill(p.status, { [p.status]: POST_STATUS[p.status] || { label: p.status, tone: "gray" } })),
-                h("td", { class: "small nowrap" },
+                h("td", { class: "small nowrap colPub" },
                   p.status === "published"
                     ? h("span", { class: "muted" }, p.publish_at ? date(p.publish_at, { withTime: true }) : "—")
                     : isScheduled(p)
                       ? h("span", { class: "pill pill--blue" }, `مجدول ${date(p.publish_at, { withTime: true })}`)
                       : h("span", { class: "muted" }, "—")),
-                h("td", { class: "num nowrap" }, num(p.views)),
+                h("td", { class: "num nowrap colViews" }, num(p.views)),
                 h("td", { class: "small muted nowrap" }, date(p.created_at)),
                 h("td", {}, h("div", { class: "row", style: { gap: "6px", flexWrap: "wrap" } },
                   h("button", { class: "btn btn--soft btn--sm", onclick: () => newPost(p) }, "تعديل"),
